@@ -30,3 +30,18 @@ jobs:
       - name: Fabric build
         working-directory: runtime-src
         run: bash gradlew --no-daemon build
+      - name: Inspect resolved Minecraft generation APIs
+        working-directory: runtime-src
+        run: |
+          cat > /tmp/oc-api.init.gradle <<'EOF'
+          allprojects {
+              plugins.withId('java') {
+                  tasks.register('v2PrintClasspath') {
+                      doLast { println sourceSets.main.compileClasspath.asPath }
+                  }
+              }
+          }
+          EOF
+          CP="$(bash gradlew --no-daemon -q -I /tmp/oc-api.init.gradle v2PrintClasspath | tail -n 1)"
+          test -n "$CP"
+          javap -p -classpath "$CP" net.minecraft.world.level.chunk.ChunkGenerator net.minecraft.world.level.chunk.LevelChunkSection net.minecraft.world.level.chunk.PalettedContainer net.minecraft.world.level.chunk.ProtoChunk net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator
