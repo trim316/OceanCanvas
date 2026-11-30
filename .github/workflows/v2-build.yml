@@ -1,0 +1,32 @@
+name: OceanCanvas v2 build
+on:
+  push:
+    branches: [oceancanvas-v2-clean-rebuild]
+    paths:
+      - 'runtime-src/**'
+      - '.github/workflows/v2-build.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v2-build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Core geometry regression
+        working-directory: runtime-src
+        run: |
+          mkdir -p /tmp/oc-v2-classes
+          javac -d /tmp/oc-v2-classes src/main/java/net/oceancanvas/v2/*.java src/test/java/net/oceancanvas/v2/CanvasGeometryTest.java
+          java -cp /tmp/oc-v2-classes net.oceancanvas.v2.CanvasGeometryTest
+      - name: Fabric build
+        working-directory: runtime-src
+        run: bash gradlew --no-daemon build
