@@ -7,10 +7,28 @@ import net.minecraft.world.level.chunk.*;
 import net.oceancanvas.v2.nativegen.NativeOceanSection;
 
 /** Runtime fixture: caller must supply bootstrapped Minecraft palettes and distinct materials.
- * Not a standalone test until a registry/bootstrap harness invokes verify.
+ * Main initializes vanilla registries without opening a world.
  */
 public final class NativeOceanSectionFixture {
     private NativeOceanSectionFixture() {}
+
+    public static void main(String[] args) {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        var lookup = net.minecraft.data.registries.VanillaRegistries.createLookup();
+        var ocean = lookup.lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
+                .getOrThrow(net.minecraft.world.level.biome.Biomes.OCEAN);
+        var biomeIds = new net.minecraft.core.IdMapper<Holder<Biome>>();
+        biomeIds.add(ocean);
+        var biomes = new PalettedContainer<Holder<Biome>>(ocean, Strategy.createForBiomes(biomeIds));
+        verify(Strategy.createForBlockStates(net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY), biomes,
+                net.minecraft.world.level.block.Blocks.BEDROCK.defaultBlockState(),
+                net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(),
+                net.minecraft.world.level.block.Blocks.SAND.defaultBlockState(),
+                net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(),
+                net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        System.out.println("NativeOceanSectionFixture PASS");
+    }
 
     public static void verify(Strategy<BlockState> strategy,
             PalettedContainerRO<Holder<Biome>> biomes,
