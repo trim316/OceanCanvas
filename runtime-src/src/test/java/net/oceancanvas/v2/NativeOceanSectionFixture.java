@@ -40,6 +40,29 @@ public final class NativeOceanSectionFixture {
                 require(materials[i] != materials[j], "fixture materials must differ");
         require(air.isAir() && !water.getFluidState().isEmpty(), "fixture air/water invalid");
         var plan = new OceanSectionPlan(-64, 320, 40, 70);
+        var geometry = new CanvasGeometry(-16, -16, 17, 17);
+        var column = net.oceancanvas.v2.nativegen.NativeOceanChunk.build(geometry, -1, -1,
+                true, false, plan, strategy, biomes, bedrock, stone, floor, water, air);
+        require(column.length == 24, "column section count");
+        for (int i = 0; i < column.length; i++) {
+            for (int y = 0; y < 16; y++) {
+                int wy = -64 + i * 16 + y;
+                var expected = wy == -64 ? bedrock : wy < 40 ? stone :
+                        wy == 40 ? floor : wy <= 70 ? water : air;
+                for (int z = 0; z < 16; z++)
+                    for (int x = 0; x < 16; x++)
+                        require(column[i].getBlockState(x,y,z) == expected, "column block mismatch");
+            }
+        }
+        for (int[] denied : new int[][]{{1,0,1,0},{2,0,1,0},{0,0,0,0},{0,0,1,1}}) {
+            try {
+                net.oceancanvas.v2.nativegen.NativeOceanChunk.build(geometry, denied[0], denied[1],
+                    denied[2] == 1, denied[3] == 1, plan, strategy, biomes,
+                    bedrock, stone, floor, water, air);
+                throw new AssertionError("inadmissible column accepted");
+            } catch (IllegalArgumentException expected) {}
+        }
+        System.out.println("NativeOceanChunk column and admission PASS");
         // Bottom bedrock, solid stone, mixed floor, solid water, mixed surface, air.
         for (int bottom : new int[]{-64, -48, 32, 48, 64, 80}) {
             var actual = NativeOceanSection.build(plan, bottom, strategy, biomes,
