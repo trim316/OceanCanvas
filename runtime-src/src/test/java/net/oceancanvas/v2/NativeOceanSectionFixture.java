@@ -1,0 +1,63 @@
+package net.oceancanvas.v2;
+
+import net.minecraft.core.Holder;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.*;
+import net.oceancanvas.v2.nativegen.NativeOceanSection;
+
+/** Runtime fixture: caller must supply bootstrapped Minecraft palettes and distinct materials.
+ * Not a standalone test until a registry/bootstrap harness invokes verify.
+ */
+public final class NativeOceanSectionFixture {
+    private NativeOceanSectionFixture() {}
+
+    public static void verify(Strategy<BlockState> strategy,
+            PalettedContainerRO<Holder<Biome>> biomes,
+            BlockState bedrock, BlockState stone, BlockState floor,
+            BlockState water, BlockState air) {
+        BlockState[] materials = {bedrock, stone, floor, water, air};
+        for (int i = 0; i < materials.length; i++)
+            for (int j = 0; j < i; j++)
+                require(materials[i] != materials[j], "fixture materials must differ");
+        require(air.isAir() && !water.getFluidState().isEmpty(), "fixture air/water invalid");
+        var plan = new OceanSectionPlan(-64, 320, 40, 70);
+        // Bottom bedrock, solid stone, mixed floor, solid water, mixed surface, air.
+        for (int bottom : new int[]{-64, -48, 32, 48, 64, 80}) {
+            var actual = NativeOceanSection.build(plan, bottom, strategy, biomes,
+                    bedrock, stone, floor, water, air);
+            var reference = new LevelChunkSection(new PalettedContainer<BlockState>(air, strategy), biomes);
+            int wet = 0;
+            for (int y = 0; y < 16; y++) {
+                int worldY = bottom + y;
+                // Independent oracle: deliberately does not use plan.at or section.
+                var expected = worldY == -64 ? bedrock : worldY < 40 ? stone :
+                        worldY == 40 ? floor : worldY <= 70 ? water : air;
+                for (int z = 0; z < 16; z++)
+                    for (int x = 0; x < 16; x++) {
+                        reference.setBlockState(x, y, z, expected);
+                        require(actual.getBlockState(x, y, z) == expected,
+                                "block mismatch at " + x + "," + worldY + "," + z);
+                        require(actual.getFluidState(x, y, z) == expected.getFluidState(),
+                                "fluid mismatch at " + x + "," + worldY + "," + z);
+                        if (!actual.getFluidState(x, y, z).isEmpty()) wet++;
+                    }
+            }
+            reference.recalcBlockCounts();
+            int expectedWet = Math.max(0, Math.min(bottom + 15, 70) - Math.max(bottom, 41) + 1) * 256;
+            require(wet == expectedWet, "fluid occupancy mismatch at " + bottom);
+            require(actual.hasOnlyAir() == reference.hasOnlyAir(), "air count flag mismatch");
+            require(actual.isRandomlyTickingBlocks() == reference.isRandomlyTickingBlocks(), "block tick flag mismatch");
+            require(actual.isRandomlyTickingFluids() == reference.isRandomlyTickingFluids(), "fluid tick flag mismatch");
+            for (int y = 0; y < 4; y++)
+                for (int z = 0; z < 4; z++)
+                    for (int x = 0; x < 4; x++)
+                        require(actual.getNoiseBiome(x, y, z).equals(reference.getNoiseBiome(x, y, z)),
+                                "biome mismatch at " + x + "," + y + "," + z);
+        }
+    }
+
+    private static void require(boolean condition, String message) {
+        if (!condition) throw new AssertionError(message);
+    }
+}
