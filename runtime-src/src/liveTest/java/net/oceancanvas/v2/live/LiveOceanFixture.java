@@ -1,5 +1,9 @@
 package net.oceancanvas.v2.live;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import java.io.DataOutputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
@@ -14,10 +18,15 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
@@ -37,8 +46,12 @@ public final class LiveOceanFixture implements ModInitializer {
     private static final int Z = -32;
     // Experimental buffer. The independent exterior oracle remains mandatory.
     private static final int HYBRID_BUFFER = 4;
+    private static final String CREATE_COMMAND = "oceancanvas-v2-fixture create confirm";
+    private static final SimpleCommandExceptionType INVALID_CREATION = new SimpleCommandExceptionType(
+            Component.literal("Creation requires the configured disposable overworld and exact canvas bounds"));
     private static final Set<ChunkPos> INSTALLED = ConcurrentHashMap.newKeySet();
     private static volatile Settings settings;
+    private static volatile boolean creationStarted;
     private static volatile boolean hybridInteriorEnabled;
 
     private record Settings(String phase, int size, Path world, CanvasGeometry geometry) {}
@@ -73,7 +86,17 @@ public final class LiveOceanFixture implements ModInitializer {
                     ? new CanvasGeometry(X * 16 + 1, Z * 16 + 3, (X + size) * 16 - 2, (Z + size) * 16 - 4)
                     : new CanvasGeometry(X * 16, Z * 16, (X + size) * 16, (Z + size) * 16);
             settings = new Settings(phase, size, world, geometry);
-            ServerLifecycleEvents.SERVER_STARTED.register(LiveOceanFixture::run);
+            CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> {
+                var bounds = Commands.argument("minX", IntegerArgumentType.integer())
+                        .then(Commands.argument("minZ", IntegerArgumentType.integer())
+                        .then(Commands.argument("maxX", IntegerArgumentType.integer())
+                        .then(Commands.argument("maxZ", IntegerArgumentType.integer())
+                                .executes(LiveOceanFixture::create))));
+                dispatcher.register(Commands.literal("oceancanvas-v2-fixture")
+                        .requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
+                        .then(Commands.literal("create").then(Commands.literal("confirm").then(bounds))));
+            });
+            ServerLifecycleEvents.SERVER_STARTED.register(LiveOceanFixture::onServerStarted);
         } catch (Exception e) {
             throw new IllegalStateException("Invalid OceanCanvas disposable fixture", e);
         }
@@ -83,9 +106,63 @@ public final class LiveOceanFixture implements ModInitializer {
         return settings.geometry();
     }
 
+    private static boolean creationPhase() {
+        return switch (settings.phase()) {
+            case "generate", "boundary", "hybrid" -> true;
+            default -> false;
+        };
+    }
+
+    private static int create(CommandContext<CommandSourceStack> command) throws CommandSyntaxException {
+        var source = command.getSource();
+        var bounds = geometry();
+        if (!creationPhase() || creationStarted || source.getLevel().dimension() != Level.OVERWORLD
+                || IntegerArgumentType.getInteger(command, "minX") != bounds.minX()
+                || IntegerArgumentType.getInteger(command, "minZ") != bounds.minZ()
+                || IntegerArgumentType.getInteger(command, "maxX") != bounds.maxXExclusive()
+                || IntegerArgumentType.getInteger(command, "maxZ") != bounds.maxZExclusive()) {
+            throw INVALID_CREATION.create();
+        }
+        creationStarted = true;
+        run(source.getServer());
+        return 1;
+    }
+
+    private static void onServerStarted(MinecraftServer server) {
+        if (!creationPhase()) {
+            run(server);
+            return;
+        }
+        var dispatcher = server.getCommands().getDispatcher();
+        var source = server.createCommandSourceStack();
+        var bounds = geometry();
+        String command = CREATE_COMMAND + " " + bounds.minX() + " " + bounds.minZ() + " "
+                + bounds.maxXExclusive() + " " + bounds.maxZExclusive();
+        try {
+            requireRejected(source.withPermission(PermissionSet.NO_PERMISSIONS), command);
+            requireRejected(source.withLevel(server.getLevel(Level.NETHER)), command);
+            requireRejected(source, command + "0");
+            require(!creationStarted && INSTALLED.isEmpty(), "rejected command started a canvas");
+            require(dispatcher.execute(command, source) == 1 && creationStarted, "creation command did not run");
+            requireRejected(source, command);
+        } catch (Exception | AssertionError e) {
+            server.halt(false);
+            throw new IllegalStateException("OceanCanvas fixture command failed", e);
+        }
+    }
+
+    private static void requireRejected(CommandSourceStack source, String command) {
+        try {
+            source.getServer().getCommands().getDispatcher().execute(command, source);
+        } catch (CommandSyntaxException expected) {
+            return;
+        }
+        throw new AssertionError("unsafe fixture command was accepted");
+    }
+
     public static boolean usesNativeTerrain(ServerLevel level, ChunkPos pos) {
         var config = settings;
-        return config != null && level.dimension() == Level.OVERWORLD && usesNativeTerrain(config, pos)
+        return config != null && creationStarted && level.dimension() == Level.OVERWORLD && usesNativeTerrain(config, pos)
                 && (!config.phase().equals("hybrid") || hybridInteriorEnabled)
                 && level.getServer().getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().equals(config.world());
     }

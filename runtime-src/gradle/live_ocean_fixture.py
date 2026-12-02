@@ -28,6 +28,8 @@ def run(gradle, runtime, directory, size, phase, seed, serial_worldgen, unaligne
             cwd=runtime, stdout=output, stderr=subprocess.STDOUT, check=True, timeout=240,
         )
     result_file = directory / f"{phase}.result"
+    if any(directory.glob("crash-reports/crash-*.txt")):
+        raise SystemExit(f"Server crashed during {phase}. See {log}")
     if not result_file.is_file():
         raise SystemExit(f"Server exited without a {phase} result. See {log}")
     result = dict(line.split("=", 1) for line in result_file.read_text().splitlines())
