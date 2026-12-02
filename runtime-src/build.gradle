@@ -74,3 +74,29 @@ tasks.named('check') {
     }
     tasks.named('check') { dependsOn tasks.named(taskName) }
 }
+
+sourceSets {
+    liveTest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+tasks.named('check') {
+    dependsOn tasks.named('liveTestClasses')
+}
+loom {
+    mods {
+        oceancanvas { sourceSet sourceSets.main }
+        oceancanvas_v2_fixture { sourceSet sourceSets.liveTest }
+    }
+    runs {
+        liveOcean {
+            inherit server
+            source sourceSets.liveTest
+            runDir providers.gradleProperty('liveOceanDir').getOrElse('build/live-ocean-unused')
+            vmArg "-Doceancanvas.fixture=" + providers.gradleProperty('liveOceanPhase').getOrElse('')
+            vmArg "-Doceancanvas.fixture.size=" + providers.gradleProperty('liveOceanSize').getOrElse('1')
+            vmArg '-Xmx2G'
+        }
+    }
+}

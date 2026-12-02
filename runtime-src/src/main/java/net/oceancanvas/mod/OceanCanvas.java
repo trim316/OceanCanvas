@@ -26,6 +26,7 @@ public final class OceanCanvas implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("oceancanvas_v2_fixture")) return;
         try {
             var configDir = FabricLoader.getInstance().getConfigDir();
             CoreConfig config = CoreConfig.loadOrCreate(configDir);

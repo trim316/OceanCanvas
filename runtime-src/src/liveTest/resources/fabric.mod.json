@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "id": "oceancanvas_v2_fixture",
+  "version": "1",
+  "environment": "server",
+  "entrypoints": {"main": ["net.oceancanvas.v2.live.LiveOceanFixture"]},
+  "mixins": ["oceancanvas-v2-fixture.mixins.json"]
+}

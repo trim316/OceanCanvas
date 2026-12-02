@@ -1,0 +1,6 @@
+{
+  "required": true,
+  "package": "net.oceancanvas.v2.live.mixin",
+  "mixins": ["GenerationStagesMixin", "GenerationBoundaryMixin"],
+  "injectors": {"defaultRequire": 1}
+}
