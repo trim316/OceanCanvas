@@ -4,6 +4,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
+import com.mojang.authlib.GameProfile;
 import java.io.DataOutputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
@@ -13,6 +14,7 @@ import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.Properties;
 import java.util.Set;
+import java.util.UUID;
 import java.util.ArrayList;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -25,9 +27,14 @@ import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
@@ -37,6 +44,7 @@ import net.minecraft.world.level.chunk.status.ChunkPyramid;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.phys.Vec3;
 import net.oceancanvas.v2.CanvasGeometry;
 import net.oceancanvas.v2.OceanSectionPlan;
 
@@ -275,6 +283,9 @@ public final class LiveOceanFixture implements ModInitializer {
             };
             require(INSTALLED.size() == nativeSide * nativeSide,
                     "incorrect native installation count: " + INSTALLED.size());
+            boolean traversal = config.phase().equals("hybrid")
+                    || (config.phase().equals("reopen") && config.size() > 2 * HYBRID_BUFFER);
+            if (traversal) verifyPlayerTraversal(world);
             long beforeSave = System.nanoTime();
             require(server.saveEverything(false, true, true), "flush did not save world");
             long saveMillis = (System.nanoTime() - beforeSave) / 1_000_000;
@@ -283,12 +294,55 @@ public final class LiveOceanFixture implements ModInitializer {
                     + "\nbiomes=" + hex.formatHex(biomes.digest()) + "\nchunkRequestMillis=" + generationMillis
                     + "\nflushMillis=" + saveMillis + "\ninstalled=" + INSTALLED.size() + "\n"
                     + "discardedBlockEntities=" + discardedBlockEntities + "\n"
+                    + "playerTraversal=" + traversal + "\n"
                     + (exteriorAtBarrier == null ? "" : "exteriorAtBarrier=" + exteriorAtBarrier + "\n")
                     + (beforePaint == null ? "" : "exteriorBeforePaint=" + beforePaint + "\n"));
         } catch (Exception | AssertionError e) {
             throw new IllegalStateException("OceanCanvas live fixture failed", e);
         } finally {
             server.halt(false);
+        }
+    }
+
+    private static void verifyPlayerTraversal(ServerLevel world) {
+        int seamX = (X + HYBRID_BUFFER) * 16;
+        double z = (Z + HYBRID_BUFFER) * 16 + 8.5;
+        var player = new TraversalPlayer(world);
+        player.setPos(seamX - 0.75, 68, z);
+        player.requireSubmerged();
+        var origin = player.chunkPosition();
+        player.move(MoverType.SELF, new Vec3(1.5, 0, 0));
+        require(player.chunkPosition().x() == origin.x() + 1 && player.position().x() == seamX + 0.75
+                && !player.isInWall(), "player movement did not cross the ocean chunk seam");
+        player.requireSubmerged();
+
+        player.setPos(seamX + 0.75, 42, z);
+        player.move(MoverType.SELF, new Vec3(0, -2, 0));
+        require(player.position().y() == 41 && player.onGround() && !player.isInWall(),
+                "ocean floor did not stop downward player movement");
+        player.requireSubmerged();
+    }
+
+    private static final class TraversalPlayer extends ServerPlayer {
+        TraversalPlayer(ServerLevel world) {
+            super(world.getServer(), world, new GameProfile(UUID.randomUUID(), "ocean-fixture"),
+                    ClientInformation.createDefault());
+            GameType.SURVIVAL.updatePlayerAbilities(getAbilities());
+        }
+
+        @Override
+        public GameType gameMode() {
+            return GameType.SURVIVAL;
+        }
+
+        @Override
+        public boolean isClientAuthoritative() {
+            return false;
+        }
+
+        void requireSubmerged() {
+            updateFluidInteraction();
+            require(isInWater() && isEyeInFluid(FluidTags.WATER), "player is not submerged in the ocean");
         }
     }
 

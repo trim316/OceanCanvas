@@ -71,6 +71,8 @@ def main():
         if args.hybrid and generated["exteriorAtBarrier"] != baseline["exteriorAtBarrier"]:
             raise SystemExit(f"{size * size} chunks: exterior differs from vanilla before native substitution")
         reopened = run(gradle, runtime, live, size, "reopen", args.seed, paint, args.unaligned)
+        if args.hybrid and (generated["playerTraversal"] != "true" or reopened["playerTraversal"] != "true"):
+            raise SystemExit(f"{size * size} chunks: missing player traversal evidence")
         for key in ("canvas", "exterior", "biomes"):
             if generated[key] != reopened[key]:
                 raise SystemExit(f"{size * size} chunks: {key} changed after reopen")
