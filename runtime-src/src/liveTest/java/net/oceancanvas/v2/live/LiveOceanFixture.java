@@ -9,7 +9,10 @@ import java.security.MessageDigest;
 import java.util.HexFormat;
 import java.util.Properties;
 import java.util.Set;
+import java.util.ArrayList;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.BlockPos;
@@ -47,8 +50,9 @@ public final class LiveOceanFixture implements ModInitializer {
             try (var input = Files.newInputStream(cwd.resolve("server.properties"))) {
                 properties.load(input);
             }
-            require(Set.of("generate", "vanilla", "reopen").contains(phase), "unknown fixture phase");
+            require(Set.of("generate", "boundary", "vanilla", "reopen").contains(phase), "unknown fixture phase");
             require(Set.of(1, 4, 16).contains(size), "unsupported fixture side");
+            require(!phase.equals("boundary") || size <= 4, "boundary probe is limited to 16 chunks");
             require(Files.readString(cwd.resolve(".oceancanvas-disposable")).strip().equals("OceanCanvas V2"),
                     "disposable directory marker required");
             require("fixture-world".equals(properties.getProperty("level-name"))
@@ -97,13 +101,45 @@ public final class LiveOceanFixture implements ModInitializer {
                 }
             }
             long generationMillis = (System.nanoTime() - start) / 1_000_000;
+            var hex = HexFormat.of();
+            String beforePaint = null;
+            if (config.phase().equals("boundary") || config.phase().equals("vanilla")) {
+                // Establish the same completed vanilla generation state before either side is sampled.
+                require(server.saveEverything(false, true, true), "vanilla generation flush did not save world");
+            }
+            if (config.phase().equals("boundary")) {
+                var exteriorBeforePaint = MessageDigest.getInstance("SHA-256");
+                var biomesBeforePaint = MessageDigest.getInstance("SHA-256");
+                var boundary = new ArrayList<LevelChunk>();
+                for (var row : chunks) {
+                    for (var chunk : row) {
+                        if (inside(chunk)) {
+                            require(chunk.getBlockEntitiesPos().isEmpty(), "boundary probe cannot paint block entities");
+                            boundary.add(chunk);
+                        } else {
+                            verifyChunk(world, chunk, false, exteriorBeforePaint, biomesBeforePaint);
+                        }
+                    }
+                }
+                beforePaint = hex.formatHex(exteriorBeforePaint.digest());
+                var light = world.getChunkSource().getLightEngine();
+                for (var chunk : boundary) paintBoundaryChunk(world, chunk);
+                var pendingLight = boundary.stream()
+                        .map(chunk -> light.waitForPendingTasks(chunk.getPos().x(), chunk.getPos().z()))
+                        .toArray(CompletableFuture<?>[]::new);
+                var lightReady = CompletableFuture.allOf(pendingLight).orTimeout(30, TimeUnit.SECONDS);
+                server.managedBlock(() -> {
+                    light.tryScheduleUpdate();
+                    return lightReady.isDone();
+                });
+                lightReady.join();
+            }
             var canvas = MessageDigest.getInstance("SHA-256");
             var exterior = MessageDigest.getInstance("SHA-256");
             var biomes = MessageDigest.getInstance("SHA-256");
             for (var row : chunks) {
                 for (var chunk : row) {
-                    boolean inside = geometry().coverage(chunk.getPos().x(), chunk.getPos().z())
-                            == CanvasGeometry.Coverage.FULL;
+                    boolean inside = inside(chunk);
                     verifyChunk(world, chunk, inside && !config.phase().equals("vanilla"),
                             inside ? canvas : exterior, biomes);
                 }
@@ -113,15 +149,42 @@ public final class LiveOceanFixture implements ModInitializer {
             long beforeSave = System.nanoTime();
             require(server.saveEverything(false, true, true), "flush did not save world");
             long saveMillis = (System.nanoTime() - beforeSave) / 1_000_000;
-            var hex = HexFormat.of();
             Files.writeString(Path.of(config.phase() + ".result"),
                     "canvas=" + hex.formatHex(canvas.digest()) + "\nexterior=" + hex.formatHex(exterior.digest())
                     + "\nbiomes=" + hex.formatHex(biomes.digest()) + "\nchunkRequestMillis=" + generationMillis
-                    + "\nflushMillis=" + saveMillis + "\ninstalled=" + INSTALLED.size() + "\n");
+                    + "\nflushMillis=" + saveMillis + "\ninstalled=" + INSTALLED.size() + "\n"
+                    + (beforePaint == null ? "" : "exteriorBeforePaint=" + beforePaint + "\n"));
         } catch (Exception | AssertionError e) {
             throw new IllegalStateException("OceanCanvas live fixture failed", e);
         } finally {
             server.halt(false);
+        }
+    }
+
+    private static boolean inside(LevelChunk chunk) {
+        return geometry().coverage(chunk.getPos().x(), chunk.getPos().z()) == CanvasGeometry.Coverage.FULL;
+    }
+
+    private static void paintBoundaryChunk(ServerLevel world, LevelChunk chunk) {
+        var pos = new BlockPos.MutableBlockPos();
+        for (int y = PLAN.minY(); y < PLAN.maxYExclusive(); y++) {
+            var target = switch (PLAN.at(y)) {
+                case BEDROCK -> Blocks.BEDROCK;
+                case STONE -> Blocks.STONE;
+                case FLOOR -> Blocks.SAND;
+                case WATER -> Blocks.WATER;
+                case AIR -> Blocks.AIR;
+            };
+            for (int z = 0; z < 16; z++) {
+                for (int x = 0; x < 16; x++) {
+                    pos.set(chunk.getPos().getMinBlockX() + x, y, chunk.getPos().getMinBlockZ() + z);
+                    if (chunk.getBlockState(pos) != target.defaultBlockState()) {
+                        require(world.setBlock(pos, target.defaultBlockState(),
+                                Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS),
+                                "boundary write failed at " + pos);
+                    }
+                }
+            }
         }
     }
 

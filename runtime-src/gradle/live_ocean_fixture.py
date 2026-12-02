@@ -7,7 +7,7 @@ import tempfile
 import time
 
 
-def run(gradle, runtime, directory, size, phase, seed):
+def run(gradle, runtime, directory, size, phase, seed, serial_worldgen):
     if phase != "reopen":
         directory.mkdir()
         (directory / ".oceancanvas-disposable").write_text("OceanCanvas V2\n")
@@ -23,7 +23,7 @@ def run(gradle, runtime, directory, size, phase, seed):
         subprocess.run(
             [str(gradle), "--offline", "--no-daemon", "runLiveOcean",
              f"-PliveOceanDir={directory.as_posix()}", f"-PliveOceanSize={size}",
-             f"-PliveOceanPhase={phase}"],
+             f"-PliveOceanPhase={phase}", *(["-PliveOceanSerialWorldgen"] if serial_worldgen else [])],
             cwd=runtime, stdout=output, stderr=subprocess.STDOUT, check=True, timeout=240,
         )
     result_file = directory / f"{phase}.result"
@@ -41,23 +41,32 @@ def main():
     parser.add_argument("--sides", nargs="+", type=int, choices=[1, 4, 16], default=[1, 4, 16])
     parser.add_argument("--seed", type=int, default=261202)
     parser.add_argument("--gradle", type=Path)
+    parser.add_argument("--boundary", action="store_true", help="test post-generation painting on 1 or 16 chunks")
     args = parser.parse_args()
+    if args.boundary and 16 in args.sides:
+        parser.error("--boundary requires --sides 1, 4, or both")
     runtime = Path(__file__).resolve().parents[1]
     gradle = args.gradle.resolve() if args.gradle else runtime / ("gradlew.bat" if os.name == "nt" else "gradlew")
     root = Path(tempfile.mkdtemp(prefix="oceancanvas-v2-")).resolve()
     print(f"Disposable fixture directory: {root}", flush=True)
     for size in args.sides:
-        baseline = run(gradle, runtime, root / f"vanilla-{size}", size, "vanilla", args.seed)
+        baseline = run(gradle, runtime, root / f"vanilla-{size}", size, "vanilla", args.seed, args.boundary)
         live = root / f"ocean-{size}"
-        generated = run(gradle, runtime, live, size, "generate", args.seed)
-        reopened = run(gradle, runtime, live, size, "reopen", args.seed)
+        generated = run(gradle, runtime, live, size, "boundary" if args.boundary else "generate", args.seed, args.boundary)
+        reopened = run(gradle, runtime, live, size, "reopen", args.seed, args.boundary)
         for key in ("canvas", "exterior", "biomes"):
             if generated[key] != reopened[key]:
                 raise SystemExit(f"{size * size} chunks: {key} changed after reopen")
+        if args.boundary:
+            if generated["exteriorBeforePaint"] != baseline["exterior"]:
+                raise SystemExit(f"{size * size} chunks: exterior differs from vanilla before painting")
+            if generated["exteriorBeforePaint"] != generated["exterior"]:
+                raise SystemExit(f"{size * size} chunks: exterior changed during painting")
         for key in ("exterior", "biomes"):
             if generated[key] != baseline[key]:
                 raise SystemExit(f"{size * size} chunks: {key} differs from independent vanilla reference")
-        print(f"PASS {size * size} native chunks, vanilla border and biomes, flush and reopen", flush=True)
+        mode = "boundary" if args.boundary else "native"
+        print(f"PASS {size * size} {mode} chunks, vanilla border and biomes, flush and reopen", flush=True)
 
 
 if __name__ == "__main__":
