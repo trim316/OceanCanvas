@@ -45,3 +45,6 @@ jobs:
           CP="$(bash gradlew --no-daemon -q -I /tmp/oc-api.init.gradle v2PrintClasspath | tail -n 1)"
           test -n "$CP"
           javap -p -classpath "$CP" net.minecraft.world.level.chunk.ChunkGenerator net.minecraft.world.level.chunk.LevelChunkSection net.minecraft.world.level.chunk.PalettedContainer net.minecraft.world.level.chunk.ProtoChunk net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator net.minecraft.world.level.chunk.Strategy net.minecraft.world.level.chunk.PalettedContainerFactory net.minecraft.server.Bootstrap net.minecraft.core.registries.BuiltInRegistries net.minecraft.core.Holder net.minecraft.world.level.biome.Biome net.minecraft.world.level.block.Block
+          javap -p -classpath "$CP" net.minecraft.world.level.chunk.ChunkAccess net.minecraft.world.level.chunk.UpgradeData net.minecraft.world.level.LevelHeightAccessor net.minecraft.world.ticks.ProtoChunkTicks net.minecraft.world.level.levelgen.Heightmap net.minecraft.world.level.chunk.status.ChunkStatus net.minecraft.world.level.chunk.status.ChunkStatusTasks net.minecraft.world.level.chunk.LevelChunk
+          javap -c -p -classpath "$CP" net.minecraft.world.level.chunk.ProtoChunk net.minecraft.world.level.chunk.ChunkAccess > /tmp/oc-chunk-bytecode.txt
+          cat /tmp/oc-chunk-bytecode.txt
