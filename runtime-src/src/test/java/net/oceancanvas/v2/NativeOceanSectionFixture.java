@@ -91,6 +91,37 @@ public final class NativeOceanSectionFixture {
         require(proto.getPersistedStatus() == net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY,
                 "detached constructor must not advance generation status");
         System.out.println("Detached ProtoChunk block/fluid regression PASS");
+        // Explicitly prime all native maps before querying: getHeight lazily primes
+        // missing maps, which would otherwise hide an initialization regression.
+        var types = java.util.EnumSet.allOf(net.minecraft.world.level.levelgen.Heightmap.Types.class);
+        long start = System.nanoTime();
+        net.minecraft.world.level.levelgen.Heightmap.primeHeightmaps(proto, types);
+        long primeNanos = System.nanoTime() - start;
+        for (var type : types) {
+            require(proto.hasPrimedHeightmap(type), "missing heightmap " + type);
+            int expectedTop = switch (type) {
+                case OCEAN_FLOOR, OCEAN_FLOOR_WG -> 40;
+                case WORLD_SURFACE, WORLD_SURFACE_WG, MOTION_BLOCKING, MOTION_BLOCKING_NO_LEAVES -> 70;
+            };
+            var map = proto.getOrCreateHeightmapUnprimed(type);
+            for (int z = 0; z < 16; z++)
+                for (int x = 0; x < 16; x++) {
+                    require(map.getFirstAvailable(x, z) == expectedTop + 1,
+                            "first available mismatch " + type);
+                    require(proto.getHeight(type, x - 16, z - 16) == expectedTop,
+                            "negative coordinate height mismatch " + type);
+                }
+            // Exercise the native packed representation, not a custom encoder.
+            long[] packed = map.getRawData().clone();
+            proto.setHeightmap(type, packed);
+            require(java.util.Arrays.equals(packed,
+                    proto.getOrCreateHeightmapUnprimed(type).getRawData()),
+                    "heightmap packed data mismatch " + type);
+        }
+        require(proto.getPersistedStatus() == net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY,
+                "heightmap priming must not advance generation status");
+        System.out.println("Detached ProtoChunk heightmaps PASS; prime ns=" + primeNanos);
+
         // Bottom bedrock, solid stone, mixed floor, solid water, mixed surface, air.
         for (int bottom : new int[]{-64, -48, 32, 48, 64, 80}) {
             var actual = NativeOceanSection.build(plan, bottom, strategy, biomes,
