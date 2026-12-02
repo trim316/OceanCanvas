@@ -26,7 +26,7 @@ abstract class GenerationStagesMixin {
     private static void oceancanvas$noise(WorldGenContext context, ChunkStep step,
             StaticCache2D<GenerationChunkHolder> cache, ChunkAccess chunk,
             CallbackInfoReturnable<CompletableFuture<ChunkAccess>> result) {
-        if (!LiveOceanFixture.contains(context.level(), chunk.getPos())) return;
+        if (!LiveOceanFixture.usesNativeTerrain(context.level(), chunk.getPos())) return;
         if (!(context.generator() instanceof NoiseBasedChunkGenerator)
                 || !NativeOceanGeneration.install(chunk, LiveOceanFixture.geometry(), LiveOceanFixture.PLAN,
                         true, false)) {
@@ -41,7 +41,7 @@ abstract class GenerationStagesMixin {
     private static void oceancanvas$skipVanillaTerrain(WorldGenContext context, ChunkStep step,
             StaticCache2D<GenerationChunkHolder> cache, ChunkAccess chunk,
             CallbackInfoReturnable<CompletableFuture<ChunkAccess>> result) {
-        if (LiveOceanFixture.contains(context.level(), chunk.getPos())) {
+        if (LiveOceanFixture.usesNativeTerrain(context.level(), chunk.getPos())) {
             LiveOceanFixture.requireInstallation(chunk.getPos());
             result.setReturnValue(CompletableFuture.completedFuture(chunk));
         }
@@ -53,7 +53,7 @@ abstract class GenerationStagesMixin {
             + "Lnet/minecraft/world/level/StructureManager;)V"))
     private static void oceancanvas$decorate(ChunkGenerator generator, WorldGenLevel region,
             ChunkAccess chunk, StructureManager structures) {
-        if (LiveOceanFixture.contains(region.getLevel(), chunk.getPos())) {
+        if (LiveOceanFixture.usesNativeTerrain(region.getLevel(), chunk.getPos())) {
             LiveOceanFixture.requireInstallation(chunk.getPos());
         } else {
             generator.applyBiomeDecoration(region, chunk, structures);

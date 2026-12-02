@@ -24,6 +24,7 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.status.ChunkPyramid;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.LevelResource;
@@ -34,8 +35,11 @@ public final class LiveOceanFixture implements ModInitializer {
     public static final OceanSectionPlan PLAN = new OceanSectionPlan(-64, 320, 40, 70);
     private static final int X = -32;
     private static final int Z = -32;
+    // Experimental buffer. The independent exterior oracle remains mandatory.
+    private static final int HYBRID_BUFFER = 4;
     private static final Set<ChunkPos> INSTALLED = ConcurrentHashMap.newKeySet();
     private static volatile Settings settings;
+    private static volatile boolean hybridInteriorEnabled;
 
     private record Settings(String phase, int size, Path world, CanvasGeometry geometry) {}
 
@@ -50,8 +54,10 @@ public final class LiveOceanFixture implements ModInitializer {
             try (var input = Files.newInputStream(cwd.resolve("server.properties"))) {
                 properties.load(input);
             }
-            require(Set.of("generate", "boundary", "vanilla", "reopen").contains(phase), "unknown fixture phase");
-            require(Set.of(1, 4, 16).contains(size), "unsupported fixture side");
+            require(Set.of("generate", "boundary", "hybrid", "hybrid-reference", "vanilla", "reopen").contains(phase),
+                    "unknown fixture phase");
+            require(Set.of(1, 4, 9, 16).contains(size), "unsupported fixture side");
+            require(!phase.equals("hybrid") || size > 2 * HYBRID_BUFFER, "hybrid probe requires an interior");
             require(!phase.equals("boundary") || size <= 4, "boundary probe is limited to 16 chunks");
             require(Files.readString(cwd.resolve(".oceancanvas-disposable")).strip().equals("OceanCanvas V2"),
                     "disposable directory marker required");
@@ -72,11 +78,21 @@ public final class LiveOceanFixture implements ModInitializer {
         return settings.geometry();
     }
 
-    public static boolean contains(ServerLevel level, ChunkPos pos) {
+    public static boolean usesNativeTerrain(ServerLevel level, ChunkPos pos) {
         var config = settings;
-        return config != null && config.phase().equals("generate") && level.dimension() == Level.OVERWORLD
-                && geometry().coverage(pos.x(), pos.z()) == CanvasGeometry.Coverage.FULL
+        return config != null && level.dimension() == Level.OVERWORLD && usesNativeTerrain(config, pos)
+                && (!config.phase().equals("hybrid") || hybridInteriorEnabled)
                 && level.getServer().getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().equals(config.world());
+    }
+
+    private static boolean usesNativeTerrain(Settings config, ChunkPos pos) {
+        int buffer = switch (config.phase()) {
+            case "generate" -> 0;
+            case "hybrid" -> HYBRID_BUFFER;
+            default -> config.size();
+        };
+        return pos.x() >= X + buffer && pos.x() < X + config.size() - buffer
+                && pos.z() >= Z + buffer && pos.z() < Z + config.size() - buffer;
     }
 
     public static void recordInstallation(ChunkPos pos) {
@@ -94,36 +110,63 @@ public final class LiveOceanFixture implements ModInitializer {
                     "unexpected world path");
             var world = server.overworld();
             var chunks = new LevelChunk[config.size() + 2][config.size() + 2];
-            long start = System.nanoTime();
-            for (int z = 0; z < chunks.length; z++) {
-                for (int x = 0; x < chunks.length; x++) {
-                    chunks[z][x] = world.getChunk(X + x - 1, Z + z - 1);
-                }
-            }
-            long generationMillis = (System.nanoTime() - start) / 1_000_000;
+            boolean hybridOrder = config.phase().equals("hybrid") || config.phase().equals("hybrid-reference");
+            boolean reference = config.phase().equals("vanilla") || config.phase().equals("hybrid-reference");
             var hex = HexFormat.of();
-            String beforePaint = null;
-            if (config.phase().equals("boundary") || config.phase().equals("vanilla")) {
-                // Establish the same completed vanilla generation state before either side is sampled.
-                require(server.saveEverything(false, true, true), "vanilla generation flush did not save world");
-            }
-            if (config.phase().equals("boundary")) {
-                var exteriorBeforePaint = MessageDigest.getInstance("SHA-256");
-                var biomesBeforePaint = MessageDigest.getInstance("SHA-256");
-                var boundary = new ArrayList<LevelChunk>();
-                for (var row : chunks) {
-                    for (var chunk : row) {
-                        if (inside(chunk)) {
-                            require(chunk.getBlockEntitiesPos().isEmpty(), "boundary probe cannot paint block entities");
-                            boundary.add(chunk);
-                        } else {
-                            verifyChunk(world, chunk, false, exteriorBeforePaint, biomesBeforePaint);
+            long start = System.nanoTime();
+            String exteriorAtBarrier = null;
+            if (hybridOrder) {
+                completeExteriorFeatures(world, config.size());
+                for (int z = 0; z < chunks.length; z++) {
+                    for (int x = 0; x < chunks.length; x++) {
+                        if (x == 0 || z == 0 || x == chunks.length - 1 || z == chunks.length - 1) {
+                            chunks[z][x] = world.getChunk(X + x - 1, Z + z - 1);
                         }
                     }
                 }
-                beforePaint = hex.formatHex(exteriorBeforePaint.digest());
+                exteriorAtBarrier = hex.formatHex(digestExterior(world, chunks));
+                hybridInteriorEnabled = config.phase().equals("hybrid");
+            }
+            for (int z = 0; z < chunks.length; z++) {
+                for (int x = 0; x < chunks.length; x++) {
+                    if (chunks[z][x] == null) chunks[z][x] = world.getChunk(X + x - 1, Z + z - 1);
+                }
+            }
+            long generationMillis = (System.nanoTime() - start) / 1_000_000;
+            String beforePaint = null;
+            int discardedBlockEntities = 0;
+            boolean paint = config.phase().equals("boundary") || config.phase().equals("hybrid");
+            if (paint || reference) {
+                // Complete generation and flush both candidate and reference before sampling.
+                require(server.saveEverything(false, true, true), "generation flush did not save world");
+            }
+            if (paint) {
+                beforePaint = hex.formatHex(digestExterior(world, chunks));
+                var boundary = new ArrayList<LevelChunk>();
+                for (var row : chunks) {
+                    for (var chunk : row) {
+                        if (inside(chunk) && !usesNativeTerrain(config, chunk.getPos())) {
+                            var blockEntities = chunk.getBlockEntitiesPos();
+                            if (!config.phase().equals("hybrid")) {
+                                require(blockEntities.isEmpty(), "boundary probe cannot paint block entities at " + chunk.getPos());
+                            }
+                            for (var pos : blockEntities) {
+                                require(ChunkPos.containing(pos).equals(chunk.getPos())
+                                        && pos.getY() >= PLAN.minY() && pos.getY() < PLAN.maxYExclusive()
+                                        && chunk.getBlockState(pos).hasBlockEntity(), "unexpected block entity at " + pos);
+                            }
+                            discardedBlockEntities += blockEntities.size();
+                            boundary.add(chunk);
+                        }
+                    }
+                }
                 var light = world.getChunkSource().getLightEngine();
-                for (var chunk : boundary) paintBoundaryChunk(world, chunk);
+                for (var chunk : boundary) {
+                    // Only the fresh disposable hybrid world can contain generated block entities here.
+                    // Materialize pending NBT before state replacement so it cannot survive the paint.
+                    for (var pos : chunk.getBlockEntitiesPos()) chunk.getBlockEntity(pos);
+                    paintBoundaryChunk(world, chunk);
+                }
                 var pendingLight = boundary.stream()
                         .map(chunk -> light.waitForPendingTasks(chunk.getPos().x(), chunk.getPos().z()))
                         .toArray(CompletableFuture<?>[]::new);
@@ -140,11 +183,16 @@ public final class LiveOceanFixture implements ModInitializer {
             for (var row : chunks) {
                 for (var chunk : row) {
                     boolean inside = inside(chunk);
-                    verifyChunk(world, chunk, inside && !config.phase().equals("vanilla"),
+                    verifyChunk(world, chunk, inside && !reference,
                             inside ? canvas : exterior, biomes);
                 }
             }
-            require(INSTALLED.size() == (config.phase().equals("generate") ? config.size() * config.size() : 0),
+            int nativeSide = switch (config.phase()) {
+                case "generate" -> config.size();
+                case "hybrid" -> config.size() - 2 * HYBRID_BUFFER;
+                default -> 0;
+            };
+            require(INSTALLED.size() == nativeSide * nativeSide,
                     "incorrect native installation count: " + INSTALLED.size());
             long beforeSave = System.nanoTime();
             require(server.saveEverything(false, true, true), "flush did not save world");
@@ -153,12 +201,45 @@ public final class LiveOceanFixture implements ModInitializer {
                     "canvas=" + hex.formatHex(canvas.digest()) + "\nexterior=" + hex.formatHex(exterior.digest())
                     + "\nbiomes=" + hex.formatHex(biomes.digest()) + "\nchunkRequestMillis=" + generationMillis
                     + "\nflushMillis=" + saveMillis + "\ninstalled=" + INSTALLED.size() + "\n"
+                    + "discardedBlockEntities=" + discardedBlockEntities + "\n"
+                    + (exteriorAtBarrier == null ? "" : "exteriorAtBarrier=" + exteriorAtBarrier + "\n")
                     + (beforePaint == null ? "" : "exteriorBeforePaint=" + beforePaint + "\n"));
         } catch (Exception | AssertionError e) {
             throw new IllegalStateException("OceanCanvas live fixture failed", e);
         } finally {
             server.halt(false);
         }
+    }
+
+    private static void completeExteriorFeatures(ServerLevel world, int size) {
+        var generation = ChunkPyramid.GENERATION_PYRAMID;
+        int writeRadius = generation.getStepTo(ChunkStatus.FEATURES).blockStateWriteRadius();
+        require(writeRadius == 1 && generation.getStepTo(ChunkStatus.FULL)
+                .getAccumulatedRadiusOf(ChunkStatus.FEATURES) == writeRadius,
+                "unexpected exterior feature dependencies");
+        // A FULL request can schedule several neighboring FEATURES tasks in variable order.
+        // Complete each center that can write into the exterior ring before requesting FULL.
+        for (int z = -1 - writeRadius; z <= size + writeRadius; z++) {
+            for (int x = -1 - writeRadius; x <= size + writeRadius; x++) {
+                if (x >= writeRadius && x < size - writeRadius && z >= writeRadius && z < size - writeRadius) {
+                    continue;
+                }
+                var chunk = world.getChunk(X + x, Z + z, ChunkStatus.FEATURES);
+                require(chunk.getPersistedStatus().isOrAfter(ChunkStatus.FEATURES),
+                        "incomplete exterior feature center " + chunk.getPos());
+            }
+        }
+    }
+
+    private static byte[] digestExterior(ServerLevel world, LevelChunk[][] chunks) throws Exception {
+        var terrain = MessageDigest.getInstance("SHA-256");
+        var biomes = MessageDigest.getInstance("SHA-256");
+        for (var row : chunks) {
+            for (var chunk : row) {
+                if (chunk != null && !inside(chunk)) verifyChunk(world, chunk, false, terrain, biomes);
+            }
+        }
+        return terrain.digest();
     }
 
     private static boolean inside(LevelChunk chunk) {
@@ -180,7 +261,7 @@ public final class LiveOceanFixture implements ModInitializer {
                     pos.set(chunk.getPos().getMinBlockX() + x, y, chunk.getPos().getMinBlockZ() + z);
                     if (chunk.getBlockState(pos) != target.defaultBlockState()) {
                         require(world.setBlock(pos, target.defaultBlockState(),
-                                Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS),
+                                Block.UPDATE_SKIP_ALL_SIDEEFFECTS),
                                 "boundary write failed at " + pos);
                     }
                 }
@@ -194,6 +275,7 @@ public final class LiveOceanFixture implements ModInitializer {
                 "chunk not fully generated and lit " + chunk.getPos());
         require(chunk.getAllStarts().isEmpty() && chunk.getAllReferences().isEmpty(),
                 "structure generation must be disabled");
+        if (ocean) require(chunk.getBlockEntitiesPos().isEmpty(), "block entity remains in ocean " + chunk.getPos());
         var baseX = chunk.getPos().getMinBlockX();
         var baseZ = chunk.getPos().getMinBlockZ();
         var pos = new BlockPos.MutableBlockPos();

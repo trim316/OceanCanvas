@@ -32,32 +32,43 @@ def run(gradle, runtime, directory, size, phase, seed, serial_worldgen):
     result = dict(line.split("=", 1) for line in result_file.read_text().splitlines())
     print(f"{size * size} chunks, seed {seed}, {phase}: "
           f"request {result['chunkRequestMillis']} ms, flush {result['flushMillis']} ms, "
-          f"wall {time.monotonic() - start:.1f} s, installed {result['installed']}", flush=True)
+          f"wall {time.monotonic() - start:.1f} s, installed {result['installed']}, "
+          f"discarded block entities {result['discardedBlockEntities']}", flush=True)
     return result
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sides", nargs="+", type=int, choices=[1, 4, 16], default=[1, 4, 16])
+    parser.add_argument("--sides", nargs="+", type=int, choices=[1, 4, 9, 16])
     parser.add_argument("--seed", type=int, default=261202)
     parser.add_argument("--gradle", type=Path)
-    parser.add_argument("--boundary", action="store_true", help="test post-generation painting on 1 or 16 chunks")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--boundary", action="store_true", help="test post-generation painting on 1 or 16 chunks")
+    mode.add_argument("--hybrid", action="store_true", help="test native interior and post-generation boundary")
     args = parser.parse_args()
-    if args.boundary and 16 in args.sides:
+    sides = args.sides or ([9, 16] if args.hybrid else [1, 4] if args.boundary else [1, 4, 16])
+    if args.boundary and any(side not in (1, 4) for side in sides):
         parser.error("--boundary requires --sides 1, 4, or both")
+    if args.hybrid and any(side not in (9, 16) for side in sides):
+        parser.error("--hybrid requires --sides 9, 16, or both")
+    phase = "hybrid" if args.hybrid else "boundary" if args.boundary else "generate"
+    paint = args.boundary or args.hybrid
     runtime = Path(__file__).resolve().parents[1]
     gradle = args.gradle.resolve() if args.gradle else runtime / ("gradlew.bat" if os.name == "nt" else "gradlew")
     root = Path(tempfile.mkdtemp(prefix="oceancanvas-v2-")).resolve()
     print(f"Disposable fixture directory: {root}", flush=True)
-    for size in args.sides:
-        baseline = run(gradle, runtime, root / f"vanilla-{size}", size, "vanilla", args.seed, args.boundary)
+    for size in sides:
+        reference_phase = "hybrid-reference" if args.hybrid else "vanilla"
+        baseline = run(gradle, runtime, root / f"vanilla-{size}", size, reference_phase, args.seed, paint)
         live = root / f"ocean-{size}"
-        generated = run(gradle, runtime, live, size, "boundary" if args.boundary else "generate", args.seed, args.boundary)
-        reopened = run(gradle, runtime, live, size, "reopen", args.seed, args.boundary)
+        generated = run(gradle, runtime, live, size, phase, args.seed, paint)
+        if args.hybrid and generated["exteriorAtBarrier"] != baseline["exteriorAtBarrier"]:
+            raise SystemExit(f"{size * size} chunks: exterior differs from vanilla before native substitution")
+        reopened = run(gradle, runtime, live, size, "reopen", args.seed, paint)
         for key in ("canvas", "exterior", "biomes"):
             if generated[key] != reopened[key]:
                 raise SystemExit(f"{size * size} chunks: {key} changed after reopen")
-        if args.boundary:
+        if paint:
             if generated["exteriorBeforePaint"] != baseline["exterior"]:
                 raise SystemExit(f"{size * size} chunks: exterior differs from vanilla before painting")
             if generated["exteriorBeforePaint"] != generated["exterior"]:
@@ -65,8 +76,7 @@ def main():
         for key in ("exterior", "biomes"):
             if generated[key] != baseline[key]:
                 raise SystemExit(f"{size * size} chunks: {key} differs from independent vanilla reference")
-        mode = "boundary" if args.boundary else "native"
-        print(f"PASS {size * size} {mode} chunks, vanilla border and biomes, flush and reopen", flush=True)
+        print(f"PASS {size * size} {phase} chunks, vanilla border and biomes, flush and reopen", flush=True)
 
 
 if __name__ == "__main__":

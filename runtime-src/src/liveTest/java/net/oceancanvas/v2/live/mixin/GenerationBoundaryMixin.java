@@ -15,7 +15,7 @@ abstract class GenerationBoundaryMixin {
     @Inject(method = "ensureCanWrite", at = @At("HEAD"), cancellable = true)
     private void oceancanvas$protectCanvas(BlockPos pos, CallbackInfoReturnable<Boolean> result) {
         var region = (WorldGenRegion) (Object) this;
-        if (LiveOceanFixture.contains(region.getLevel(), ChunkPos.containing(pos))) {
+        if (LiveOceanFixture.usesNativeTerrain(region.getLevel(), ChunkPos.containing(pos))) {
             result.setReturnValue(false);
         }
     }
