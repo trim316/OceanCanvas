@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import net.oceancanvas.v2.operation.CanvasCreationCheckpoint;
+import net.oceancanvas.v2.operation.CanvasProtection;
 
 public final class CanvasCreationCheckpointTest {
     public static void main(String[] args) throws IOException {
@@ -27,6 +28,7 @@ public final class CanvasCreationCheckpointTest {
             var checkpoint = CanvasCreationCheckpoint.begin(completedDirectory, spec);
             refuses(() -> CanvasCreationCheckpoint.begin(completedDirectory, spec));
             refuses(() -> CanvasCreationCheckpoint.requireSaved(completedDirectory, spec));
+            refuses(() -> CanvasProtection.load(completedDirectory, spec));
             try (var channel = FileChannel.open(completedDirectory.resolve("creation.lock"), StandardOpenOption.WRITE);
                     var lock = channel.lock()) {
                 refuses(checkpoint::acknowledgeSave);
@@ -34,6 +36,16 @@ public final class CanvasCreationCheckpointTest {
             checkpoint.acknowledgeSave();
             checkpoint.acknowledgeSave();
             CanvasCreationCheckpoint.requireSaved(completedDirectory, spec);
+            var protection = CanvasProtection.load(completedDirectory, spec);
+            var touching = new CanvasGeometry(-512, -509, -511, -508);
+            var crossing = new CanvasGeometry(-512, -509, -510, -508);
+            if (protection.overlaps("minecraft:overworld", touching)
+                    || !protection.overlaps("minecraft:overworld", crossing)
+                    || protection.overlaps("minecraft:the_nether", geometry)
+                    || !protection.protectsChunk("minecraft:overworld", -32, -32)
+                    || protection.protectsChunk("minecraft:overworld", -31, -32)) {
+                throw new AssertionError("protection did not preserve exact bounds or dimension");
+            }
             var differentSeed = new CanvasCreationCheckpoint.Spec("minecraft:overworld", 261202, "26.2", geometry, profile, false);
             refuses(() -> CanvasCreationCheckpoint.requireSaved(completedDirectory, differentSeed));
 

@@ -50,6 +50,7 @@ import net.oceancanvas.v2.CanvasGeometry;
 import net.oceancanvas.v2.OceanSectionPlan;
 import net.oceancanvas.v2.nativegen.MaskedOceanTerrain;
 import net.oceancanvas.v2.operation.CanvasCreationCheckpoint;
+import net.oceancanvas.v2.operation.CanvasProtection;
 
 public final class LiveOceanFixture implements ModInitializer {
     public static final OceanSectionPlan PLAN = new OceanSectionPlan(-64, 320, 40, 70);
@@ -80,19 +81,21 @@ public final class LiveOceanFixture implements ModInitializer {
             try (var input = Files.newInputStream(cwd.resolve("server.properties"))) {
                 properties.load(input);
             }
-            require(Set.of("generate", "boundary", "hybrid", "hybrid-reference", "vanilla", "reopen").contains(phase),
+            boolean protectionProbe = isProtectionProbe(phase);
+            require(protectionProbe || Set.of("generate", "boundary", "hybrid", "hybrid-reference", "vanilla", "reopen").contains(phase),
                     "unknown fixture phase");
             require(Set.of(1, 4, 9, 16).contains(size), "unsupported fixture side");
             require(!phase.equals("hybrid") || size > 2 * HYBRID_BUFFER, "hybrid probe requires an interior");
             require(!phase.equals("boundary") || size <= 4, "boundary probe is limited to 16 chunks");
-            require(!unaligned || (size <= 4 && Set.of("boundary", "vanilla", "reopen").contains(phase)),
+            require(!unaligned || (size <= 4 && (protectionProbe || Set.of("boundary", "vanilla", "reopen").contains(phase))),
                     "unaligned geometry is limited to the boundary probe");
+            require(!protectionProbe || (unaligned && size == 1), "protection probe requires one unaligned chunk");
             require(Files.readString(cwd.resolve(".oceancanvas-disposable")).strip().equals("OceanCanvas V2"),
                     "disposable directory marker required");
             require("fixture-world".equals(properties.getProperty("level-name"))
                     && "false".equals(properties.getProperty("generate-structures")), "unsafe server properties");
             require(!Files.isSymbolicLink(world), "fixture world cannot be a symlink");
-            require(phase.equals("reopen") ? Files.isRegularFile(world.resolve("level.dat"))
+            require(phase.equals("reopen") || protectionProbe ? Files.isRegularFile(world.resolve("level.dat"))
                     : Files.notExists(world.resolve("level.dat")), "unexpected existing world state");
             var geometry = unaligned
                     ? new CanvasGeometry(X * 16 + 1, Z * 16 + 3, (X + size) * 16 - 2, (Z + size) * 16 - 4)
@@ -123,6 +126,10 @@ public final class LiveOceanFixture implements ModInitializer {
             case "generate", "boundary", "hybrid" -> true;
             default -> false;
         };
+    }
+
+    private static boolean isProtectionProbe(String phase) {
+        return phase.equals("protect-edit") || phase.equals("protect-reopen");
     }
 
     private static int create(CommandContext<CommandSourceStack> command) throws CommandSyntaxException {
@@ -206,6 +213,10 @@ public final class LiveOceanFixture implements ModInitializer {
             var checkpointDirectory = config.world().resolve("oceancanvas-v2");
             var spec = new CanvasCreationCheckpoint.Spec(world.dimension().identifier().toString(), world.getSeed(),
                     SharedConstants.getCurrentVersion().name(), config.geometry(), PLAN, false);
+            if (isProtectionProbe(config.phase())) {
+                verifyProtectedEdit(server, world, config, CanvasProtection.load(checkpointDirectory, spec));
+                return;
+            }
             CanvasCreationCheckpoint checkpoint = null;
             if (creationPhase()) {
                 checkpoint = CanvasCreationCheckpoint.begin(checkpointDirectory, spec);
@@ -319,6 +330,27 @@ public final class LiveOceanFixture implements ModInitializer {
         } finally {
             server.halt(false);
         }
+    }
+
+    private static void verifyProtectedEdit(MinecraftServer server, ServerLevel world, Settings config,
+            CanvasProtection protection) throws Exception {
+        var bounds = config.geometry();
+        var edit = new BlockPos(bounds.minX(), PLAN.floorY() + 2, bounds.minZ());
+        var chunk = world.getChunk(X, Z);
+        if (config.phase().equals("protect-edit")) {
+            require(chunk.getBlockState(edit).is(Blocks.WATER), "expected water before the fixture edit");
+            require(world.setBlock(edit, Blocks.OBSIDIAN.defaultBlockState(), Block.UPDATE_ALL), "could not place fixture edit");
+        }
+        require(chunk.getBlockState(edit).is(Blocks.OBSIDIAN), "protected edit was not present");
+        var neighbor = edit.west();
+        var outsideState = chunk.getBlockState(neighbor);
+        var straddling = new CanvasGeometry(neighbor.getX(), edit.getZ(), edit.getX() + 1, edit.getZ() + 1);
+        require(!MaskedOceanTerrain.paintUnprotected(world, chunk, straddling, PLAN, protection),
+                "automatic painting accepted a selection overlapping protection");
+        require(chunk.getBlockState(edit).is(Blocks.OBSIDIAN), "automatic terrain writes changed the protected edit");
+        require(chunk.getBlockState(neighbor) == outsideState, "refused terrain write changed the exterior column");
+        require(server.saveEverything(false, true, true), "protected edit flush did not save world");
+        Files.writeString(Path.of(config.phase() + ".result"), "protectedEdit=preserved\n");
     }
 
     private static void verifyPlayerTraversal(ServerLevel world) {

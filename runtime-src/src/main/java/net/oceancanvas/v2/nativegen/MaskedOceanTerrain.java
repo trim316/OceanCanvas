@@ -8,10 +8,19 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.oceancanvas.v2.CanvasGeometry;
 import net.oceancanvas.v2.OceanSectionPlan;
+import net.oceancanvas.v2.operation.CanvasProtection;
 
 /** Server-thread terrain writer for admitted, fully generated chunks. */
 public final class MaskedOceanTerrain {
     private MaskedOceanTerrain() {}
+
+    /** Automatic writes refuse an entire selection when it intersects a protected canvas. */
+    public static boolean paintUnprotected(ServerLevel world, LevelChunk chunk, CanvasGeometry geometry,
+            OceanSectionPlan plan, CanvasProtection protection) {
+        if (protection.overlaps(world.dimension().identifier().toString(), geometry)) return false;
+        paint(world, chunk, geometry, plan);
+        return true;
+    }
 
     /** Caller owns operation admission, chunk lifetime, light completion, and durable save. */
     public static void paint(ServerLevel world, LevelChunk chunk, CanvasGeometry geometry, OceanSectionPlan plan) {

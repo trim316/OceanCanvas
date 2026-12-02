@@ -8,7 +8,8 @@ import time
 
 
 def run(gradle, runtime, directory, size, phase, seed, serial_worldgen, unaligned=False):
-    if phase != "reopen":
+    protection_phase = phase in ("protect-edit", "protect-reopen")
+    if phase != "reopen" and not protection_phase:
         directory.mkdir()
         (directory / ".oceancanvas-disposable").write_text("OceanCanvas V2\n")
         (directory / "eula.txt").write_text("eula=true\n")
@@ -33,6 +34,11 @@ def run(gradle, runtime, directory, size, phase, seed, serial_worldgen, unaligne
     if not result_file.is_file():
         raise SystemExit(f"Server exited without a {phase} result. See {log}")
     result = dict(line.split("=", 1) for line in result_file.read_text().splitlines())
+    if protection_phase:
+        if result.get("protectedEdit") != "preserved":
+            raise SystemExit(f"Missing protected edit evidence for {phase}. See {log}")
+        print(f"PASS {phase}, protected edit preserved", flush=True)
+        return result
     print(f"{size * size} chunks, seed {seed}, {phase}: "
           f"request {result['chunkRequestMillis']} ms, flush {result['flushMillis']} ms, "
           f"wall {time.monotonic() - start:.1f} s, installed {result['installed']}, "
@@ -49,6 +55,7 @@ def main():
     mode.add_argument("--boundary", action="store_true", help="test post-generation painting on 1 or 16 chunks")
     mode.add_argument("--hybrid", action="store_true", help="test native interior and post-generation boundary")
     parser.add_argument("--unaligned", action="store_true", help="inset the boundary fixture on all four sides")
+    parser.add_argument("--protection", action="store_true", help="verify a protected edit across another restart")
     args = parser.parse_args()
     sides = args.sides or ([9, 16] if args.hybrid else [1, 4] if args.boundary else [1, 4, 16])
     if args.boundary and any(side not in (1, 4) for side in sides):
@@ -57,6 +64,8 @@ def main():
         parser.error("--hybrid requires --sides 9, 16, or both")
     if args.unaligned and not args.boundary:
         parser.error("--unaligned requires --boundary")
+    if args.protection and (not args.unaligned or sides != [1]):
+        parser.error("--protection requires --boundary --unaligned --sides 1")
     phase = "hybrid" if args.hybrid else "boundary" if args.boundary else "generate"
     paint = args.boundary or args.hybrid
     runtime = Path(__file__).resolve().parents[1]
@@ -85,6 +94,9 @@ def main():
             if generated[key] != baseline[key]:
                 raise SystemExit(f"{size * size} chunks: {key} differs from independent vanilla reference")
         print(f"PASS {size * size} {phase} chunks, vanilla border and biomes, flush and reopen", flush=True)
+        if args.protection:
+            run(gradle, runtime, live, size, "protect-edit", args.seed, paint, args.unaligned)
+            run(gradle, runtime, live, size, "protect-reopen", args.seed, paint, args.unaligned)
 
 
 if __name__ == "__main__":
