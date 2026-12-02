@@ -47,6 +47,7 @@ import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.Vec3;
 import net.oceancanvas.v2.CanvasGeometry;
 import net.oceancanvas.v2.OceanSectionPlan;
+import net.oceancanvas.v2.nativegen.MaskedOceanTerrain;
 
 public final class LiveOceanFixture implements ModInitializer {
     public static final OceanSectionPlan PLAN = new OceanSectionPlan(-64, 320, 40, 70);
@@ -251,12 +252,14 @@ public final class LiveOceanFixture implements ModInitializer {
                 }
                 var light = world.getChunkSource().getLightEngine();
                 for (var chunk : boundary) {
-                    // Only the fresh disposable hybrid world can contain generated block entities here.
-                    // Materialize pending NBT before state replacement so it cannot survive the paint.
+                    // The hybrid preflight permits disposal of generated block entities inside the mask.
                     for (var pos : chunk.getBlockEntitiesPos()) {
-                        if (geometry().contains(pos.getX(), pos.getZ())) chunk.getBlockEntity(pos);
+                        if (geometry().contains(pos.getX(), pos.getZ())) {
+                            chunk.getBlockEntity(pos); // Consume pending NBT before removal.
+                            chunk.removeBlockEntity(pos);
+                        }
                     }
-                    paintBoundaryChunk(world, chunk);
+                    MaskedOceanTerrain.paint(world, chunk, geometry(), PLAN);
                 }
                 var pendingLight = boundary.stream()
                         .map(chunk -> light.waitForPendingTasks(chunk.getPos().x(), chunk.getPos().z()))
@@ -380,30 +383,6 @@ public final class LiveOceanFixture implements ModInitializer {
 
     private static CanvasGeometry.Coverage coverage(LevelChunk chunk) {
         return geometry().coverage(chunk.getPos().x(), chunk.getPos().z());
-    }
-
-    private static void paintBoundaryChunk(ServerLevel world, LevelChunk chunk) {
-        var pos = new BlockPos.MutableBlockPos();
-        for (int y = PLAN.minY(); y < PLAN.maxYExclusive(); y++) {
-            var target = switch (PLAN.at(y)) {
-                case BEDROCK -> Blocks.BEDROCK;
-                case STONE -> Blocks.STONE;
-                case FLOOR -> Blocks.SAND;
-                case WATER -> Blocks.WATER;
-                case AIR -> Blocks.AIR;
-            };
-            for (int z = 0; z < 16; z++) {
-                for (int x = 0; x < 16; x++) {
-                    pos.set(chunk.getPos().getMinBlockX() + x, y, chunk.getPos().getMinBlockZ() + z);
-                    if (!geometry().contains(pos.getX(), pos.getZ())) continue;
-                    if (chunk.getBlockState(pos) != target.defaultBlockState()) {
-                        require(world.setBlock(pos, target.defaultBlockState(),
-                                Block.UPDATE_SKIP_ALL_SIDEEFFECTS),
-                                "boundary write failed at " + pos);
-                    }
-                }
-            }
-        }
     }
 
     private static void verifyChunk(ServerLevel world, LevelChunk chunk, boolean ocean,
