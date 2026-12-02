@@ -22,6 +22,7 @@ import java.util.concurrent.TimeUnit;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.minecraft.SharedConstants;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -48,6 +49,7 @@ import net.minecraft.world.phys.Vec3;
 import net.oceancanvas.v2.CanvasGeometry;
 import net.oceancanvas.v2.OceanSectionPlan;
 import net.oceancanvas.v2.nativegen.MaskedOceanTerrain;
+import net.oceancanvas.v2.operation.CanvasCreationCheckpoint;
 
 public final class LiveOceanFixture implements ModInitializer {
     public static final OceanSectionPlan PLAN = new OceanSectionPlan(-64, 320, 40, 70);
@@ -61,6 +63,7 @@ public final class LiveOceanFixture implements ModInitializer {
     private static final Set<ChunkPos> INSTALLED = ConcurrentHashMap.newKeySet();
     private static volatile Settings settings;
     private static volatile boolean creationStarted;
+    private static volatile boolean operationPrepared;
     private static volatile boolean hybridInteriorEnabled;
 
     private record Settings(String phase, int size, Path world, CanvasGeometry geometry) {}
@@ -171,7 +174,7 @@ public final class LiveOceanFixture implements ModInitializer {
 
     public static boolean usesNativeTerrain(ServerLevel level, ChunkPos pos) {
         var config = settings;
-        return config != null && creationStarted && level.dimension() == Level.OVERWORLD && usesNativeTerrain(config, pos)
+        return config != null && operationPrepared && level.dimension() == Level.OVERWORLD && usesNativeTerrain(config, pos)
                 && (!config.phase().equals("hybrid") || hybridInteriorEnabled)
                 && level.getServer().getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().equals(config.world());
     }
@@ -200,6 +203,16 @@ public final class LiveOceanFixture implements ModInitializer {
             require(server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().equals(config.world()),
                     "unexpected world path");
             var world = server.overworld();
+            var checkpointDirectory = config.world().resolve("oceancanvas-v2");
+            var spec = new CanvasCreationCheckpoint.Spec(world.dimension().identifier().toString(), world.getSeed(),
+                    SharedConstants.getCurrentVersion().name(), config.geometry(), PLAN, false);
+            CanvasCreationCheckpoint checkpoint = null;
+            if (creationPhase()) {
+                checkpoint = CanvasCreationCheckpoint.begin(checkpointDirectory, spec);
+                operationPrepared = true;
+            } else if (config.phase().equals("reopen")) {
+                CanvasCreationCheckpoint.requireSaved(checkpointDirectory, spec);
+            }
             var chunks = new LevelChunk[config.size() + 2][config.size() + 2];
             boolean hybridOrder = config.phase().equals("hybrid") || config.phase().equals("hybrid-reference");
             boolean reference = config.phase().equals("vanilla") || config.phase().equals("hybrid-reference");
@@ -292,6 +305,7 @@ public final class LiveOceanFixture implements ModInitializer {
             long beforeSave = System.nanoTime();
             require(server.saveEverything(false, true, true), "flush did not save world");
             long saveMillis = (System.nanoTime() - beforeSave) / 1_000_000;
+            if (checkpoint != null) checkpoint.acknowledgeSave();
             Files.writeString(Path.of(config.phase() + ".result"),
                     "canvas=" + hex.formatHex(canvas.digest()) + "\nexterior=" + hex.formatHex(exterior.digest())
                     + "\nbiomes=" + hex.formatHex(biomes.digest()) + "\nchunkRequestMillis=" + generationMillis
