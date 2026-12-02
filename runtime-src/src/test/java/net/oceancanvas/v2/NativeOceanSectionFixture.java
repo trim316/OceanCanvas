@@ -63,6 +63,34 @@ public final class NativeOceanSectionFixture {
             } catch (IllegalArgumentException expected) {}
         }
         System.out.println("NativeOceanChunk column and admission PASS");
+        // The constructor accepts a complete section array. This fixture never
+        // serializes palettes: codecs are deliberately absent, not production defaults.
+        var biomeIds = new net.minecraft.core.IdMapper<Holder<Biome>>();
+        var ocean = column[0].getNoiseBiome(0, 0, 0);
+        biomeIds.add(ocean);
+        var factory = new PalettedContainerFactory(strategy, air, null,
+                Strategy.createForBiomes(biomeIds), ocean, null);
+        var proto = new ProtoChunk(new net.minecraft.world.level.ChunkPos(-1, -1),
+                UpgradeData.EMPTY, column,
+                new net.minecraft.world.ticks.ProtoChunkTicks<>(),
+                new net.minecraft.world.ticks.ProtoChunkTicks<>(),
+                net.minecraft.world.level.LevelHeightAccessor.create(-64, 384),
+                factory, null);
+        var pos = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int y = -64; y < 320; y++) {
+            var expected = y == -64 ? bedrock : y < 40 ? stone :
+                    y == 40 ? floor : y <= 70 ? water : air;
+            for (int z = -16; z < 0; z++)
+                for (int x = -16; x < 0; x++) {
+                    pos.set(x, y, z);
+                    require(proto.getBlockState(pos) == expected, "ProtoChunk block mismatch");
+                    require(proto.getFluidState(pos) == expected.getFluidState(),
+                            "ProtoChunk fluid mismatch");
+                }
+        }
+        require(proto.getPersistedStatus() == net.minecraft.world.level.chunk.status.ChunkStatus.EMPTY,
+                "detached constructor must not advance generation status");
+        System.out.println("Detached ProtoChunk block/fluid regression PASS");
         // Bottom bedrock, solid stone, mixed floor, solid water, mixed surface, air.
         for (int bottom : new int[]{-64, -48, 32, 48, 64, 80}) {
             var actual = NativeOceanSection.build(plan, bottom, strategy, biomes,
