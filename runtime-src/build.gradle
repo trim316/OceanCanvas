@@ -96,6 +96,9 @@ loom {
             runDir providers.gradleProperty('liveOceanDir').getOrElse('build/live-ocean-unused')
             vmArg "-Doceancanvas.fixture=" + providers.gradleProperty('liveOceanPhase').getOrElse('')
             vmArg "-Doceancanvas.fixture.size=" + providers.gradleProperty('liveOceanSize').getOrElse('1')
+            if (providers.gradleProperty('liveOceanUnaligned').isPresent()) {
+                vmArg '-Doceancanvas.fixture.unaligned=true'
+            }
             if (providers.gradleProperty('liveOceanSerialWorldgen').isPresent()) {
                 vmArg '-Dmax.bg.threads=1'
             }

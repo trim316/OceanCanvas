@@ -7,7 +7,7 @@ import tempfile
 import time
 
 
-def run(gradle, runtime, directory, size, phase, seed, serial_worldgen):
+def run(gradle, runtime, directory, size, phase, seed, serial_worldgen, unaligned=False):
     if phase != "reopen":
         directory.mkdir()
         (directory / ".oceancanvas-disposable").write_text("OceanCanvas V2\n")
@@ -23,7 +23,8 @@ def run(gradle, runtime, directory, size, phase, seed, serial_worldgen):
         subprocess.run(
             [str(gradle), "--offline", "--no-daemon", "runLiveOcean",
              f"-PliveOceanDir={directory.as_posix()}", f"-PliveOceanSize={size}",
-             f"-PliveOceanPhase={phase}", *(["-PliveOceanSerialWorldgen"] if serial_worldgen else [])],
+             f"-PliveOceanPhase={phase}", *(["-PliveOceanSerialWorldgen"] if serial_worldgen else []),
+             *(["-PliveOceanUnaligned"] if unaligned else [])],
             cwd=runtime, stdout=output, stderr=subprocess.STDOUT, check=True, timeout=240,
         )
     result_file = directory / f"{phase}.result"
@@ -45,12 +46,15 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--boundary", action="store_true", help="test post-generation painting on 1 or 16 chunks")
     mode.add_argument("--hybrid", action="store_true", help="test native interior and post-generation boundary")
+    parser.add_argument("--unaligned", action="store_true", help="inset the boundary fixture on all four sides")
     args = parser.parse_args()
     sides = args.sides or ([9, 16] if args.hybrid else [1, 4] if args.boundary else [1, 4, 16])
     if args.boundary and any(side not in (1, 4) for side in sides):
         parser.error("--boundary requires --sides 1, 4, or both")
     if args.hybrid and any(side not in (9, 16) for side in sides):
         parser.error("--hybrid requires --sides 9, 16, or both")
+    if args.unaligned and not args.boundary:
+        parser.error("--unaligned requires --boundary")
     phase = "hybrid" if args.hybrid else "boundary" if args.boundary else "generate"
     paint = args.boundary or args.hybrid
     runtime = Path(__file__).resolve().parents[1]
@@ -59,12 +63,12 @@ def main():
     print(f"Disposable fixture directory: {root}", flush=True)
     for size in sides:
         reference_phase = "hybrid-reference" if args.hybrid else "vanilla"
-        baseline = run(gradle, runtime, root / f"vanilla-{size}", size, reference_phase, args.seed, paint)
+        baseline = run(gradle, runtime, root / f"vanilla-{size}", size, reference_phase, args.seed, paint, args.unaligned)
         live = root / f"ocean-{size}"
-        generated = run(gradle, runtime, live, size, phase, args.seed, paint)
+        generated = run(gradle, runtime, live, size, phase, args.seed, paint, args.unaligned)
         if args.hybrid and generated["exteriorAtBarrier"] != baseline["exteriorAtBarrier"]:
             raise SystemExit(f"{size * size} chunks: exterior differs from vanilla before native substitution")
-        reopened = run(gradle, runtime, live, size, "reopen", args.seed, paint)
+        reopened = run(gradle, runtime, live, size, "reopen", args.seed, paint, args.unaligned)
         for key in ("canvas", "exterior", "biomes"):
             if generated[key] != reopened[key]:
                 raise SystemExit(f"{size * size} chunks: {key} changed after reopen")

@@ -48,6 +48,7 @@ public final class LiveOceanFixture implements ModInitializer {
         try {
             String phase = System.getProperty("oceancanvas.fixture", "");
             int size = Integer.getInteger("oceancanvas.fixture.size", 0);
+            boolean unaligned = Boolean.getBoolean("oceancanvas.fixture.unaligned");
             Path cwd = Path.of("").toRealPath();
             Path world = cwd.resolve("fixture-world");
             var properties = new Properties();
@@ -59,6 +60,8 @@ public final class LiveOceanFixture implements ModInitializer {
             require(Set.of(1, 4, 9, 16).contains(size), "unsupported fixture side");
             require(!phase.equals("hybrid") || size > 2 * HYBRID_BUFFER, "hybrid probe requires an interior");
             require(!phase.equals("boundary") || size <= 4, "boundary probe is limited to 16 chunks");
+            require(!unaligned || (size <= 4 && Set.of("boundary", "vanilla", "reopen").contains(phase)),
+                    "unaligned geometry is limited to the boundary probe");
             require(Files.readString(cwd.resolve(".oceancanvas-disposable")).strip().equals("OceanCanvas V2"),
                     "disposable directory marker required");
             require("fixture-world".equals(properties.getProperty("level-name"))
@@ -66,8 +69,10 @@ public final class LiveOceanFixture implements ModInitializer {
             require(!Files.isSymbolicLink(world), "fixture world cannot be a symlink");
             require(phase.equals("reopen") ? Files.isRegularFile(world.resolve("level.dat"))
                     : Files.notExists(world.resolve("level.dat")), "unexpected existing world state");
-            settings = new Settings(phase, size, world,
-                    new CanvasGeometry(X * 16, Z * 16, (X + size) * 16, (Z + size) * 16));
+            var geometry = unaligned
+                    ? new CanvasGeometry(X * 16 + 1, Z * 16 + 3, (X + size) * 16 - 2, (Z + size) * 16 - 4)
+                    : new CanvasGeometry(X * 16, Z * 16, (X + size) * 16, (Z + size) * 16);
+            settings = new Settings(phase, size, world, geometry);
             ServerLifecycleEvents.SERVER_STARTED.register(LiveOceanFixture::run);
         } catch (Exception e) {
             throw new IllegalStateException("Invalid OceanCanvas disposable fixture", e);
@@ -145,17 +150,16 @@ public final class LiveOceanFixture implements ModInitializer {
                 var boundary = new ArrayList<LevelChunk>();
                 for (var row : chunks) {
                     for (var chunk : row) {
-                        if (inside(chunk) && !usesNativeTerrain(config, chunk.getPos())) {
-                            var blockEntities = chunk.getBlockEntitiesPos();
-                            if (!config.phase().equals("hybrid")) {
-                                require(blockEntities.isEmpty(), "boundary probe cannot paint block entities at " + chunk.getPos());
-                            }
-                            for (var pos : blockEntities) {
+                        if (coverage(chunk) != CanvasGeometry.Coverage.OUTSIDE && !usesNativeTerrain(config, chunk.getPos())) {
+                            for (var pos : chunk.getBlockEntitiesPos()) {
+                                if (!geometry().contains(pos.getX(), pos.getZ())) continue;
+                                require(config.phase().equals("hybrid"),
+                                        "boundary probe cannot paint block entities at " + pos);
                                 require(ChunkPos.containing(pos).equals(chunk.getPos())
                                         && pos.getY() >= PLAN.minY() && pos.getY() < PLAN.maxYExclusive()
                                         && chunk.getBlockState(pos).hasBlockEntity(), "unexpected block entity at " + pos);
+                                discardedBlockEntities++;
                             }
-                            discardedBlockEntities += blockEntities.size();
                             boundary.add(chunk);
                         }
                     }
@@ -164,7 +168,9 @@ public final class LiveOceanFixture implements ModInitializer {
                 for (var chunk : boundary) {
                     // Only the fresh disposable hybrid world can contain generated block entities here.
                     // Materialize pending NBT before state replacement so it cannot survive the paint.
-                    for (var pos : chunk.getBlockEntitiesPos()) chunk.getBlockEntity(pos);
+                    for (var pos : chunk.getBlockEntitiesPos()) {
+                        if (geometry().contains(pos.getX(), pos.getZ())) chunk.getBlockEntity(pos);
+                    }
                     paintBoundaryChunk(world, chunk);
                 }
                 var pendingLight = boundary.stream()
@@ -182,9 +188,7 @@ public final class LiveOceanFixture implements ModInitializer {
             var biomes = MessageDigest.getInstance("SHA-256");
             for (var row : chunks) {
                 for (var chunk : row) {
-                    boolean inside = inside(chunk);
-                    verifyChunk(world, chunk, inside && !reference,
-                            inside ? canvas : exterior, biomes);
+                    verifyChunk(world, chunk, !reference, canvas, exterior, biomes);
                 }
             }
             int nativeSide = switch (config.phase()) {
@@ -233,17 +237,18 @@ public final class LiveOceanFixture implements ModInitializer {
 
     private static byte[] digestExterior(ServerLevel world, LevelChunk[][] chunks) throws Exception {
         var terrain = MessageDigest.getInstance("SHA-256");
-        var biomes = MessageDigest.getInstance("SHA-256");
         for (var row : chunks) {
             for (var chunk : row) {
-                if (chunk != null && !inside(chunk)) verifyChunk(world, chunk, false, terrain, biomes);
+                if (chunk != null && coverage(chunk) != CanvasGeometry.Coverage.FULL) {
+                    verifyChunk(world, chunk, false, null, terrain, null);
+                }
             }
         }
         return terrain.digest();
     }
 
-    private static boolean inside(LevelChunk chunk) {
-        return geometry().coverage(chunk.getPos().x(), chunk.getPos().z()) == CanvasGeometry.Coverage.FULL;
+    private static CanvasGeometry.Coverage coverage(LevelChunk chunk) {
+        return geometry().coverage(chunk.getPos().x(), chunk.getPos().z());
     }
 
     private static void paintBoundaryChunk(ServerLevel world, LevelChunk chunk) {
@@ -259,6 +264,7 @@ public final class LiveOceanFixture implements ModInitializer {
             for (int z = 0; z < 16; z++) {
                 for (int x = 0; x < 16; x++) {
                     pos.set(chunk.getPos().getMinBlockX() + x, y, chunk.getPos().getMinBlockZ() + z);
+                    if (!geometry().contains(pos.getX(), pos.getZ())) continue;
                     if (chunk.getBlockState(pos) != target.defaultBlockState()) {
                         require(world.setBlock(pos, target.defaultBlockState(),
                                 Block.UPDATE_SKIP_ALL_SIDEEFFECTS),
@@ -270,17 +276,30 @@ public final class LiveOceanFixture implements ModInitializer {
     }
 
     private static void verifyChunk(ServerLevel world, LevelChunk chunk, boolean ocean,
-            MessageDigest terrain, MessageDigest biomes) throws Exception {
+            MessageDigest canvas, MessageDigest exterior, MessageDigest biomes) throws Exception {
         require(chunk.getPersistedStatus() == ChunkStatus.FULL && chunk.isLightCorrect(),
                 "chunk not fully generated and lit " + chunk.getPos());
         require(chunk.getAllStarts().isEmpty() && chunk.getAllReferences().isEmpty(),
                 "structure generation must be disabled");
-        if (ocean) require(chunk.getBlockEntitiesPos().isEmpty(), "block entity remains in ocean " + chunk.getPos());
+        if (ocean) {
+            for (var entityPos : chunk.getBlockEntitiesPos()) {
+                require(!geometry().contains(entityPos.getX(), entityPos.getZ()), "block entity remains in ocean " + entityPos);
+            }
+        }
         var baseX = chunk.getPos().getMinBlockX();
         var baseZ = chunk.getPos().getMinBlockZ();
         var pos = new BlockPos.MutableBlockPos();
-        var blocks = new DataOutputStream(new DigestOutputStream(OutputStream.nullOutputStream(), terrain));
-        var biomeData = new DataOutputStream(new DigestOutputStream(OutputStream.nullOutputStream(), biomes));
+        var canvasData = digestStream(canvas);
+        var exteriorData = digestStream(exterior);
+        var biomeData = digestStream(biomes);
+        var mask = new boolean[16][16];
+        var bounds = geometry();
+        for (int z = 0; z < 16; z++) {
+            for (int x = 0; x < 16; x++) {
+                mask[z][x] = baseX + x >= bounds.minX() && baseX + x < bounds.maxXExclusive()
+                        && baseZ + z >= bounds.minZ() && baseZ + z < bounds.maxZExclusive();
+            }
+        }
         for (int y = chunk.getMinY(); y <= chunk.getMaxY(); y++) {
             var expected = y == -64 ? Blocks.BEDROCK : y < 40 ? Blocks.STONE :
                     y == 40 ? Blocks.SAND : y <= 70 ? Blocks.WATER : Blocks.AIR;
@@ -288,12 +307,12 @@ public final class LiveOceanFixture implements ModInitializer {
                 for (int x = 0; x < 16; x++) {
                     pos.set(baseX + x, y, baseZ + z);
                     var state = chunk.getBlockState(pos);
-                    if (ocean && (state != expected.defaultBlockState()
+                    if (ocean && mask[z][x] && (state != expected.defaultBlockState()
                             || chunk.getFluidState(pos) != expected.defaultBlockState().getFluidState())) {
                         throw new AssertionError("terrain mismatch at " + pos + ": " + state);
                     }
-                    blocks.writeInt(Block.getId(state));
-                    if ((x | y | z) % 4 == 0) {
+                    (mask[z][x] ? canvasData : exteriorData).writeInt(Block.getId(state));
+                    if (biomes != null && (x | y | z) % 4 == 0) {
                         biomeData.writeUTF(chunk.getNoiseBiome(x / 4, y / 4, z / 4)
                                 .unwrapKey().orElseThrow().identifier().toString());
                     }
@@ -306,13 +325,13 @@ public final class LiveOceanFixture implements ModInitializer {
             for (int z = 0; z < 16; z++) {
                 for (int x = 0; x < 16; x++) {
                     int height = chunk.getHeight(type, x, z);
-                    if (ocean) require(height == (type == Heightmap.Types.OCEAN_FLOOR ? 40 : 70),
+                    if (ocean && mask[z][x]) require(height == (type == Heightmap.Types.OCEAN_FLOOR ? 40 : 70),
                             "incorrect live heightmap " + type + " at " + chunk.getPos());
-                    blocks.writeInt(height);
+                    (mask[z][x] ? canvasData : exteriorData).writeInt(height);
                 }
             }
         }
-        if (ocean) {
+        if (ocean && mask[8][8]) {
             var light = world.getChunkSource().getLightEngine();
             require(light.getLayerListener(LightLayer.SKY).getLightValue(pos.set(baseX + 8, 74, baseZ + 8)) == 15,
                     "no open sky light above ocean");
@@ -321,6 +340,11 @@ public final class LiveOceanFixture implements ModInitializer {
             require(light.getLayerListener(LightLayer.BLOCK).getLightValue(pos.set(baseX + 8, 50, baseZ + 8)) == 0,
                     "unexpected block light inside ocean");
         }
+    }
+
+    private static DataOutputStream digestStream(MessageDigest digest) {
+        var sink = OutputStream.nullOutputStream();
+        return new DataOutputStream(digest == null ? sink : new DigestOutputStream(sink, digest));
     }
 
     private static void require(boolean condition, String message) {
