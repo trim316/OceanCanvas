@@ -1,0 +1,27 @@
+allprojects { afterEvaluate {
+ def lab = file(System.getProperty("oc.lab"))
+ def test = file("../scripts/native/client")
+ tasks.register("compileMapTest",JavaCompile) {
+   source = fileTree(test){include "MapTest.java"}
+   classpath = configurations.compileClasspath + fileTree(new File(lab,"mods")){include "oceancanvas*.jar"}
+   destinationDirectory=new File(lab,"classes")
+ }
+ tasks.register("mapProbe",Jar) {
+   dependsOn "compileMapTest"
+   from new File(lab,"classes")
+   from new File(test,"fabric.mod.json")
+   archiveFileName="map-test.jar"
+   destinationDirectory=new File(lab,"mods")
+ }
+ tasks.register("mapClient",JavaExec) {
+   dependsOn "mapProbe"
+   classpath=configurations.runtimeClasspath
+   mainClass='net.fabricmc.loader.impl.launch.knot.KnotClient'
+   workingDir=lab
+   maxHeapSize="2G"
+   jvmArgs "-XX:ActiveProcessorCount=4"
+   args "--username","MapProbe","--accessToken","offline","--version","26.2","--gameDir",lab.absolutePath,
+        "--assetsDir",new File(gradle.gradleUserHomeDir,"caches/fabric-loom/assets").absolutePath,
+        "--assetIndex","26.2-32","--width","960","--height","650","--quickPlayMultiplayer","127.0.0.1:"+System.getProperty("oc.port")
+ }
+} }

@@ -225,3 +225,9 @@ processResources {
         rename { 'oceancanvas.native.mixins.json' }
     }
 }
+
+// Ship offline recovery with the same code and lock format as the live manager.
+sourceSets.main.java {
+    srcDir('../manager')
+    exclude 'ManagerTest.java', 'CopyTest.java'
+}

@@ -13,7 +13,7 @@ public final class RegionJob {
     static final String LOCKS="protected.regions", VANILLA="vanilla.regions", JOB="regenerate.pending";
     public record Region(int x,int z) {
         public Region {
-            if(Math.abs((long)x)>19 || Math.abs((long)z)>19) throw new IllegalArgumentException("Region outside canvas");
+            if(x < -20 || x > 19 || z < -20 || z > 19) throw new IllegalArgumentException("Region outside canvas");
         }
         static Region parse(String line) {
             String[] pair=line.strip().split("\\s+");
@@ -34,7 +34,7 @@ public final class RegionJob {
         return Set.copyOf(result);
     }
     static boolean includes(Set<Region> regions,int blockX,int blockZ) {
-        return !regions.isEmpty() && Math.abs(blockX>>9)<=19 && Math.abs(blockZ>>9)<=19 && regions.contains(new Region(blockX>>9,blockZ>>9));
+        return !regions.isEmpty() && (blockX>>9)>=-20 && (blockX>>9)<=19 && (blockZ>>9)>=-20 && (blockZ>>9)<=19 && regions.contains(new Region(blockX>>9,blockZ>>9));
     }
     private static byte[] entry(ZipFile zip,String name) throws IOException {
         var e=zip.getEntry(DIR+name);

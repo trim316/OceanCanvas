@@ -31,11 +31,12 @@ public final class NativeCanvas {
     private final CanvasGeometry area;
     private final CanvasCreationCheckpoint checkpoint;
     private final int side;
-    private final Set<RegionJob.Region> vanilla, protectedRegions;
+    final Set<RegionJob.Region> vanilla;
+    final RegionProtection protection;
     private final RegionJob.Region job;
     private int total() { return job==null ? side*side : 1024; }
     boolean restricted(int x,int z) {
-        return RegionJob.includes(protectedRegions,x,z) || RegionJob.includes(vanilla,x,z);
+        return RegionJob.includes(protection.locks(),x,z) || RegionJob.includes(vanilla,x,z);
     }
     private final Path directory;
     private volatile Throwable storageFailure;
@@ -114,7 +115,7 @@ public final class NativeCanvas {
             net.fabricmc.fabric.api.permission.v1.PermissionNode.of("oceancanvas","command/generation"),
             net.minecraft.server.permissions.PermissionLevel.ADMINS).test(source);
     }
-    private int pause(boolean value) {
+    int pause(boolean value) {
         if (state.equals("FAILED") || state.equals("COMPLETE")) return 0;
         paused=value;
         LOG.info("OC {}",status());
@@ -130,13 +131,13 @@ public final class NativeCanvas {
         Path root=s.getWorldPath(LevelResource.ROOT), dir=root.resolve("oceancanvas-native");
         directory=dir;
         vanilla=RegionJob.read(dir.resolve(RegionJob.VANILLA));
-        protectedRegions=RegionJob.read(dir.resolve(RegionJob.LOCKS));
+        protection=new RegionProtection(dir);
         Path pendingJob=dir.resolve(RegionJob.JOB);
         job=Files.notExists(pendingJob)?null:RegionJob.Region.parse(Files.readString(pendingJob));
         for(var r:vanilla) if(!r.inside(area)) throw new IllegalStateException("Invalid vanilla region");
-        if(job!=null || !vanilla.isEmpty() || !protectedRegions.isEmpty()) {
+        if(job!=null || !vanilla.isEmpty() || !protection.locks().isEmpty()) {
             if(!Files.isRegularFile(dir.resolve("creation.saved")) ||
-                (job!=null && (!job.inside(area) || protectedRegions.contains(job))))
+                (job!=null && (!job.inside(area) || protection.locks().contains(job))))
                 throw new IllegalStateException("Unconfirmed or protected region operation");
         }
         var options=s.getWorldGenSettings().options();
@@ -210,7 +211,7 @@ public final class NativeCanvas {
         chunk.markUnsaved();
     }
 
-    private String status() { return (paused ? "PAUSED" : state)+" "+verified+"/"+total()+" queued="+pending.size()+" rules="+rules+" "+admission; }
+    String status() { return (paused ? "PAUSED" : state)+" "+verified+"/"+total()+" queued="+pending.size()+" rules="+rules+" "+admission; }
     private void tick() {
         if(state.equals("COMPLETE") || state.equals("FAILED")) return;
         try {

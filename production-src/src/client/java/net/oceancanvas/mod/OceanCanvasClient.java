@@ -25,7 +25,7 @@ public final class OceanCanvasClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        if (!OceanCanvas.productionEnabled()) return;
+        if (!OceanCanvas.productionEnabled()) { net.oceancanvas.mod.gui.NativeManagerScreen.register(); return; }
         // v253.72.7: FastQuit can detach the client before the integrated server
         // reaches SERVER_STOPPING. Signal the common/server-side coordinator at
         // the network disconnect boundary so any in-progress Ocean Canvas chunk

@@ -42,12 +42,13 @@ public final class OceanCanvas implements ModInitializer {
 
 	public static boolean productionEnabled() { return Boolean.getBoolean("oceancanvas.production"); }
     public static final String MOD_ID = "oceancanvas";
-	public static final String VERSION = "v253.125.54.3";
+	public static final String VERSION = "v253.125.54.4";
 	public static final Logger LOGGER = LoggerFactory.getLogger("Ocean Canvas");
 
 	@Override
 	public void onInitialize() {
 		verifyRuntimeBuildIdentity();
+        net.oceancanvas.v2.ManagerNetwork.register();
         if (net.oceancanvas.v2.NativeCanvas.enabled()) {
             if (productionEnabled()) throw new IllegalArgumentException("Choose one OceanCanvas mode");
             PregenManager.registerNativeGeneration();

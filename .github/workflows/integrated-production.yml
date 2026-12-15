@@ -24,7 +24,7 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew build --max-workers=3
-          jar=build/libs/oceancanvas-26.2-v253.125.54.3.jar
+          jar=build/libs/oceancanvas-26.2-v253.125.54.4.jar
           unzip -tq "$jar"
           jar tf "$jar" > build/contents.txt
           for cls in mod/pregen/PregenManager mod/worldgen/OceanCanvasSurfaceFlattener v2/NativeCanvas v2/PartialEdge; do
