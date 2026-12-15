@@ -84,7 +84,8 @@ def adjacent_light(x,z):
   n=nbtlib.File.parse(io.BytesIO(zlib.decompress(f.read(length-1))))
   return {int(t['Y']):bytes(t['SkyLight']) for t in n['sections'] if 'SkyLight' in t}
 def saved_light(x,y,z):
- a=adjacent_light(x//16,z//16)[y//16]
+ a=adjacent_light(x//16,z//16).get(y//16)
+ if a is None:return 0  # No credit for an omitted neighboring light array
  return (a[(y%16)*128+(z%16)*8+(x%16)//2]>>(4*(x%2)))&15
 spill=0
 def verify_sky(n,x,z):

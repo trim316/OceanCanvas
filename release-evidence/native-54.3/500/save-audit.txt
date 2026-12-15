@@ -1,0 +1,7 @@
+Checking worldgen diagnostics 0 inside 0 outside
+Checked 1024
+PASS 1024 FULL, lit, coordinates, ocean cells and 4 heightmaps; 124 masked chunks; 250000 columns
+Open-water sky profiles checked 250000 structure or obstructed columns excluded 0 uniform chunks 899 decoded chunks 125
+Sky samples 0 worldgen diagnostic chunks cleared []
+Structure records Counter({'minecraft:mineshaft': 2})
+Verified lateral sky cells 2123

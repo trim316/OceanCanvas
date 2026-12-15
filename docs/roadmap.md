@@ -1,5 +1,21 @@
 # Release reconciliation for Minecraft Java 26.2
 
+## Integrated engine status
+
+The production build in production-src now runs native generation through
+PregenManager.NativeJob and the historical adaptive pacer. Postprocessing and
+native generation have separate admission paths so they cannot write together.
+The standalone legacy postprocessor stalled during its 500-block lighting test.
+Use the native path for certification. The published beta remains separate.
+
+Build 26.2-v253.125.54.3 passed the [500](../release-evidence/native-54.3/500/report.json)
+and [5,000](../release-evidence/native-54.3/5000/report.json) fresh-world stages
+in 24.354 and 652.247 seconds. Both installed JAR hashes match. The save audit
+checks open-water sky levels independently of chunk flags and allows supported
+lateral propagation. It excludes obstructed columns from this specific check.
+Larger timing and overnight diagnostics remain pending. No final release yet.
+
+
 This section supersedes historical status statements below. The historical requirements remain in scope. The current release is a **server prerelease**. [Installation, commands, migration and limitations](../release/1.0.1-beta.2/README.md) Â· [Production requirements](PRODUCTION_SCALE_RELEASE.md)
 
 - [Download beta 2](https://github.com/trim316/OceanCanvas/releases/tag/v1.0.1-beta.2) · [Measured results and world guide](NATIVE_BETA_EVIDENCE.md). Both hosted checks and the publication workflow passed.
