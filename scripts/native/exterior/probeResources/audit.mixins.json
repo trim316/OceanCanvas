@@ -1,0 +1,1 @@
+{"required":true,"package":"oceancanvas.edgeaudit","compatibilityLevel":"JAVA_25","mixins":["BoundaryProbe"],"injectors":{"defaultRequire":1}}

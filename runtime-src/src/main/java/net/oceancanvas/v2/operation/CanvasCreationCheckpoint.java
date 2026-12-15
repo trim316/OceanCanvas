@@ -75,6 +75,11 @@ public final class CanvasCreationCheckpoint {
         });
     }
 
+    public UUID operationId() {
+        var bytes = ByteBuffer.wrap(intent);
+        return new UUID(bytes.getLong(4), bytes.getLong(12));
+    }
+
     public byte[] savedIdentity() throws IOException {
         withLock(directory, () -> {
             requireMatching(read(directory.resolve(INTENT)),intent,"Intent changed");

@@ -1,0 +1,30 @@
+allprojects {
+ afterEvaluate {
+  def path=file("../scripts/native/exterior")
+  def lab=file(System.getProperty("reference.lab"))
+  def compiled=new File(lab,"classes")
+  tasks.register("compileProbe",JavaCompile) {
+   source=fileTree(new File(path,"java"))
+   if(Boolean.getBoolean("reference.observe")) source fileTree(new File(path,"probe"))
+   classpath=configurations.compileClasspath
+   destinationDirectory=compiled
+  }
+  tasks.register("probeJar",Jar) {
+   dependsOn "compileProbe"
+   from compiled
+   from new File(path,Boolean.getBoolean("reference.observe") ? "probeResources" : "resources")
+   archiveFileName="probe.jar"
+   destinationDirectory=new File(lab,"mods")
+  }
+  tasks.register("referenceRing",JavaExec) {
+    dependsOn "probeJar"
+    classpath=configurations.runtimeClasspath
+    mainClass='net.fabricmc.loader.impl.launch.knot.KnotServer'
+    workingDir=lab
+    args "nogui"
+    if (Boolean.getBoolean("reference.canvas")) jvmArgs "-Doceancanvas.newSize=500","-Doceancanvas.vegetation=true","-Doceancanvas.profile=overnight"
+    maxHeapSize="1250M"
+    jvmArgs "-XX:ActiveProcessorCount=3","-Dmax.bg.threads=1"
+  }
+ }
+}

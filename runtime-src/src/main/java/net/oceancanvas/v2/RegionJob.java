@@ -34,7 +34,7 @@ public final class RegionJob {
         return Set.copyOf(result);
     }
     static boolean includes(Set<Region> regions,int blockX,int blockZ) {
-        return !regions.isEmpty() && regions.contains(new Region(blockX>>9,blockZ>>9));
+        return !regions.isEmpty() && Math.abs(blockX>>9)<=19 && Math.abs(blockZ>>9)<=19 && regions.contains(new Region(blockX>>9,blockZ>>9));
     }
     private static byte[] entry(ZipFile zip,String name) throws IOException {
         var e=zip.getEntry(DIR+name);

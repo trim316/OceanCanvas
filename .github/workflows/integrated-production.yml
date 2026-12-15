@@ -1,0 +1,37 @@
+name: Integrated OceanCanvas build
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'production-src/**'
+      - 'runtime-src/src/main/java/net/oceancanvas/v2/**'
+      - '.github/workflows/integrated-production.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Build scheduler, client, generation adapter and tests
+        working-directory: production-src
+        run: |
+          chmod +x gradlew
+          ./gradlew build --max-workers=3
+          jar=build/libs/oceancanvas-26.2-v253.125.54.2.jar
+          unzip -tq "$jar"
+          jar tf "$jar" > build/contents.txt
+          for cls in mod/pregen/PregenManager mod/worldgen/OceanCanvasSurfaceFlattener v2/NativeCanvas v2/PartialEdge; do
+            grep -Fx "net/oceancanvas/$cls.class" build/contents.txt
+          done
+          sha256sum "$jar"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: integrated-build-reports
+          path: production-src/build/reports/tests

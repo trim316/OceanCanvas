@@ -71,9 +71,16 @@ public final class NativeCanvas {
 
     public static boolean enabled() { return System.getProperty("oceancanvas.newSize") != null; }
     public static CanvasGeometry geometry() { return current.area; }
-    public static void register() {
+    public interface Scheduler {
+        int budget(int requested,int completed,long now);
+        default void start(Path root,int width,int chunks,UUID jobId) throws java.io.IOException {}
+        default void finish(Path root,int completed,int pending,int tickets,long duration) throws java.io.IOException {}
+    }
+    private final Scheduler scheduler;
+    public static void register() { register(()->(requested,completed,now)->requested); }
+    public static void register(java.util.function.Supplier<Scheduler> factory) {
         ServerLifecycleEvents.SERVER_STARTING.register(s -> {
-            try { current = new NativeCanvas(s); }
+            try { current = new NativeCanvas(s,factory.get()); }
             catch (Exception e) { throw new IllegalStateException("Native canvas admission refused", e); }
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> current = null);
@@ -111,11 +118,12 @@ public final class NativeCanvas {
         LOG.info("OC {}",status());
         return 1;
     }
-    private NativeCanvas(MinecraftServer s) throws Exception {
+    private NativeCanvas(MinecraftServer s,Scheduler scheduler) throws Exception {
+        this.scheduler=scheduler;
         server=s;
         int size=Integer.parseInt(System.getProperty("oceancanvas.newSize"));
-        if (size<32 || size>20000 || size%32!=0) throw new IllegalArgumentException("Use multiples of 32, 32..20000");
-        side=size/16;
+        if (size<32 || size>20000 || size%2!=0) throw new IllegalArgumentException("Use even widths, 32..20000");
+        side=2*((size+31)/32);
         area=new CanvasGeometry(-size/2,-size/2,size/2,size/2);
         Path root=s.getWorldPath(LevelResource.ROOT), dir=root.resolve("oceancanvas-native");
         directory=dir;
@@ -149,7 +157,7 @@ public final class NativeCanvas {
 
     private boolean inside(ServerLevel level, ChunkPos p) {
         return level.getServer()==server && level.dimension()==Level.OVERWORLD &&
-            area.coverage(p.x(),p.z())==CanvasGeometry.Coverage.FULL &&
+            area.coverage(p.x(),p.z())!=CanvasGeometry.Coverage.OUTSIDE &&
             !RegionJob.includes(vanilla,p.getMinBlockX(),p.getMinBlockZ());
     }
     public static boolean inCanvas(ServerLevel level, ChunkPos p) {
@@ -167,25 +175,31 @@ public final class NativeCanvas {
             || chunk.getPersistedStatus()!=ChunkStatus.INITIALIZE_LIGHT) return;
         if(chunk.getMinY()!=PLAN.minY() || chunk.getMaxY()+1!=PLAN.maxYExclusive() || chunk.isUpgrading())
             throw new IllegalStateException("Unsupported world geometry");
+        boolean partial=n.area.coverage(chunk.getPos().x(),chunk.getPos().z())==CanvasGeometry.Coverage.PARTIAL;
         if(!usesNativeTerrain(level,chunk.getPos())) {
-            for (var pos : Set.copyOf(proto.getBlockEntitiesPos())) proto.removeBlockEntity(pos);
+            boolean[] emptyBefore=new boolean[proto.getSections().length];
+            for(int i=0;i<emptyBefore.length;i++) emptyBefore[i]=proto.getSection(i).hasOnlyAir();
+            if(partial) PartialEdge.apply(level,proto,n.area,PLAN);
+            else {
+                for (var pos : Set.copyOf(proto.getBlockEntitiesPos())) proto.removeBlockEntity(pos);
 
-            proto.getEntities().clear();
-            Arrays.fill(proto.getPostProcessing(),null);
-            // LIGHT has vanilla radius-one dependencies on INITIALIZE_LIGHT.
-            // All adjacent decorators have now finished. Keep the vanilla pyramid intact.
-            var old=proto.getSections().clone();
-            NativeOceanGeneration.replaceSections(proto,PLAN);
+                proto.getEntities().clear();
+                Arrays.fill(proto.getPostProcessing(),null);
+                // LIGHT has vanilla radius-one dependencies on INITIALIZE_LIGHT.
+                // All adjacent decorators have now finished. Keep the vanilla pyramid intact.
+
+                NativeOceanGeneration.replaceSections(proto,PLAN);
+            }
             proto.initializeLightSources();
             var lighting=level.getChunkSource().getLightEngine();
-            for(int i=0;i<old.length;i++) {
+            for(int i=0;i<emptyBefore.length;i++) {
                 boolean empty=proto.getSection(i).hasOnlyAir();
-                if(empty!=old[i].hasOnlyAir())
+                if(empty!=emptyBefore[i])
                     lighting.updateSectionStatus(net.minecraft.core.SectionPos.of(proto.getPos(),proto.getSectionYFromSectionIndex(i)),empty);
             }
             Heightmap.primeHeightmaps(proto,EnumSet.allOf(Heightmap.Types.class));
         }
-        if(!OceanStructures.interior(level,chunk.getPos())) fillOcean(level,chunk);
+        if(!partial && !OceanStructures.interior(level,chunk.getPos())) fillOcean(level,chunk);
         chunk.markUnsaved();
     }
     public static void fillOcean(ServerLevel level,ChunkAccess chunk) {
@@ -198,7 +212,9 @@ public final class NativeCanvas {
     private void tick() {
         if(state.equals("COMPLETE") || state.equals("FAILED")) return;
         try {
-            if(start==0) { start=lastProgress=System.nanoTime(); state="RUNNING"; }
+            if(start==0) { start=lastProgress=System.nanoTime(); state="RUNNING";
+                if(job==null) scheduler.start(directory,area.maxXExclusive()-area.minX(),total(),checkpoint.operationId());
+            }
             if(storageFailure!=null) throw new IllegalStateException("Chunk storage failure",storageFailure);
             if(verified>=nextSpaceCheck) {
                 if(Files.getFileStore(directory).getUsableSpace()<2_000_000_000L)
@@ -220,6 +236,7 @@ public final class NativeCanvas {
                 if(++verified%1024==0) LOG.info("OC progress {} elapsedMs={}",status(),millis());
             }
             if (!writes.admit(verified, verified==total(), () -> source.chunkMap.synchronize(false))) {
+                scheduler.budget(0,verified,System.nanoTime());
                 if (waitingSince==0) {
                     waitingSince=System.nanoTime();
                     LOG.info("OC waiting for chunk writes {}",status());
@@ -237,16 +254,18 @@ public final class NativeCanvas {
                 if(storageFailure!=null) throw new IllegalStateException("Final save failed",storageFailure);
                 checkpoint.acknowledgeSave();
                 if(job!=null) Files.delete(directory.resolve(RegionJob.JOB));
+                else scheduler.finish(directory,verified,pending.size(),issued.size(),millis());
                 state="COMPLETE";
                 LOG.info("OC finished {} elapsedMs={}",status(),millis());
                 return;
             }
-            if(paused) { heldSince=0; return; }
+            if(paused) { scheduler.budget(0,verified,System.nanoTime()); heldSince=0; return; }
             if(pending.isEmpty()) lastProgress=System.nanoTime();
             long now=System.nanoTime();
             Runtime runtime=Runtime.getRuntime();
             double heap=(runtime.totalMemory()-runtime.freeMemory())/(double)runtime.maxMemory();
             int count=admission.next((now-tickStart)/1e6,heap,now,issued.values());
+            count=Math.min(count,scheduler.budget(count,verified,now));
             if(count==0 && pending.isEmpty()) {
                 if(heldSince==0) heldSince=now;
                 if(now-heldSince>120_000_000_000L) throw new IllegalStateException("Persistent resource pressure: "+admission);
@@ -287,6 +306,7 @@ public final class NativeCanvas {
             c.getAllReferences().keySet().stream().anyMatch(s->OceanStructures.ocean(s,server.overworld()));
         var cursor=new BlockPos.MutableBlockPos();
         for(int x=0;x<16;x++) for(int z=0;z<16;z++) {
+            if(!area.contains(c.getPos().getMinBlockX()+x,c.getPos().getMinBlockZ()+z)) continue;
             for(var t:ChunkStatus.FINAL_HEIGHTMAPS) {
                 int h=c.getHeight(t,x,z);
                 int expected=t==Heightmap.Types.OCEAN_FLOOR?40:62;
@@ -298,6 +318,7 @@ public final class NativeCanvas {
                     throw new IllegalStateException("Height "+c.getPos()+" "+t+" "+x+","+z+"="+h+" state="+c.getBlockState(new BlockPos(x,h,z)));
             }
         }
+        if(area.coverage(c.getPos().x(),c.getPos().z())==CanvasGeometry.Coverage.PARTIAL) return;
         var pos=c.getPos().getMiddleBlockPosition(62);
         if((!structure && (!c.getBlockState(pos).is(Blocks.WATER) || !c.getBlockState(pos.above()).isAir()))
             || !c.getNoiseBiome(pos.getX()>>2,15,pos.getZ()>>2).is(Biomes.OCEAN))
