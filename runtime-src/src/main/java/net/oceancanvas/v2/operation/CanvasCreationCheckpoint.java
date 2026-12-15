@@ -26,8 +26,13 @@ public final class CanvasCreationCheckpoint {
     private static final String SAVED = "creation.saved";
 
     public record Spec(String dimension, long seed, String minecraftVersion, CanvasGeometry geometry,
-            OceanSectionPlan profile, boolean structuresEnabled) {
+            OceanSectionPlan profile, boolean structuresEnabled, int rules) {
+        public Spec(String dimension,long seed,String version,CanvasGeometry geometry,
+                OceanSectionPlan profile,boolean structuresEnabled) {
+            this(dimension,seed,version,geometry,profile,structuresEnabled,0);
+        }
         public Spec {
+            if (rules < 0 || rules > 7) throw new IllegalArgumentException("Unknown generation rules");
             if (Objects.requireNonNull(dimension).isBlank() || Objects.requireNonNull(minecraftVersion).isBlank()) {
                 throw new IllegalArgumentException("Dimension and Minecraft version are required");
             }
@@ -120,6 +125,8 @@ public final class CanvasCreationCheckpoint {
             output.writeInt(profile.floorY());
             output.writeInt(profile.seaY());
             output.writeBoolean(spec.structuresEnabled());
+            // Preserve the exact historical bytes for default worlds.
+            if (spec.rules()!=0) output.writeByte(spec.rules());
         }
         if (buffer.size() > MAX_RECORD_BYTES) throw new IOException("Creation checkpoint exceeds maximum size");
         return buffer.toByteArray();

@@ -54,6 +54,10 @@ public final class CanvasCreationCheckpointTest {
             var differentSeed = new CanvasCreationCheckpoint.Spec("minecraft:overworld", 261202, "26.2", geometry, profile, false);
             refuses(() -> CanvasCreationCheckpoint.requireSaved(completedDirectory, differentSeed));
             refuses(() -> CanvasCreationCheckpoint.resume(completedDirectory, differentSeed));
+            for(int i=1;i<=7;i++) {
+                var changed=new CanvasCreationCheckpoint.Spec("minecraft:overworld",261203,"26.2",geometry,profile,false,i);
+                refuses(() -> CanvasCreationCheckpoint.resume(completedDirectory, changed));
+            }
 
             var receipt = completedDirectory.resolve("creation.saved");
             var receiptStage = completedDirectory.resolve("creation.saved.tmp");

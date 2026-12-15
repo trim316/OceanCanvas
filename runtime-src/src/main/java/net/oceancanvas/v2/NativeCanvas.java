@@ -31,6 +31,12 @@ public final class NativeCanvas {
     private final CanvasGeometry area;
     private final CanvasCreationCheckpoint checkpoint;
     private final int side;
+    private final Set<RegionJob.Region> vanilla, protectedRegions;
+    private final RegionJob.Region job;
+    private int total() { return job==null ? side*side : 1024; }
+    boolean restricted(int x,int z) {
+        return RegionJob.includes(protectedRegions,x,z) || RegionJob.includes(vanilla,x,z);
+    }
     private final Path directory;
     private volatile Throwable storageFailure;
     private long lastProgress;
@@ -38,6 +44,20 @@ public final class NativeCanvas {
     private final SaveWindow writes = new SaveWindow(8192);
     private long waitingSince;
     private boolean paused;
+    final int rules=rules();
+    private static int rules() {
+        return (flag("vegetation",false)?1:0) | (flag("monuments",true)?0:2) | (flag("shipwrecks",true)?0:4);
+    }
+    private static boolean flag(String key,boolean fallback) {
+        return switch(System.getProperty("oceancanvas."+key,Boolean.toString(fallback))) {
+            case "true" -> true;
+            case "false" -> false;
+            default -> throw new IllegalArgumentException(key+" requires true or false");
+        };
+    }
+    private final Admission admission=new Admission(System.getProperty("oceancanvas.profile","balanced"));
+    private final Map<ChunkPos,Long> issued=new HashMap<>();
+    private long tickStart, heldSince;
     public static void ioFailure(MinecraftServer server, Throwable error) {
         var n=current;
         if (n!=null && n.server==server) n.storageFailure=error;
@@ -57,6 +77,9 @@ public final class NativeCanvas {
             catch (Exception e) { throw new IllegalStateException("Native canvas admission refused", e); }
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> current = null);
+        ServerTickEvents.START_SERVER_TICK.register(s -> {
+            if(current!=null && current.server==s) current.tickStart=System.nanoTime();
+        });
         ServerTickEvents.END_SERVER_TICK.register(s -> { if (current != null) current.tick(); });
         CommandRegistrationCallback.EVENT.register((d,r,e) -> d.register(Commands.literal("oceancanvas")
             .then(StructureRepair.command())
@@ -96,13 +119,23 @@ public final class NativeCanvas {
         area=new CanvasGeometry(-size/2,-size/2,size/2,size/2);
         Path root=s.getWorldPath(LevelResource.ROOT), dir=root.resolve("oceancanvas-native");
         directory=dir;
+        vanilla=RegionJob.read(dir.resolve(RegionJob.VANILLA));
+        protectedRegions=RegionJob.read(dir.resolve(RegionJob.LOCKS));
+        Path pendingJob=dir.resolve(RegionJob.JOB);
+        job=Files.notExists(pendingJob)?null:RegionJob.Region.parse(Files.readString(pendingJob));
+        for(var r:vanilla) if(!r.inside(area)) throw new IllegalStateException("Invalid vanilla region");
+        if(job!=null || !vanilla.isEmpty() || !protectedRegions.isEmpty()) {
+            if(!Files.isRegularFile(dir.resolve("creation.saved")) ||
+                (job!=null && (!job.inside(area) || protectedRegions.contains(job))))
+                throw new IllegalStateException("Unconfirmed or protected region operation");
+        }
         var options=s.getWorldGenSettings().options();
-        var spec=new CanvasCreationCheckpoint.Spec("minecraft:overworld",options.seed(),"26.2",area,PLAN,options.generateStructures());
+        var spec=new CanvasCreationCheckpoint.Spec("minecraft:overworld",options.seed(),"26.2",area,PLAN,options.generateStructures(),rules);
         if (Files.exists(dir.resolve("creation.intent"))) {
             checkpoint=CanvasCreationCheckpoint.resume(dir,spec);
             if (Files.exists(dir.resolve("creation.saved"))) {
                 CanvasCreationCheckpoint.requireSaved(dir,spec);
-                state="COMPLETE"; verified=side*side;
+                if(job==null) { state="COMPLETE"; verified=total(); }
             }
         } else {
             for (String name : List.of("dimensions","data/minecraft/forced_chunks.dat","region","entities","poi","oceancanvas-core"))
@@ -116,7 +149,8 @@ public final class NativeCanvas {
 
     private boolean inside(ServerLevel level, ChunkPos p) {
         return level.getServer()==server && level.dimension()==Level.OVERWORLD &&
-            area.coverage(p.x(),p.z())==CanvasGeometry.Coverage.FULL;
+            area.coverage(p.x(),p.z())==CanvasGeometry.Coverage.FULL &&
+            !RegionJob.includes(vanilla,p.getMinBlockX(),p.getMinBlockZ());
     }
     public static boolean inCanvas(ServerLevel level, ChunkPos p) {
         var n=current;
@@ -160,7 +194,7 @@ public final class NativeCanvas {
         chunk.markUnsaved();
     }
 
-    private String status() { return (paused ? "PAUSED" : state)+" "+verified+"/"+(side*side)+" queued="+pending.size(); }
+    private String status() { return (paused ? "PAUSED" : state)+" "+verified+"/"+total()+" queued="+pending.size()+" rules="+rules+" "+admission; }
     private void tick() {
         if(state.equals("COMPLETE") || state.equals("FAILED")) return;
         try {
@@ -181,10 +215,11 @@ public final class NativeCanvas {
                 verify(chunk);
                 lastProgress=System.nanoTime();
                 source.removeTicketWithRadius(LOAD,pos,0);
+                issued.remove(pos);
                 it.remove();
                 if(++verified%1024==0) LOG.info("OC progress {} elapsedMs={}",status(),millis());
             }
-            if (!writes.admit(verified, verified==side*side, () -> source.chunkMap.synchronize(false))) {
+            if (!writes.admit(verified, verified==total(), () -> source.chunkMap.synchronize(false))) {
                 if (waitingSince==0) {
                     waitingSince=System.nanoTime();
                     LOG.info("OC waiting for chunk writes {}",status());
@@ -197,20 +232,30 @@ public final class NativeCanvas {
                 LOG.info("OC writes caught up in {} ms", (System.nanoTime()-waitingSince)/1000000);
                 waitingSince=0;
             }
-            if(verified==side*side) {
+            if(verified==total()) {
                 if(!server.saveEverything(true,true,true)) throw new IllegalStateException("Save refused");
                 if(storageFailure!=null) throw new IllegalStateException("Final save failed",storageFailure);
                 checkpoint.acknowledgeSave();
+                if(job!=null) Files.delete(directory.resolve(RegionJob.JOB));
                 state="COMPLETE";
                 LOG.info("OC finished {} elapsedMs={}",status(),millis());
                 return;
             }
-            if(paused) return;
+            if(paused) { heldSince=0; return; }
             if(pending.isEmpty()) lastProgress=System.nanoTime();
-            while(requested<side*side && pending.size()<128) {
+            long now=System.nanoTime();
+            Runtime runtime=Runtime.getRuntime();
+            double heap=(runtime.totalMemory()-runtime.freeMemory())/(double)runtime.maxMemory();
+            int count=admission.next((now-tickStart)/1e6,heap,now,issued.values());
+            if(count==0 && pending.isEmpty()) {
+                if(heldSince==0) heldSince=now;
+                if(now-heldSince>120_000_000_000L) throw new IllegalStateException("Persistent resource pressure: "+admission);
+            } else heldSince=0;
+            while(requested<total() && count-->0) {
                 var pos=position(requested);
                 source.addTicketWithRadius(LOAD,pos,0);
                 pending.add(pos);
+                issued.put(pos,now);
                 requested++;
             }
         } catch(Exception e) {
@@ -221,6 +266,7 @@ public final class NativeCanvas {
     }
     // Visit compact 16-row strips. The final strip may be shorter.
     private ChunkPos position(int i) {
+        if(job!=null) return new ChunkPos(job.x()*32+i%32,job.z()*32+i/32);
         int startRow=(i/side/16)*16;
         int rows=Math.min(16,side-startRow);
         int index=i-startRow*side;
@@ -232,6 +278,11 @@ public final class NativeCanvas {
     private void verify(ChunkAccess c) {
         if(!c.isLightCorrect() || c.getPersistedStatus()!=ChunkStatus.FULL)
             throw new IllegalStateException("Incomplete "+c.getPos());
+        if(job!=null && vanilla.contains(job)) {
+            for(var type:ChunkStatus.FINAL_HEIGHTMAPS)
+                if(!c.hasPrimedHeightmap(type)) throw new IllegalStateException("Missing "+type);
+            return;
+        }
         boolean structure=usesNativeTerrain(server.overworld(),c.getPos()) &&
             c.getAllReferences().keySet().stream().anyMatch(s->OceanStructures.ocean(s,server.overworld()));
         var cursor=new BlockPos.MutableBlockPos();

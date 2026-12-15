@@ -66,7 +66,7 @@ tasks.named('check') {
 }
 
 ['CanvasGeometryTest', 'OceanSectionPlanTest', 'NativeOceanSectionAdmissionTest', 'NativeOceanSectionFixture',
- 'CanvasCreationCheckpointTest','SaveWindowTest'].each { testName ->
+ 'CanvasCreationCheckpointTest','SaveWindowTest','AdmissionTest'].each { testName ->
     def taskName = "v2${testName}"
     tasks.register(taskName, JavaExec) {
         dependsOn tasks.named('testClasses')

@@ -52,7 +52,7 @@ public final class WorldArchive {
         }
     }
 
-    private static void restore(Path input, Path stage) throws IOException {
+    static void restore(Path input, Path stage) throws IOException {
         try(var archive=new ZipFile(input.toFile())) {
             if(archive.getEntry("level.dat")==null) throw new IOException("Expected world contents at ZIP root");
             long size=0;

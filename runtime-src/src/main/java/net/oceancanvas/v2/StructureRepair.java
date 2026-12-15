@@ -124,6 +124,9 @@ final class StructureRepair {
                     || !NativeCanvas.geometry().contains(box.minX(),box.minZ())
                     || !NativeCanvas.geometry().contains(box.maxX(),box.maxZ()))
                 throw new IOException("Only fully contained native structures can be repaired");
+            for(int rx=box.minX()>>9;rx<=box.maxX()>>9;rx++)
+                for(int rz=box.minZ()>>9;rz<=box.maxZ()>>9;rz++)
+                    if(session.restricted(rx*512,rz*512)) throw new IOException("Protected or restored region");
             String id=key.identifier().toString();
             Path backup=source.getServer().getServerDirectory().resolve("oceancanvas-repair.zip");
             try(var archive=new ArchivedChunks(world,backup,identity)) {
