@@ -1,0 +1,27 @@
+OceanCanvas Core self-test PASS (1289 checks)
+AdmissionTest PASS
+CanvasCreationCheckpointTest PASS
+CanvasGeometryTest PASS
+NativeOceanSectionAdmissionTest PASS
+[19:59:29] [main/INFO]: [STDOUT]: NativeOceanChunk column and admission PASS
+[19:59:29] [main/INFO]: [STDOUT]: Detached ProtoChunk block/fluid regression PASS
+[19:59:29] [main/INFO]: [STDOUT]: Detached ProtoChunk heightmaps PASS; prime ns=6042600
+[19:59:29] [main/INFO]: [STDOUT]: NativeOceanSectionFixture PASS
+OceanSectionPlanTest PASS
+SaveWindowTest PASS
+BUILD SUCCESSFUL in 18s
+	- oceancanvas 26.2-1.0.1-beta.2
+[20:00:07] [Server thread/INFO]: OC native READY 0/1024 queued=0 rules=0 limit=96 rate=16 limiter=NONE
+[20:00:38] [Server thread/INFO]: OC finished COMPLETE 1024/1024 queued=0 rules=0 limit=96 rate=28 limiter=IO elapsedMs=29472
+BUILD SUCCESSFUL in 45s
+vanilla {'minecraft:sulfur_caves', 'minecraft:ocean', 'minecraft:swamp', 'minecraft:river', 'minecraft:beach', 'minecraft:flower_forest', 'minecraft:deep_ocean', 'minecraft:plains'}
+PASS vanilla
+	- oceancanvas 26.2-1.0.1-beta.2
+[20:00:59] [Server thread/INFO]: OC native READY 0/1024 queued=0 rules=0 limit=96 rate=16 limiter=NONE
+[20:01:08] [Server thread/INFO]: OC finished COMPLETE 1024/1024 queued=0 rules=0 limit=96 rate=88 limiter=IO elapsedMs=7422
+BUILD SUCCESSFUL in 21s
+rewipe {'minecraft:ocean'}
+PASS rewipe
+restore neighbor data differences out of 132 0 []
+rewipe neighbor data differences out of 132 0 []
+Counter({'restore block entities': 416, 'restore loot': 206, 'restore minecraft:mineshaft': 11, 'restore minecraft:ocean_ruin_cold': 2, 'restore minecraft:trial_chambers': 1, 'restore minecraft:buried_treasure': 1, 'restore minecraft:ruined_portal': 1, 'original minecraft:monument': 1, 'rewipe minecraft:monument': 1, 'original block entities': 0, 'rewipe block entities': 0})
