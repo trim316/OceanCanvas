@@ -13,6 +13,7 @@ public final class CanvasCreationCheckpointTest {
         var root = Files.createTempDirectory("oceancanvas-v2-checkpoint-");
         var stagedDirectory = root.resolve("interrupted");
         var completedDirectory = root.resolve("completed");
+        var secondDirectory = root.resolve("second");
         var intentStage = stagedDirectory.resolve("creation.intent.tmp");
         var geometry = new CanvasGeometry(-511, -509, -498, -500);
         var profile = new OceanSectionPlan(-64, 320, 40, 70);
@@ -46,6 +47,21 @@ public final class CanvasCreationCheckpointTest {
                     || protection.protectsChunk("minecraft:overworld", -31, -32)) {
                 throw new AssertionError("protection did not preserve exact bounds or dimension");
             }
+            var secondBounds = new CanvasGeometry(32, 48, 49, 65);
+            var secondSpec = new CanvasCreationCheckpoint.Spec("minecraft:overworld", 261203, "26.2",
+                    secondBounds, profile, false);
+            var second = CanvasCreationCheckpoint.begin(secondDirectory, secondSpec);
+            var inventory = java.util.Map.of(completedDirectory, spec, secondDirectory, secondSpec);
+            refuses(() -> CanvasProtection.loadAll(inventory));
+            second.acknowledgeSave();
+            var multiple = CanvasProtection.loadAll(inventory);
+            if (!multiple.overlaps("minecraft:overworld", geometry)
+                    || !multiple.overlaps("minecraft:overworld", secondBounds)
+                    || !multiple.protectsChunk("minecraft:overworld", 3, 4)
+                    || multiple.overlaps("minecraft:the_nether", secondBounds)
+                    || multiple.overlaps("minecraft:overworld", new CanvasGeometry(0, 0, 1, 1))) {
+                throw new AssertionError("multi-canvas snapshot lost protection or widened bounds");
+            }
             var differentSeed = new CanvasCreationCheckpoint.Spec("minecraft:overworld", 261202, "26.2", geometry, profile, false);
             refuses(() -> CanvasCreationCheckpoint.requireSaved(completedDirectory, differentSeed));
 
@@ -58,7 +74,9 @@ public final class CanvasCreationCheckpointTest {
             Files.write(receipt, new byte[] { 0 }, StandardOpenOption.APPEND);
             refuses(() -> CanvasCreationCheckpoint.requireSaved(completedDirectory, spec));
             refuses(checkpoint::acknowledgeSave);
+            refuses(() -> CanvasProtection.loadAll(inventory));
         } finally {
+            cleanCheckpoint(secondDirectory);
             cleanCheckpoint(stagedDirectory);
             cleanCheckpoint(completedDirectory);
             Files.delete(root);
