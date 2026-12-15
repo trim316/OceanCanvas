@@ -1,0 +1,27 @@
+name: Native dedicated server evidence
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'release/v1.0/**'
+      - 'release-evidence/native-54.3/**'
+      - 'scripts/native/**'
+      - '.github/workflows/native-evidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check binary and native stage receipts
+        run: |
+          (cd release/v1.0 && sha256sum --check JAR-SHA256.txt)
+          python3 scripts/native/native_diagnostics.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OceanCanvas-26.2-v253.125.54.3
+          path: |
+            release/v1.0/
+            release-evidence/native-54.3/

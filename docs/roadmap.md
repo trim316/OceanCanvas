@@ -8,23 +8,9 @@ native generation have separate admission paths so they cannot write together.
 The standalone legacy postprocessor stalled during its 500-block lighting test.
 Use the native path for certification. The published beta remains separate.
 
-Build 26.2-v253.125.54.3 passed the [500](../release-evidence/native-54.3/500/report.json)
-and [5,000](../release-evidence/native-54.3/5000/report.json) fresh-world stages
-in 24.354 and 652.247 seconds. Both installed JAR hashes match. The save audit
-checks open-water sky levels independently of chunk flags and allows supported
-lateral propagation. It excludes obstructed columns from this specific check.
-Larger timing and overnight diagnostics remain pending. No final release yet.
+[Installable server JAR and guide](../release/v1.0/README.md) | [Diagnostics and measured results](../release-evidence/native-54.3/README.md)
 
-
-This section supersedes historical status statements below. The historical requirements remain in scope. The current release is a **server prerelease**. [Installation, commands, migration and limitations](../release/1.0.1-beta.2/README.md) Â· [Production requirements](PRODUCTION_SCALE_RELEASE.md)
-
-- [Download beta 2](https://github.com/trim316/OceanCanvas/releases/tag/v1.0.1-beta.2) · [Measured results and world guide](NATIVE_BETA_EVIDENCE.md). Both hosted checks and the publication workflow passed.
-- The original [v253.125.54 source import](https://github.com/trim316/OceanCanvas/tree/c3341b31145f398cb972fe16af469e615e255913/production-src) contains PregenManager and its dependencies. Both integrated governor files match that revision after newline normalization. PregenManager has separate ticket ownership, checkpoint state and physical lighting work. Registering both simultaneously would create overlapping writers.
-- Current beta 2 [3aef955](https://github.com/trim316/OceanCanvas/commit/3aef955de62e16f0247b4226da7ed8524ee4becb), SHA-256 24e0baefa1a703acbb7c20c6547477ad5ccb538d4704fa328b758f8add3cbb41. Preview now refuses structure references crossing either way. All six preview cases passed. Restore and Rewipe passed on region 1 1, including 132 neighbors. Existing save formats unchanged. This supersedes the beta 1 region tool. Use periodic G1 as shown in the guide.
-- Recovery baseline [7fef8c9](https://github.com/trim316/OceanCanvas/commit/7fef8c976f23c94191510190ecdeccba06eac180), version 26.2-1.0.0, SHA-256 ba6bd50b1d00f732e82692e9ac0c98055a879ce99a31f7cf335ef2a9486fe1dd. The tested 20k ZIP was produced by RC4 and RC5 with recovery, then reopened on this build.
-- Native beta 1 [5e3e6ef](https://github.com/trim316/OceanCanvas/commit/5e3e6efb0facfc0c1e8dd3adb0e9d2940e577502), 26.2-1.0.1-beta.1. Java 25, Fabric Loader 0.19.3 and Fabric API 0.157.0+26.2. Local Gradle build, 1,289 core checks and V2 tests passed. Hosted [build](https://github.com/trim316/OceanCanvas/actions/runs/49441803851) and [preflight](https://github.com/trim316/OceanCanvas/actions/runs/49441803808) passed.
-- Recovered historical source [940ce62](https://github.com/trim316/OceanCanvas/tree/940ce62654f2d45a04191fdcf1fb5cd04c95976b/production-src) is v253.125.80. Its performance governors are integrated. Its aquatic feature choices, salts and seed mixing now run before lighting. Its scheduler, project database, zone network, client and restore manager are separate from native operation ownership. The minimal v0.2.24 capsule contains 61 tar entries. The two-part v0.2.24 gzip capsule ended prematurely during decompression. Do not infer absence of prior work from the small runtime tree.
-- The exact production ladder still requires the named v253.125.54 engine, 500, 5000, 20000 and fresh overnight evidence with diagnostics and a bound receipt. Native sizing cannot currently accept the first two exact widths. Never substitute rounded sizes, transplant receipts or declare READY based on CI.
+Build 26.2-v253.125.54.3 passed the native server scale tests and a restart of a copy of the fresh overnight world. The historical project packaging gate remains open. Both server and client project readiness still need formal certification.
 
 ## V1.0 feature inventory
 
@@ -32,14 +18,14 @@ Validated means implemented and validated in the stated scope. Unverified means 
 
 | Capability | Status | Evidence and gap |
 | --- | --- | --- |
-| Configurable generation | Partial | Centered squares in 32-block increments through 20000. Fixed floor, water and Overworld. Arbitrary masks, floor profiles and exact partial edges missing. |
-| 4k under ten minutes | Validated | Fresh beta, 62,500 chunks in 160.920 s with vegetation and structures including save. |
-| 20k under eight hours | Partial | Beta 1 generated 1,562,500 chunks from scratch in 4,070.763 s including the final save and a live G1 setting adjustment. Production ladder remains open. |
-| Vanilla exterior | Partial | Matched 102 exterior chunks on recovery generator. An earlier small run had 49 stone-type differences. Other request orders and crossing starts remain risks. |
-| Terrain, ocean biomes, heightmaps, light and storage | Partial | Column verifier, save barriers, both beta worlds checked on disk, 1,493 skylight probes. Samples do not prove all light values. Vanilla edge biome blending persists. |
+| Configurable generation | Partial | Validated for even centered widths 32 through 20000. Fixed floor and sea level. Mixed edge chunks tested at 500 and 5000. |
+| 4k under ten minutes | Validated | 62,500 chunks in 372.447 seconds including save. |
+| 20k under eight hours | Validated | 1,562,500 chunks in 4501.998 seconds including save. Fresh overnight run and independent save audit passed. |
+| Vanilla exterior | Partial | All 4,663,296 exterior blocks and 96,768 biome samples in the instrumented mixed chunks were unchanged by the mask. Independent generation runs varied in decoration. |
+| Terrain, ocean biomes, heightmaps, light and storage | Partial | All four stages passed disk checks. Open-water profiles exclude obstructed columns. Restart of a copy of the 20k world passed. |
 | Natural vegetation | Validated | Opt-in vanilla seagrass, tall seagrass and kelp observed in the saved interior. Blank default retained. |
 | Seed grids and per-type structure switches | Partial | Shipwrecks and monuments use vanilla grids. Disabled-monument test yielded zero monuments and four ships. Other ocean structures, per-zone rules and distribution controls remain missing. |
-| Structure integrity, loot and guardians | Partial | Matching snapshot repair and natural guardians verified on both recovery worlds and on a vegetated 4k copy with beta 2. Crossing builds, severed references, lost start metadata and beta regrowth need additional work. |
+| Structure integrity, loot and guardians | Partial | Tested on a vegetated copy. Shipwreck treasure, seven player diamonds and monument repair survived restart. One new guardian spawned in three ticks. Border structures remain a limitation. |
 | Protection of pregenerated chunks | Partial | Admission refuses unrelated saves. Resume rechecks existing FULL chunks. Existing-world conversion and arbitrary archived project masks are unsupported. |
 | Region protection | Partial | protected.regions in the snapshot blocks both region jobs. Live structure repair checks loaded locks. No historical project lock migration. |
 | Restore to Vanilla | Partial | Copy-only seed regeneration of a full region produced 14 biomes. All 1,024 FULL chunks lit with heightmaps. Retained neighbor decoration, structure and POI seams remain unproven. |
@@ -47,11 +33,11 @@ Validated means implemented and validated in the stated scope. Unverified means 
 | Preview and confirmation | Validated | Region tool binds operation, coordinates and snapshot to confirmation. Partial and protected targets and stale token rejected. Original archive unchanged. |
 | Adaptive Pregen, watchdogs | Partial | Ticket, age, heap, tick, storage and progress limits active. Four profile ceilings, pressure and recovery tests. Lacks durable learned rates, exact-mask queue and automation. |
 | Quiet and custom live profile behavior | Unverified | Unit coverage for admission. Overnight and balanced used in live jobs. |
-| Pause, resume, interrupted recovery | Partial | Recovery restart and edits previously tested. Reopens scan from start. Paused state is transient. Pending region jobs persist until save, mid-job crash recovery unverified. |
+| Pause, resume, interrupted recovery | Partial | Paused, drained, resumed, stopped and recovered the same 500-block job. Save audit passed. Hard power loss remains untested. |
 | Optional visualization independence | Validated | Dedicated server ran with Fabric API and OceanCanvas only. No dependency on the historical map UI. |
 | Migration and compatibility | Partial | Older default checkpoint bytes preserved. Changed settings rejected. No schema 2 to 3 project import or integrated client test. Archive tools require trusted input. |
 | Installable binary and commands | Validated | Tested local JAR and server guide linked above. |
-| Production diagnostic receipt | Missing | No production certification or final release tag. |
+| Production diagnostic receipt | Partial | Native receipts and logs are published for all four worlds. Full historical OC-R010 remains open. |
 
 ## Later releases and disconnected work
 

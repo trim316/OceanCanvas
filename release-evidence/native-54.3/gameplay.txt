@@ -1,0 +1,26 @@
+[10:59:44] [Server thread/INFO]: OC finished COMPLETE 1024/1024 queued=0 rules=1 limit=96 rate=96 limiter=IO elapsedMs=34490
+vanilla {'minecraft:plains', 'minecraft:sulfur_caves', 'minecraft:river', 'minecraft:forest', 'minecraft:dripstone_caves', 'minecraft:birch_forest', 'minecraft:sunflower_plains', 'minecraft:flower_forest'}
+PASS vanilla
+[11:00:25] [Server thread/INFO]: OC finished COMPLETE 1024/1024 queued=0 rules=1 limit=96 rate=96 limiter=IO elapsedMs=15304
+rewipe {'minecraft:ocean'}
+PASS rewipe
+restore neighbor data differences out of 132 0 []
+rewipe neighbor data differences out of 132 0 []
+Counter({'restore block entities': 258, 'rewipe changed raw payload': 252, 'restore loot': 128, 'original block entities': 6, 'rewipe block entities': 6, 'original loot': 6, 'rewipe loot': 6, 'restore minecraft:mineshaft': 2, 'original minecraft:shipwreck': 2, 'rewipe minecraft:shipwreck': 2, 'original minecraft:monument': 1, 'rewipe minecraft:monument': 1, 'restore minecraft:trial_chambers': 1})
+[10:59:31] [Server thread/INFO]: OceanCanvas repair refused: Backup belongs to another creation or is incomplete.
+[10:59:33] [Server thread/INFO]: OceanCanvas repair refused: Repair changed. Preview again.
+[10:59:34] [Server thread/INFO]: OceanCanvas repaired minecraft:monument blocks=2 chests=0 preserved=1
+[10:59:36] [Server thread/INFO]: OceanCanvas repaired minecraft:shipwreck blocks=6 chests=1 preserved=0
+[10:59:36] [Server thread/INFO]: -238, 45, -126 has the following block data: "minecraft:chests/shipwreck_treasure"
+[10:59:36] [Server thread/INFO]: -237, 43, -120 has the following block data: [{count: 7, Slot: 0b, id: "minecraft:diamond"}]
+PASS repair phase 1
+[10:59:53] [Server thread/INFO]: -238, 45, -126 has the following block data: "minecraft:chests/shipwreck_treasure"
+[10:59:53] [Server thread/INFO]: -237, 43, -120 has the following block data: [{count: 7, Slot: 0b, id: "minecraft:diamond"}]
+PASS repair phase 2
+[11:00:17] [Server thread/INFO]: [STDOUT]: TICK_TEST_RESULT ticks=3 new_guardians=1
+[11:01:42] [Server thread/INFO]: (Ocean Canvas) PREGEN-ACCEPTANCE-START build=v253.125.54.3 worldUuid=8453ed20-5200-4319-a5bf-c12847d14f8e chunks=1024 widthBlocks=500 centerX=0 centerZ=0 heightBlocks=500
+[11:01:45] [Server thread/INFO]: OC PAUSED 2/1024 queued=16 rules=1 limit=128 rate=128 limiter=IO
+[11:01:51] [Server thread/INFO]: PAUSED 18/1024 queued=0 rules=1 limit=128 rate=128 limiter=IO
+[11:01:51] [Server thread/INFO]: OC RUNNING 18/1024 queued=0 rules=1 limit=128 rate=128 limiter=IO
+[11:02:05] [Server thread/INFO]: (Ocean Canvas) PREGEN-ACCEPTANCE-START build=v253.125.54.3 worldUuid=8453ed20-5200-4319-a5bf-c12847d14f8e chunks=1024 widthBlocks=500 centerX=0 centerZ=0 heightBlocks=500
+[11:02:29] [Server thread/INFO]: OC finished COMPLETE 1024/1024 queued=0 rules=1 limit=128 rate=128 limiter=IO elapsedMs=23408
