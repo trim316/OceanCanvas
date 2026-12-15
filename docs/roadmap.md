@@ -2,6 +2,8 @@
 
 ## Integrated engine status
 
+[World Manager 1.0](../release/manager-1.0/README.md) provides an offline region map, multi-selection, lock editing, backup and preview for copy-only Restore and Rewipe. Run it separately with Java 25. It uses the existing archive and boundary checks.
+
 The production build in production-src now runs native generation through
 PregenManager.NativeJob and the historical adaptive pacer. Postprocessing and
 native generation have separate admission paths so they cannot write together.
@@ -43,7 +45,7 @@ Validated means implemented and validated in the stated scope. Unverified means 
 
 | Release | Status | Historical functionality to reconnect and remaining work |
 | --- | --- | --- |
-| V1.1 | Deferred | GroundZero and Settings screens, Mod Menu routing, canonical control center, exact selection, Inspector, zones, region rules, locks and authoritative sync. Restore safe preview and return-to-map flow. |
+| V1.1 | Partial | Desktop region management shipped separately. In-game screens, Mod Menu routing, exact selection, Inspector, zones, region rules and live synchronization remain open. |
 | V1.2 | Deferred | DeepHealthService, metadata seal repair and diagnostic watchdogs. Add physical scans, heatmaps, recovery dashboard, failure trends, read-only fallback and repair previews. |
 | V1.3 | Deferred | Planning vectors, geometry editor and snapping, tiled assets, registration, Blueprint overlay, projection and analysis. Complete missing-asset recovery, projection, advanced geometry and analysis listed below. |
 | V1.4 | Deferred | ProjectData, notes, scenarios and stages. Add hierarchy, dependencies, changelog, snapshot comparisons, Atlas, Timeline and export. |
