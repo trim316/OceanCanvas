@@ -10,6 +10,7 @@ import net.oceancanvas.v2.operation.CanvasProtection;
 
 public final class CanvasCreationCheckpointTest {
     public static void main(String[] args) throws IOException {
+        testOperationLeases();
         var root = Files.createTempDirectory("oceancanvas-v2-checkpoint-");
         var stagedDirectory = root.resolve("interrupted");
         var completedDirectory = root.resolve("completed");
@@ -82,6 +83,32 @@ public final class CanvasCreationCheckpointTest {
             Files.delete(root);
         }
         System.out.println("CanvasCreationCheckpointTest PASS");
+    }
+
+    private static void testOperationLeases() {
+        var registry = new net.oceancanvas.v2.operation.CanvasOperationLeases();
+        var bounds = new CanvasGeometry(-16, -16, -8, -8);
+        var sharedChunk = new CanvasGeometry(-8, -8, 0, 0);
+        var adjacentChunk = new CanvasGeometry(0, -16, 16, 0);
+        var dimension = "minecraft:overworld";
+        var first = registry.tryAcquire(dimension, bounds).orElseThrow();
+        try (first;
+             var adjacent = registry.tryAcquire(dimension, adjacentChunk).orElseThrow();
+             var otherDimension = registry.tryAcquire("minecraft:the_nether", bounds).orElseThrow()) {
+            if (registry.tryAcquire(dimension, bounds).isPresent()
+                    || registry.tryAcquire(dimension, sharedChunk).isPresent()) {
+                throw new AssertionError("overlapping operation admitted");
+            }
+        }
+        try (var replacement = registry.tryAcquire(dimension, sharedChunk).orElseThrow()) {
+            first.close();
+            if (registry.tryAcquire(dimension, bounds).isPresent()) {
+                throw new AssertionError("stale lease close released replacement");
+            }
+        }
+        try (var released = registry.tryAcquire(dimension, bounds).orElseThrow()) {
+            // Closing the replacement must allow admission again.
+        }
     }
 
     private static void cleanCheckpoint(Path directory) throws IOException {
