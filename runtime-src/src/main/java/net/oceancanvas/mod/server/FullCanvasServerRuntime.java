@@ -110,6 +110,7 @@ public final class FullCanvasServerRuntime {
             MinecraftServer server = source.getServer();
             CoreConfig core = CoreConfig.loadOrCreate(configDir);
             try {
+                requireWritable(server);
                 requireExclusiveAuthority(core);
             } catch (IOException authorityFailure) {
                 source.sendFailure(Component.literal("OceanCanvas flatten refused: " + authorityFailure.getMessage()));
@@ -193,6 +194,7 @@ public final class FullCanvasServerRuntime {
 
     private static int resume(CommandSourceStack source) {
         try {
+            requireWritable(source.getServer());
             Path path = operationRoot(source.getServer()).resolve(STATE_FILE);
             State state = State.load(path);
             if (state == null) {
@@ -238,6 +240,7 @@ public final class FullCanvasServerRuntime {
             MinecraftServer server = source.getServer();
             CoreConfig core = CoreConfig.loadOrCreate(configDir);
             try {
+                requireWritable(server);
                 requireExclusiveAuthority(core);
             } catch (IOException authorityFailure) {
                 source.sendFailure(Component.literal("OceanCanvas restore refused: " + authorityFailure.getMessage()));
@@ -336,6 +339,7 @@ public final class FullCanvasServerRuntime {
 
     private static int restoreResume(CommandSourceStack source) {
         try {
+            requireWritable(source.getServer());
             Path path = operationRoot(source.getServer()).resolve(RESTORE_STATE_FILE);
             State state = State.load(path);
             if (state == null) {
@@ -371,6 +375,7 @@ public final class FullCanvasServerRuntime {
                     return;
                 }
                 CoreConfig core = CoreConfig.loadOrCreate(configDir);
+                requireWritable(server);
                 requireExclusiveAuthority(core);
                 restore.requireSameGeometry(State.initial(core));
                 tickOperation(server, core, root, root.resolve(RESTORE_STATE_FILE), restore, true);
@@ -383,6 +388,7 @@ public final class FullCanvasServerRuntime {
                 return;
             }
             CoreConfig core = CoreConfig.loadOrCreate(configDir);
+            requireWritable(server);
             requireExclusiveAuthority(core);
             flatten.requireSameGeometry(State.initial(core));
             tickOperation(server, core, root, root.resolve(STATE_FILE), flatten, false);
@@ -446,6 +452,12 @@ public final class FullCanvasServerRuntime {
 
     private static Path operationRoot(MinecraftServer server) {
         return server.getWorldPath(LevelResource.ROOT).resolve("oceancanvas-core").resolve(DIR);
+    }
+
+    private static void requireWritable(MinecraftServer server) throws IOException {
+        if (AuthoritativeOperatorRuntime.protectedNow(server)) {
+            throw new IOException("Canvas protected. Review /oceancanvas protect status before continuing.");
+        }
     }
 
     private static void requireExclusiveAuthority(CoreConfig core) throws IOException {

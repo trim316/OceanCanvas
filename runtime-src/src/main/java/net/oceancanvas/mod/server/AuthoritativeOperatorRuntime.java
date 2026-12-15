@@ -917,7 +917,8 @@ public final class AuthoritativeOperatorRuntime {
         return new BlockBounds(core.centerX()-half, core.centerZ()-half, core.centerX()+half-1, core.centerZ()+half-1);
     }
 
-    private static boolean protectedNow(MinecraftServer server) throws IOException {
+    static boolean protectedNow(MinecraftServer server) throws IOException {
+        if (!Files.notExists(server.getWorldPath(LevelResource.ROOT).resolve("oceancanvas-native"))) return true;
         return Boolean.parseBoolean(readProps(controlRoot(server).resolve(PROTECTION_FILE)).getProperty("enabled", "false"));
     }
 

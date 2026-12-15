@@ -28,6 +28,7 @@ public final class ShipwreckSaplingLootBootstrap implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        if (net.oceancanvas.v2.NativeCanvas.enabled()) { return; }
         LootTableEvents.MODIFY.register((key, tableBuilder, source, holder) -> {
             if (!SHIPWRECK_SUPPLY.equals(key.identifier().toString())) return;
 

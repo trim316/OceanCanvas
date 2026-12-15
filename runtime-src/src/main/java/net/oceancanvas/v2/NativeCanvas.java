@@ -1,0 +1,255 @@
+package net.oceancanvas.v2;
+
+import java.nio.file.*;
+import java.util.*;
+
+import net.fabricmc.fabric.api.event.lifecycle.v1.*;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.*;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.*;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.storage.LevelResource;
+import net.oceancanvas.v2.nativegen.NativeOceanGeneration;
+import net.oceancanvas.v2.operation.CanvasCreationCheckpoint;
+import net.oceancanvas.v2.operation.SaveWindow;
+import org.slf4j.LoggerFactory;
+
+public final class NativeCanvas {
+    private static final org.slf4j.Logger LOG = LoggerFactory.getLogger("OceanCanvas");
+    public static final OceanSectionPlan PLAN = new OceanSectionPlan(-64,320,40,62);
+    private static volatile NativeCanvas current;
+    private final MinecraftServer server;
+    private final CanvasGeometry area;
+    private final CanvasCreationCheckpoint checkpoint;
+    private final int side;
+    private final Path directory;
+    private volatile Throwable storageFailure;
+    private long lastProgress;
+    private int nextSpaceCheck;
+    private final SaveWindow writes = new SaveWindow(8192);
+    private long waitingSince;
+    private boolean paused;
+    public static void ioFailure(MinecraftServer server, Throwable error) {
+        var n=current;
+        if (n!=null && n.server==server) n.storageFailure=error;
+    }
+
+    private static final TicketType LOAD = new TicketType(TicketType.NO_TIMEOUT, TicketType.FLAG_LOADING);
+    private final List<ChunkPos> pending = new ArrayList<>();
+    private int requested, verified;
+    private long start;
+    private String state = "READY";
+
+    public static boolean enabled() { return System.getProperty("oceancanvas.newSize") != null; }
+    public static CanvasGeometry geometry() { return current.area; }
+    public static void register() {
+        ServerLifecycleEvents.SERVER_STARTING.register(s -> {
+            try { current = new NativeCanvas(s); }
+            catch (Exception e) { throw new IllegalStateException("Native canvas admission refused", e); }
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(s -> current = null);
+        ServerTickEvents.END_SERVER_TICK.register(s -> { if (current != null) current.tick(); });
+        CommandRegistrationCallback.EVENT.register((d,r,e) -> d.register(Commands.literal("oceancanvas")
+            .then(StructureRepair.command())
+            .then(Commands.literal("pause").requires(NativeCanvas::admin).executes(c -> current.pause(true)))
+            .then(Commands.literal("resume").requires(NativeCanvas::admin).executes(c -> current.pause(false)))
+            .then(Commands.literal("status").executes(c -> {
+                c.getSource().sendSuccess(() -> Component.literal(current.status()), false);
+                return 1;
+            }))));
+    }
+
+    final StructureRepair repair=new StructureRepair();
+    static NativeCanvas session() { return Objects.requireNonNull(current,"Server not ready"); }
+    boolean storageHealthy() { return storageFailure==null; }
+    byte[] completedIdentity() throws java.io.IOException {
+        if(!state.equals("COMPLETE") || !storageHealthy())
+            throw new java.io.IOException("Healthy completed canvas required");
+        return checkpoint.savedIdentity();
+    }
+
+    static boolean admin(net.minecraft.commands.CommandSourceStack source) {
+        return net.fabricmc.fabric.api.permission.v1.PermissionPredicates.require(
+            net.fabricmc.fabric.api.permission.v1.PermissionNode.of("oceancanvas","command/generation"),
+            net.minecraft.server.permissions.PermissionLevel.ADMINS).test(source);
+    }
+    private int pause(boolean value) {
+        if (state.equals("FAILED") || state.equals("COMPLETE")) return 0;
+        paused=value;
+        LOG.info("OC {}",status());
+        return 1;
+    }
+    private NativeCanvas(MinecraftServer s) throws Exception {
+        server=s;
+        int size=Integer.parseInt(System.getProperty("oceancanvas.newSize"));
+        if (size<32 || size>20000 || size%32!=0) throw new IllegalArgumentException("Use multiples of 32, 32..20000");
+        side=size/16;
+        area=new CanvasGeometry(-size/2,-size/2,size/2,size/2);
+        Path root=s.getWorldPath(LevelResource.ROOT), dir=root.resolve("oceancanvas-native");
+        directory=dir;
+        var options=s.getWorldGenSettings().options();
+        var spec=new CanvasCreationCheckpoint.Spec("minecraft:overworld",options.seed(),"26.2",area,PLAN,options.generateStructures());
+        if (Files.exists(dir.resolve("creation.intent"))) {
+            checkpoint=CanvasCreationCheckpoint.resume(dir,spec);
+            if (Files.exists(dir.resolve("creation.saved"))) {
+                CanvasCreationCheckpoint.requireSaved(dir,spec);
+                state="COMPLETE"; verified=side*side;
+            }
+        } else {
+            for (String name : List.of("dimensions","data/minecraft/forced_chunks.dat","region","entities","poi","oceancanvas-core"))
+                if (!Files.notExists(root.resolve(name))) throw new IllegalStateException("Existing world: "+name);
+            if(Files.getFileStore(root).getUsableSpace()<2_000_000_000L+area.intersectingChunks()*6144L)
+                throw new IllegalStateException("Insufficient space for region files and save reserve");
+            checkpoint=CanvasCreationCheckpoint.begin(dir,spec);
+        }
+        LOG.info("OC native {}", status());
+    }
+
+    private boolean inside(ServerLevel level, ChunkPos p) {
+        return level.getServer()==server && level.dimension()==Level.OVERWORLD &&
+            area.coverage(p.x(),p.z())==CanvasGeometry.Coverage.FULL;
+    }
+    public static boolean inCanvas(ServerLevel level, ChunkPos p) {
+        var n=current;
+        return n!=null && n.inside(level,p);
+    }
+    public static boolean usesNativeTerrain(ServerLevel level, ChunkPos p) {
+        var n=current;
+        return n!=null && n.inside(level,p) && n.area.contains(p.getMinBlockX()-64,p.getMinBlockZ()-64)
+            && n.area.contains(p.getMinBlockX()+79,p.getMinBlockZ()+79);
+    }
+    public static void beforeLight(ServerLevel level, ChunkAccess chunk) {
+        var n=current;
+        if(n==null || !n.inside(level,chunk.getPos()) || !(chunk instanceof ProtoChunk proto)
+            || chunk.getPersistedStatus()!=ChunkStatus.INITIALIZE_LIGHT) return;
+        if(chunk.getMinY()!=PLAN.minY() || chunk.getMaxY()+1!=PLAN.maxYExclusive() || chunk.isUpgrading())
+            throw new IllegalStateException("Unsupported world geometry");
+        if(!usesNativeTerrain(level,chunk.getPos())) {
+            for (var pos : Set.copyOf(proto.getBlockEntitiesPos())) proto.removeBlockEntity(pos);
+
+            proto.getEntities().clear();
+            Arrays.fill(proto.getPostProcessing(),null);
+            // LIGHT has vanilla radius-one dependencies on INITIALIZE_LIGHT.
+            // All adjacent decorators have now finished. Keep the vanilla pyramid intact.
+            var old=proto.getSections().clone();
+            NativeOceanGeneration.replaceSections(proto,PLAN);
+            proto.initializeLightSources();
+            var lighting=level.getChunkSource().getLightEngine();
+            for(int i=0;i<old.length;i++) {
+                boolean empty=proto.getSection(i).hasOnlyAir();
+                if(empty!=old[i].hasOnlyAir())
+                    lighting.updateSectionStatus(net.minecraft.core.SectionPos.of(proto.getPos(),proto.getSectionYFromSectionIndex(i)),empty);
+            }
+            Heightmap.primeHeightmaps(proto,EnumSet.allOf(Heightmap.Types.class));
+        }
+        if(!OceanStructures.interior(level,chunk.getPos())) fillOcean(level,chunk);
+        chunk.markUnsaved();
+    }
+    public static void fillOcean(ServerLevel level,ChunkAccess chunk) {
+        var ocean=level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.OCEAN);
+        chunk.fillBiomesFromNoise((x,y,z,s)->ocean,level.getChunkSource().randomState().sampler());
+        chunk.markUnsaved();
+    }
+
+    private String status() { return (paused ? "PAUSED" : state)+" "+verified+"/"+(side*side)+" queued="+pending.size(); }
+    private void tick() {
+        if(state.equals("COMPLETE") || state.equals("FAILED")) return;
+        try {
+            if(start==0) { start=lastProgress=System.nanoTime(); state="RUNNING"; }
+            if(storageFailure!=null) throw new IllegalStateException("Chunk storage failure",storageFailure);
+            if(verified>=nextSpaceCheck) {
+                if(Files.getFileStore(directory).getUsableSpace()<2_000_000_000L)
+                    throw new IllegalStateException("Storage reserve reached");
+                nextSpaceCheck=verified+4096;
+            }
+            if(!pending.isEmpty() && System.nanoTime()-lastProgress>120_000_000_000L)
+                throw new IllegalStateException("Chunk queue stalled at "+pending.getFirst());
+            var source=server.overworld().getChunkSource();
+            for(var it=pending.iterator();it.hasNext();) {
+                var pos=it.next();
+                var chunk=source.getChunkNow(pos.x(),pos.z());
+                if(chunk==null) continue;
+                verify(chunk);
+                lastProgress=System.nanoTime();
+                source.removeTicketWithRadius(LOAD,pos,0);
+                it.remove();
+                if(++verified%1024==0) LOG.info("OC progress {} elapsedMs={}",status(),millis());
+            }
+            if (!writes.admit(verified, verified==side*side, () -> source.chunkMap.synchronize(false))) {
+                if (waitingSince==0) {
+                    waitingSince=System.nanoTime();
+                    LOG.info("OC waiting for chunk writes {}",status());
+                }
+                if (System.nanoTime()-waitingSince>300_000_000_000L)
+                    throw new IllegalStateException("Chunk storage stalled");
+                return;
+            }
+            if (waitingSince!=0) {
+                LOG.info("OC writes caught up in {} ms", (System.nanoTime()-waitingSince)/1000000);
+                waitingSince=0;
+            }
+            if(verified==side*side) {
+                if(!server.saveEverything(true,true,true)) throw new IllegalStateException("Save refused");
+                if(storageFailure!=null) throw new IllegalStateException("Final save failed",storageFailure);
+                checkpoint.acknowledgeSave();
+                state="COMPLETE";
+                LOG.info("OC finished {} elapsedMs={}",status(),millis());
+                return;
+            }
+            if(paused) return;
+            if(pending.isEmpty()) lastProgress=System.nanoTime();
+            while(requested<side*side && pending.size()<128) {
+                var pos=position(requested);
+                source.addTicketWithRadius(LOAD,pos,0);
+                pending.add(pos);
+                requested++;
+            }
+        } catch(Exception e) {
+            for(var pos:pending) server.overworld().getChunkSource().removeTicketWithRadius(LOAD,pos,0);
+            state="FAILED";
+            LOG.error("OC halted "+status(),e);
+        }
+    }
+    // Visit compact 16-row strips. The final strip may be shorter.
+    private ChunkPos position(int i) {
+        int startRow=(i/side/16)*16;
+        int rows=Math.min(16,side-startRow);
+        int index=i-startRow*side;
+        int x=index/rows;
+        if((startRow/16%2)!=0) x=side-1-x;
+        return new ChunkPos(x-side/2,startRow+index%rows-side/2);
+    }
+    private long millis() { return (System.nanoTime()-start)/1000000; }
+    private void verify(ChunkAccess c) {
+        if(!c.isLightCorrect() || c.getPersistedStatus()!=ChunkStatus.FULL)
+            throw new IllegalStateException("Incomplete "+c.getPos());
+        boolean structure=usesNativeTerrain(server.overworld(),c.getPos()) &&
+            c.getAllReferences().keySet().stream().anyMatch(s->OceanStructures.ocean(s,server.overworld()));
+        var cursor=new BlockPos.MutableBlockPos();
+        for(int x=0;x<16;x++) for(int z=0;z<16;z++) {
+            for(var t:ChunkStatus.FINAL_HEIGHTMAPS) {
+                int h=c.getHeight(t,x,z);
+                int expected=t==Heightmap.Types.OCEAN_FLOOR?40:62;
+                if(structure) {
+                    expected=c.getMinY()+16*c.getHighestFilledSectionIndex()+15;
+                    while(expected>=c.getMinY() && !t.isOpaque().test(c.getBlockState(cursor.set(x,expected,z)))) expected--;
+                }
+                if(h!=expected)
+                    throw new IllegalStateException("Height "+c.getPos()+" "+t+" "+x+","+z+"="+h+" state="+c.getBlockState(new BlockPos(x,h,z)));
+            }
+        }
+        var pos=c.getPos().getMiddleBlockPosition(62);
+        if((!structure && (!c.getBlockState(pos).is(Blocks.WATER) || !c.getBlockState(pos.above()).isAir()))
+            || !c.getNoiseBiome(pos.getX()>>2,15,pos.getZ()>>2).is(Biomes.OCEAN))
+            throw new IllegalStateException("Surface or biome "+pos);
+    }
+}

@@ -9,6 +9,7 @@ import net.oceancanvas.mod.server.AuthoritativeOperatorRuntime;
 public final class AuthoritativeOperatorBootstrap implements ModInitializer {
     @Override
     public void onInitialize() {
+        if (net.oceancanvas.v2.NativeCanvas.enabled()) { return; }
         var configDir = FabricLoader.getInstance().getConfigDir();
         AuthoritativeOperatorRuntime.register(configDir);
         AquaticWildlifeRuntime.register(configDir);
