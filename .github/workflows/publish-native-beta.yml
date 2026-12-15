@@ -1,0 +1,25 @@
+name: Publish native 1.0.1 beta 1
+on:
+  push:
+    branches: [main]
+    paths: ['release/1.0.1-beta.1/OceanCanvas-26.2-1.0.1-beta.1.jar']
+permissions:
+  contents: write
+jobs:
+  prerelease:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish tested prerelease and guide
+        working-directory: release/1.0.1-beta.1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum --check SHA256SUMS.txt
+          jar=OceanCanvas-26.2-1.0.1-beta.1.jar
+          unzip -tq "$jar"
+          gh release create v1.0.1-beta.1 "$jar" README.md SHA256SUMS.txt evidence.txt \
+            --prerelease --target "$GITHUB_SHA" --title "OceanCanvas native beta 1 for Minecraft 26.2" \
+            --notes "For fresh worlds and disposable copies. Includes adaptive generation, vegetation, structure rules, and offline region Restore and Rewipe. The 4,000-block benchmark took 160.920 seconds. Production certification is pending. Read the attached guide before installing."
+          gh release view v1.0.1-beta.1 --json isPrerelease,assets

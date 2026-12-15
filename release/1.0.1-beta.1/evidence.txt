@@ -1,0 +1,31 @@
+OceanCanvas Core self-test PASS (1289 checks)
+AdmissionTest PASS
+CanvasCreationCheckpointTest PASS
+CanvasGeometryTest PASS
+NativeOceanSectionAdmissionTest PASS
+[19:48:24] [main/INFO]: [STDOUT]: NativeOceanChunk column and admission PASS
+[19:48:24] [main/INFO]: [STDOUT]: Detached ProtoChunk block/fluid regression PASS
+[19:48:24] [main/INFO]: [STDOUT]: Detached ProtoChunk heightmaps PASS; prime ns=3862500
+[19:48:24] [main/INFO]: [STDOUT]: NativeOceanSectionFixture PASS
+OceanSectionPlanTest PASS
+SaveWindowTest PASS
+BUILD SUCCESSFUL in 9s
+	- oceancanvas 26.2-1.0.1-beta.1
+[19:49:49] [Server thread/INFO]: OC native READY 0/62500 queued=0 rules=1 limit=128 rate=16 limiter=NONE
+[19:52:33] [Server thread/INFO]: OC finished COMPLETE 62500/62500 queued=0 rules=1 limit=128 rate=128 limiter=IO elapsedMs=160920
+BUILD SUCCESSFUL in 3m 15s
+PASS 62500 FULL, lit, coordinates, 24 ocean palettes and 4 heightmaps per chunk
+Sky samples 57 worldgen diagnostic chunks cleared []
+Structure records Counter({'minecraft:shipwreck': 90, 'minecraft:monument': 58, 'minecraft:mineshaft': 21, 'minecraft:trial_chambers': 2, 'minecraft:ancient_city': 1, 'minecraft:village_snowy': 1})
+	- oceancanvas 26.2-1.0.1-beta.1
+[19:48:51] [Server thread/INFO]: OC native READY 0/1024 queued=0 rules=0 limit=96 rate=16 limiter=NONE
+[19:49:10] [Server thread/INFO]: OC finished COMPLETE 1024/1024 queued=0 rules=0 limit=96 rate=35 limiter=IO elapsedMs=16990
+BUILD SUCCESSFUL in 30s
+vanilla {'minecraft:beach', 'minecraft:swamp', 'minecraft:snowy_beach', 'minecraft:plains', 'minecraft:windswept_gravelly_hills', 'minecraft:windswept_hills', 'minecraft:forest', 'minecraft:river', 'minecraft:snowy_taiga', 'minecraft:frozen_river', 'minecraft:frozen_ocean', 'minecraft:sulfur_caves', 'minecraft:cold_ocean', 'minecraft:snowy_plains'}
+PASS vanilla
+	- oceancanvas 26.2-1.0.1-beta.1
+[19:49:26] [Server thread/INFO]: OC native READY 0/1024 queued=0 rules=0 limit=96 rate=16 limiter=NONE
+[19:49:31] [Server thread/INFO]: OC finished COMPLETE 1024/1024 queued=0 rules=0 limit=96 rate=90 limiter=IO elapsedMs=3933
+BUILD SUCCESSFUL in 14s
+rewipe {'minecraft:ocean'}
+PASS rewipe

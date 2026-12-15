@@ -1,3 +1,55 @@
+# Release reconciliation for Minecraft Java 26.2
+
+This section supersedes historical status statements below. The historical requirements remain in scope. The current release is a **server prerelease**. [Installation, commands, migration and limitations](../release/1.0.1-beta.1/README.md) · [Production requirements](PRODUCTION_SCALE_RELEASE.md)
+
+- Recovery baseline [7fef8c9](https://github.com/trim316/OceanCanvas/commit/7fef8c976f23c94191510190ecdeccba06eac180), version 26.2-1.0.0, SHA-256 ba6bd50b1d00f732e82692e9ac0c98055a879ce99a31f7cf335ef2a9486fe1dd. The tested 20k ZIP was produced by RC4 and RC5 with recovery, then reopened on this build.
+- Native beta [5e3e6ef](https://github.com/trim316/OceanCanvas/commit/5e3e6efb0facfc0c1e8dd3adb0e9d2940e577502), 26.2-1.0.1-beta.1. Java 25, Fabric Loader 0.19.3 and Fabric API 0.157.0+26.2. Local Gradle build, 1,289 core checks and V2 tests passed. Hosted [build](https://github.com/trim316/OceanCanvas/actions/runs/49441803851) and [preflight](https://github.com/trim316/OceanCanvas/actions/runs/49441803808) passed.
+- Recovered historical source [940ce62](https://github.com/trim316/OceanCanvas/tree/940ce62654f2d45a04191fdcf1fb5cd04c95976b/production-src) is v253.125.80. Its performance governors are integrated. Its aquatic feature choices, salts and seed mixing now run before lighting. Its scheduler, project database, zone network, client and restore manager are separate from native operation ownership. The minimal v0.2.24 capsule contains 61 tar entries. The two-part v0.2.24 gzip capsule ended prematurely during decompression. Do not infer absence of prior work from the small runtime tree.
+- The exact production ladder still requires the named v253.125.54 engine, 500, 5000, 20000 and fresh overnight evidence with diagnostics and a bound receipt. Native sizing cannot currently accept the first two exact widths. Never substitute rounded sizes, transplant receipts or declare READY based on CI.
+
+## V1.0 feature inventory
+
+Validated means implemented and validated in the stated scope. Unverified means implemented but unverified. Partial means partially implemented. Missing means unavailable in the active path. Deferred means intentionally deferred to the specified later release.
+
+| Capability | Status | Evidence and gap |
+| --- | --- | --- |
+| Configurable generation | Partial | Centered squares in 32-block increments through 20000. Fixed floor, water and Overworld. Arbitrary masks, floor profiles and exact partial edges missing. |
+| 4k under ten minutes | Validated | Fresh beta, 62,500 chunks in 160.920 s with vegetation and structures including save. |
+| 20k under eight hours | Partial | RC4 to RC5 took about 63m27s including restart. Exact production ladder remains open. |
+| Vanilla exterior | Partial | Matched 102 exterior chunks on recovery generator. An earlier small run had 49 stone-type differences. Other request orders and crossing starts remain risks. |
+| Terrain, ocean biomes, heightmaps, light and storage | Partial | Column verifier, save barriers, 62,500 beta chunks checked on disk, 57 skylight probes. Samples do not prove all light values. Vanilla edge biome blending persists. |
+| Natural vegetation | Validated | Opt-in vanilla seagrass, tall seagrass and kelp observed in the saved interior. Blank default retained. |
+| Seed grids and per-type structure switches | Partial | Shipwrecks and monuments use vanilla grids. Disabled-monument test yielded zero monuments and four ships. Other ocean structures, per-zone rules and distribution controls remain missing. |
+| Structure integrity, loot and guardians | Partial | Matching snapshot repair and natural guardians verified on both recovery worlds. Crossing builds, severed references, lost start metadata and beta regrowth need additional work. |
+| Protection of pregenerated chunks | Partial | Admission refuses unrelated saves. Resume rechecks existing FULL chunks. Existing-world conversion and arbitrary archived project masks are unsupported. |
+| Region protection | Partial | protected.regions in the snapshot blocks both region jobs. Live structure repair checks loaded locks. No historical project lock migration. |
+| Restore to Vanilla | Partial | Copy-only seed regeneration of a full region produced 14 biomes. All 1,024 FULL chunks lit with heightmaps. Retained neighbor decoration, structure and POI seams remain unproven. |
+| Rewipe to Canvas | Partial | Same restored region generated again with ocean palettes, FULL, lighting and heightmaps. No arbitrary selection or in-place support. |
+| Preview and confirmation | Validated | Region tool binds operation, coordinates and snapshot to confirmation. Partial and protected targets and stale token rejected. Original archive unchanged. |
+| Adaptive Pregen, watchdogs | Partial | Ticket, age, heap, tick, storage and progress limits active. Four profile ceilings, pressure and recovery tests. Lacks durable learned rates, exact-mask queue and automation. |
+| Quiet and custom live profile behavior | Unverified | Unit coverage for admission. Overnight and balanced used in live jobs. |
+| Pause, resume, interrupted recovery | Partial | Recovery restart and edits previously tested. Reopens scan from start. Paused state is transient. Pending region jobs persist until save, mid-job crash recovery unverified. |
+| Optional visualization independence | Validated | Dedicated server ran with Fabric API and OceanCanvas only. No dependency on the historical map UI. |
+| Migration and compatibility | Partial | Older default checkpoint bytes preserved. Changed settings rejected. No schema 2 to 3 project import or integrated client test. Archive tools require trusted input. |
+| Installable binary and commands | Validated | Tested local JAR and server guide linked above. |
+| Production diagnostic receipt | Missing | No production certification or final release tag. |
+
+## Later releases and disconnected work
+
+| Release | Status | Historical functionality to reconnect and remaining work |
+| --- | --- | --- |
+| V1.1 | Deferred | GroundZero and Settings screens, Mod Menu routing, canonical control center, exact selection, Inspector, zones, region rules, locks and authoritative sync. Restore safe preview and return-to-map flow. |
+| V1.2 | Deferred | DeepHealthService, metadata seal repair and diagnostic watchdogs. Add physical scans, heatmaps, recovery dashboard, failure trends, read-only fallback and repair previews. |
+| V1.3 | Deferred | Planning vectors, geometry editor and snapping, tiled assets, registration, Blueprint overlay, projection and analysis. Complete missing-asset recovery, projection, advanced geometry and analysis listed below. |
+| V1.4 | Deferred | ProjectData, notes, scenarios and stages. Add hierarchy, dependencies, changelog, snapshot comparisons, Atlas, Timeline and export. |
+| V1.5 | Deferred | ExpansionPlanner, asymmetric bounds migration, capacity forecasts, portability and .oceanproject import/export. Multiple canvases and dimensions follow Overworld stability. |
+
+## Save and integration handoff
+
+The optional generation-rule byte extends creation identity only when defaults change. Region operations use vanilla.regions and regenerate.pending. The optional protected.regions file applies to completed worlds. No project or network migration ships here. Retain old archives. Reconnect protection, actual partial-edge handling and structure seam reconciliation before promoting a permanent world. Keep the original targets below as historical requirements.
+
+---
+
 # Ocean Canvas — Authoritative Roadmap
 
 > **Cross-chat source of truth.** Read this before major Ocean Canvas work. Important product requirements, architecture decisions, compatibility/migration rules, current implementation state, known risks, validation status, and next work belong here rather than only in chat history.
