@@ -65,7 +65,9 @@ public final class NativeCanvas {
 
     private static final TicketType LOAD = new TicketType(TicketType.NO_TIMEOUT, TicketType.FLAG_LOADING);
     private final List<ChunkPos> pending = new ArrayList<>();
-    private int requested, verified;
+    private final Map<ChunkPos,LightCheck> lightChecks=new HashMap<>();
+    private record LightCheck(int attempts,java.util.concurrent.CompletableFuture<?> barrier) {}
+    private int requested, verified, checkedEdges, relightRequests;
     private long start;
     private String state = "READY";
 
@@ -228,6 +230,7 @@ public final class NativeCanvas {
                 var pos=it.next();
                 var chunk=source.getChunkNow(pos.x(),pos.z());
                 if(chunk==null) continue;
+                if(!edgeLightingReady(chunk)) continue;
                 verify(chunk);
                 lastProgress=System.nanoTime();
                 source.removeTicketWithRadius(LOAD,pos,0);
@@ -252,6 +255,8 @@ public final class NativeCanvas {
             if(verified==total()) {
                 if(!server.saveEverything(true,true,true)) throw new IllegalStateException("Save refused");
                 if(storageFailure!=null) throw new IllegalStateException("Final save failed",storageFailure);
+                if(!lightChecks.isEmpty() || !issued.isEmpty()) throw new IllegalStateException("Lighting still pending");
+                LOG.info("OC edge light verification checked={} rechecks={} outstanding={}",checkedEdges,relightRequests,lightChecks.size());
                 checkpoint.acknowledgeSave();
                 if(job!=null) Files.delete(directory.resolve(RegionJob.JOB));
                 else scheduler.finish(directory,verified,pending.size(),issued.size(),millis());
@@ -294,6 +299,53 @@ public final class NativeCanvas {
         return new ChunkPos(x-side/2,startRow+index%rows-side/2);
     }
     private long millis() { return (System.nanoTime()-start)/1000000; }
+    /** The edge was decorated as vanilla. Its neighbors can have initialized light
+     * before the masked write. Keep our ticket through the terrain and lighting
+     * phases and let Minecraft recompute suspect cells before retirement. */
+    private boolean edgeLightingReady(LevelChunk chunk) {
+        var pos=chunk.getPos();
+        if(job!=null || usesNativeTerrain(server.overworld(),pos)) return true;
+        var prior=lightChecks.get(pos);
+        if(prior!=null) {
+            if(!prior.barrier().isDone()) return false;
+            prior.barrier().join();
+            lightChecks.remove(pos);
+        }
+        var engine=server.overworld().getChunkSource().getLightEngine();
+        var sky=engine.getLayerListener(LightLayer.SKY);
+        var cursor=new BlockPos.MutableBlockPos();
+        int updates=0;
+        for(int x=pos.getMinBlockX();x<=pos.getMaxBlockX();x++)
+            for(int z=pos.getMinBlockZ();z<=pos.getMaxBlockZ();z++) {
+                if(!area.contains(x,z)) continue;
+                for(int y=PLAN.seaY()+1;y>PLAN.floorY();y--) {
+                    int direct=Math.max(0,15-(PLAN.seaY()+1-y));
+                    int observed=sky.getLightValue(cursor.set(x,y,z));
+                    // Brighter than direct sky can be legitimate lateral spill
+                    // from the exterior. Ask Minecraft to settle it once.
+                    if(observed==direct || (prior!=null && observed>direct)) continue;
+                    if(prior!=null && prior.attempts()>=3)
+                        throw new IllegalStateException("Dark open water "+cursor+" sky="+observed+" minimum="+direct);
+                    // A neighboring cave may still carry light propagated from
+                    // the pre-canvas terrain. Recheck the supplying face too.
+                    for(var direction:net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                        var neighbor=cursor.relative(direction);
+                        if(!area.contains(neighbor.getX(),neighbor.getZ())) engine.checkBlock(neighbor);
+                    }
+                    engine.checkBlock(cursor.immutable());
+                    updates++;
+                }
+            }
+        if(updates==0) {
+            checkedEdges++;
+            if(prior!=null) chunk.markUnsaved();
+            return true;
+        }
+        relightRequests+=updates;
+        lightChecks.put(pos,new LightCheck(prior==null?1:prior.attempts()+1,engine.waitForPendingTasks(pos.x(),pos.z())));
+        return false;
+    }
+
     private void verify(ChunkAccess c) {
         if(!c.isLightCorrect() || c.getPersistedStatus()!=ChunkStatus.FULL)
             throw new IllegalStateException("Incomplete "+c.getPos());

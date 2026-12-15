@@ -64,6 +64,60 @@ partial=0
 starts=Counter()
 count=0
 sample=0
+direct=0
+fallback=0
+shadowed=0
+# Direct open water attenuates by one per block from sky level 15 at Y=63.
+# A packed byte holds two adjacent 4-bit values. The exact section signature
+# verifies all 4,096 sky values. Other sections need a physical column scan.
+sky_signature=b'\x07\x00\x08SkyLight\x00\x00\x08\x00'+b''.join(bytes([y*17])*128 for y in range(16))
+from functools import lru_cache
+@lru_cache(maxsize=32)
+def adjacent_light(x,z):
+ with (root/f'r.{x//32}.{z//32}.mca').open('rb') as f:
+  f.seek(4*(x%32+32*(z%32)))
+  off=int.from_bytes(f.read(3),'big')*4096
+  assert off>=8192,(x,z,'missing light neighbor')
+  f.seek(off)
+  length,kind=struct.unpack('>IB',f.read(5))
+  assert kind==2
+  n=nbtlib.File.parse(io.BytesIO(zlib.decompress(f.read(length-1))))
+  return {int(t['Y']):bytes(t['SkyLight']) for t in n['sections'] if 'SkyLight' in t}
+def saved_light(x,y,z):
+ a=adjacent_light(x//16,z//16)[y//16]
+ return (a[(y%16)*128+(z%16)*8+(x%16)//2]>>(4*(x%2)))&15
+spill=0
+def verify_sky(n,x,z):
+ global spill
+ import numpy as np
+ sec={int(s['Y']):s for s in n['sections']}
+ light=sec[3].get('SkyLight')
+ assert light is not None and len(light)==2048,(x,z,'no sky data')
+ a=np.asarray(light).view(np.uint8)
+ v=np.stack([a&15,a>>4],axis=1).reshape(16,16,16)
+ axis=np.arange(16)
+ inside=lambda a:(a>=-size//2)&(a<size//2)
+ mask=inside(z*16+axis[:,None])&inside(x*16+axis[None,:])
+ # Compare only open columns, including the selected part of mixed boundary chunks.
+ b=cells(sec[3]['block_states'],4096).reshape(16,16,16)
+ water=np.isin(b[:15],['minecraft:water','minecraft:kelp','minecraft:kelp_plant','minecraft:seagrass','minecraft:tall_seagrass'])
+ open_water=mask & water.all(axis=0) & (b[15]=='minecraft:air')
+ for y in range(4,20):
+  if any(str(item['Name'])!='minecraft:air' for item in sec[y]['block_states']['palette']):
+   open_water &= (cells(sec[y]['block_states'],4096).reshape(16,16,16)=='minecraft:air').all(axis=0)
+ assert np.all(v[:,open_water]>=axis[:,None]),(x,z,'dark open water')
+ # Extra light in water must have a brighter adjacent source, including
+ # across chunk borders. The increasing chain cannot cycle.
+ for dy,dz,dx in np.argwhere((v>axis[:,None,None])&open_water):
+  X,Y,Z=x*16+int(dx),48+int(dy),z*16+int(dz)
+  source=max(saved_light(X+i,Y+j,Z+k) for i,j,k in
+             ((1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1)))
+  # Historical OceanCanvasSkyPropagationOracle (940ce62) requires
+  # a predecessor at least one level brighter. A brighter exterior
+  # block can have a different face shape from open water.
+  assert int(v[dy,dz,dx])+1<=source,(X,Y,Z,'unsupported sky',v[dy,dz,dx],source)
+  spill+=1
+ return int(mask.sum()-open_water.sum())
 for rz in range(-radius//32, (radius-1)//32+1):
  for rx in range(-radius//32,(radius-1)//32+1):
   blob=(root/f'r.{rx}.{rz}.mca').read_bytes()
@@ -86,6 +140,11 @@ for rz in range(-radius//32, (radius-1)//32+1):
     covered+=256
    assert b'\x03\x00\x04xPos'+struct.pack('>i',x) in data and b'\x03\x00\x04zPos'+struct.pack('>i',z) in data,(x,z,'position')
    assert all(b'\x0c'+len(t).to_bytes(2,'big')+t+b'\x00\x00\x00\x25' in data for t in (b'WORLD_SURFACE',b'MOTION_BLOCKING',b'MOTION_BLOCKING_NO_LEAVES',b'OCEAN_FLOOR')),(x,z,'heightmaps')
+   if sky_signature in data:
+    direct+=1
+   else:
+    shadowed+=verify_sky(nbtlib.File.parse(io.BytesIO(data)),x,z)
+    fallback+=1
    count+=1
    if (x,z) in warnings or b'\x00\x08Children' in data or (x%32==12 and z%32==15):
     n=nbtlib.File.parse(io.BytesIO(data))
@@ -108,5 +167,8 @@ for rz in range(-radius//32, (radius-1)//32+1):
 assert count==4*radius*radius and warnings==touched
 assert covered==size*size
 print('PASS',count,'FULL, lit, coordinates, ocean cells and 4 heightmaps;',partial,'masked chunks;',covered,'columns')
+print('Open-water sky profiles checked',covered-shadowed,'structure or obstructed columns excluded',shadowed,'uniform chunks',direct,'decoded chunks',fallback)
 print('Sky samples',sample,'worldgen diagnostic chunks cleared',sorted(touched))
 print('Structure records',starts)
+
+print('Verified lateral sky cells',spill)
