@@ -39,7 +39,7 @@ jobs:
           set -euo pipefail
           test -f runtime-src/SOURCE-IMPORT.properties
           grep -Fq 'NativeCanvas.register()' runtime-src/src/main/java/net/oceancanvas/mod/OceanCanvas.java
-          grep -Fxq 'mod_version=26.2-1.0.1-beta.1' runtime-src/gradle.properties
+          grep -Fxq 'mod_version=26.2-1.0.1-beta.2' runtime-src/gradle.properties
           grep -q 'MAX_RESIDENCY_REACQUIRE_ATTEMPTS' runtime-src/src/main/java/net/oceancanvas/mod/server/SingleChunkWorldPorts.java
           grep -q 'STALE_FULL_FUTURE_GRACE_TICKS' runtime-src/src/main/java/net/oceancanvas/mod/server/SingleChunkWorldPorts.java
           grep -q 'resident-after-stale-FULL-future' runtime-src/src/main/java/net/oceancanvas/mod/server/SingleChunkWorldPorts.java
@@ -58,13 +58,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p candidate
-          jar="$(find runtime-src/build/libs -maxdepth 1 -type f -name 'oceancanvas-core-26.2-1.0.1-beta.1.jar' -print -quit)"
+          jar="$(find runtime-src/build/libs -maxdepth 1 -type f -name 'oceancanvas-core-26.2-1.0.1-beta.2.jar' -print -quit)"
           test -n "$jar"
           cp "$jar" candidate/
           hash="$(sha256sum "candidate/$(basename "$jar")" | awk '{print $1}')"
           cat > candidate/candidate.properties <<EOF
-          runtime=26.2-1.0.1-beta.1
-          coreVersion=1.0.1-beta.1
+          runtime=26.2-1.0.1-beta.2
+          coreVersion=1.0.1-beta.2
           jarName=$(basename "$jar")
           jarSha256=$hash
           sourceCommit=$GITHUB_SHA
@@ -75,7 +75,7 @@ jobs:
       - name: Upload immutable candidate
         uses: actions/upload-artifact@v4
         with:
-          name: oceancanvas-runtime-candidate-1.0.1-beta.1
+          name: oceancanvas-runtime-candidate-1.0.1-beta.2
           path: candidate
           if-no-files-found: error
           retention-days: 30

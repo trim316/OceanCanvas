@@ -85,10 +85,17 @@ public final class RegionJob {
         }
         String digest=hash(input);
         String token="REPLACE-"+args[0]+"-"+r.x+"-"+r.z+"-"+digest.substring(0,24);
+        if(args.length==6 && !token.equals(args[5])) throw new IOException("Stale or incorrect confirmation");
+        try(var zip=new ZipFile(input.toFile())) {
+            var crossings=BoundaryReferences.scan(zip,r);
+            if(!crossings.isEmpty()) {
+                crossings.forEach(s->System.err.println("Crossing "+s));
+                throw new IOException("Refusing to split "+crossings.size()+" referenced structures");
+            }
+        }
         System.out.printf("%s replaces player edits, containers, entities and POIs in 1024 chunks X %d..%d Z %d..%d in the copy. Borders can cut structures.%n",
                 args[0],r.x*512,r.x*512+511,r.z*512,r.z*512+511);
         if(args.length==5) { System.out.println("Append "+token+" to confirm"); return; }
-        if(!token.equals(args[5])) throw new IOException("Stale or incorrect confirmation");
         WorldArchive.restore(input,stage);
         if(!hash(input).equals(digest)) throw new IOException("Archive changed");
         var metadata=stage.resolve(DIR);
