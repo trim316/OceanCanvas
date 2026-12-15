@@ -82,6 +82,32 @@ public final class CanvasCreationCheckpoint {
         });
     }
 
+    /** Decode a completed checkpoint without trusting a caller-supplied geometry. */
+    public static Spec readSaved(Path directory, long expectedSeed, String expectedVersion) throws IOException {
+        var decoded = new Spec[1];
+        withLock(directory, () -> {
+            var intent = read(directory.resolve(INTENT));
+            if (intent.length > MAX_RECORD_BYTES) throw new IOException("Oversized creation checkpoint");
+            try (var input = new DataInputStream(new ByteArrayInputStream(intent))) {
+                if (input.readInt() != SCHEMA) throw new IOException("Unsupported creation checkpoint schema");
+                var operationId = new UUID(input.readLong(), input.readLong());
+                var spec = new Spec(input.readUTF(), input.readLong(), input.readUTF(),
+                        new CanvasGeometry(input.readInt(), input.readInt(), input.readInt(), input.readInt()),
+                        new OceanSectionPlan(input.readInt(), input.readInt(), input.readInt(), input.readInt()),
+                        input.readBoolean());
+                requireMatching(intent, encode(operationId, spec), "Noncanonical creation checkpoint");
+                if (spec.seed() != expectedSeed || !spec.minecraftVersion().equals(expectedVersion)) {
+                    throw new IOException("Creation identity does not match the world");
+                }
+                requireMatching(read(directory.resolve(SAVED)), intent, "Save receipt does not match creation intent");
+                decoded[0] = spec;
+            } catch (IllegalArgumentException e) {
+                throw new IOException("Invalid creation checkpoint", e);
+            }
+        });
+        return decoded[0];
+    }
+
     private static byte[] encode(UUID operationId, Spec spec) throws IOException {
         var buffer = new ByteArrayOutputStream();
         try (var output = new DataOutputStream(buffer)) {
