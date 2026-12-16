@@ -31,6 +31,7 @@ public final class CanvasCreationCheckpointTest {
             refuses(() -> CanvasCreationCheckpoint.begin(completedDirectory, spec));
             refuses(() -> CanvasCreationCheckpoint.requireSaved(completedDirectory, spec));
             refuses(() -> CanvasProtection.load(completedDirectory, spec));
+            refuses(() -> CanvasCreationCheckpoint.readSaved(completedDirectory, spec.seed(), spec.minecraftVersion()));
             try (var channel = FileChannel.open(completedDirectory.resolve("creation.lock"), StandardOpenOption.WRITE);
                     var lock = channel.lock()) {
                 refuses(checkpoint::acknowledgeSave);
@@ -38,6 +39,15 @@ public final class CanvasCreationCheckpointTest {
             checkpoint.acknowledgeSave();
             checkpoint.acknowledgeSave();
             CanvasCreationCheckpoint.requireSaved(completedDirectory, spec);
+            if (!spec.equals(CanvasCreationCheckpoint.readSaved(completedDirectory, spec.seed(), spec.minecraftVersion()))) {
+                throw new AssertionError("decoded checkpoint identity differs from original");
+            }
+            refuses(() -> CanvasCreationCheckpoint.readSaved(completedDirectory, spec.seed() + 1, spec.minecraftVersion()));
+            refuses(() -> CanvasCreationCheckpoint.readSaved(completedDirectory, spec.seed(), "wrong-version"));
+            try (var channel = FileChannel.open(completedDirectory.resolve("creation.lock"), StandardOpenOption.WRITE);
+                    var lock = channel.lock()) {
+                refuses(() -> CanvasCreationCheckpoint.readSaved(completedDirectory, spec.seed(), spec.minecraftVersion()));
+            }
             var protection = CanvasProtection.load(completedDirectory, spec);
             var touching = new CanvasGeometry(-512, -509, -511, -508);
             var crossing = new CanvasGeometry(-512, -509, -510, -508);
@@ -71,11 +81,16 @@ public final class CanvasCreationCheckpointTest {
             Files.writeString(receiptStage, "ambiguous save");
             refuses(() -> CanvasCreationCheckpoint.requireSaved(completedDirectory, spec));
             refuses(checkpoint::acknowledgeSave);
+            refuses(() -> CanvasCreationCheckpoint.readSaved(completedDirectory, spec.seed(), spec.minecraftVersion()));
             Files.delete(receiptStage);
             Files.write(receipt, new byte[] { 0 }, StandardOpenOption.APPEND);
             refuses(() -> CanvasCreationCheckpoint.requireSaved(completedDirectory, spec));
             refuses(checkpoint::acknowledgeSave);
             refuses(() -> CanvasProtection.loadAll(inventory));
+            refuses(() -> CanvasCreationCheckpoint.readSaved(completedDirectory, spec.seed(), spec.minecraftVersion()));
+            var intent = secondDirectory.resolve("creation.intent");
+            Files.write(intent, new byte[] { 0 }, StandardOpenOption.APPEND);
+            refuses(() -> CanvasCreationCheckpoint.readSaved(secondDirectory, spec.seed(), spec.minecraftVersion()));
         } finally {
             cleanCheckpoint(secondDirectory);
             cleanCheckpoint(stagedDirectory);
