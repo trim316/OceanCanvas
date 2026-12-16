@@ -1,10 +1,16 @@
 # Release reconciliation for Minecraft Java 26.2
 
+## V1.3 for Minecraft Java 26.2
+
+[Download V1.3](https://github.com/trim316/OceanCanvas/releases/tag/v1.3) | [Installation and controls](../release/v1.3/README.md) | [Minecraft validation](../release-evidence/v1.3)
+
+Update both client and server. Press **M** and choose **Planning** to draw shared routes, register local images, study loaded terrain and display Blueprint guides. V1.4 project management, Atlas and Timeline are next.
+
 ## V1.2 World Health
 
 [Install and operate](../release/v1.2/README.md) · [Validation](../release-evidence/v1.2)
 
-Build 26.2-v253.125.56.0 adds a versioned health snapshot to the Control Center, server-side diagnostics and recovery actions. Update both ends. Existing region and creation formats are unchanged. The heatmap samples nearby loaded chunks and resets on restart. Independent scale audits remain separate. V1.3 planning and Blueprint work is next.
+Build 26.2-v253.125.56.0 adds a versioned health snapshot to the Control Center, server-side diagnostics and recovery actions. Update both ends. Existing region and creation formats are unchanged. The heatmap samples nearby loaded chunks and resets on restart. Independent scale audits remain separate.
 
 ## V1.1 Control Center
 
@@ -53,7 +59,7 @@ Validated means implemented and validated in the stated scope. Unverified means 
 | --- | --- | --- |
 | V1.1 | Validated for native region management | Control Center, Mod Menu routing, coordinate and scattered selection, Inspector, named zones, batch protection rules, zoom and live refresh. Whole regions only. Terrain generation rules stay world-wide. |
 | V1.2 | Validated for the documented native scope | Physical scan, heatmap, failure trends, reports, read-only fallback and previewed metadata and selective structure recovery. No unattended physical rollback. |
-| V1.3 | Deferred | Planning vectors, geometry editor and snapping, tiled assets, registration, Blueprint overlay, projection and analysis. Complete missing-asset recovery, projection, advanced geometry and analysis listed below. |
+| V1.3 | Delivered with limits | In-game vectors, tiled references, registration, relinking, study and Blueprint projection. Nonlinear warps, linked paths across objects, full watershed simulation and solid volumes remain open. |
 | V1.4 | Deferred | ProjectData, notes, scenarios and stages. Add hierarchy, dependencies, changelog, snapshot comparisons, Atlas, Timeline and export. |
 | V1.5 | Deferred | ExpansionPlanner, asymmetric bounds migration, capacity forecasts, portability and .oceanproject import/export. Multiple canvases and dimensions follow Overworld stability. |
 

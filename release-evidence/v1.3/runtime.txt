@@ -1,0 +1,44 @@
+acf4e81f68213dbef163a19a2f1afad46c7190cb246d252eeb3d58f3fafd3645
+oc13d server.log
+[09:20:56] [Server thread/INFO]: OC native COMPLETE 1024/1024 queued=0 rules=1 limit=128 rate=16 limiter=NONE
+BUILD SUCCESSFUL in 58s
+oc13d client.log
+[09:21:19] [Render thread/INFO]: [STDOUT]: PLAN step=2 op=false paths=0 refs=0 Click to trace. Right drag to pan. Scroll to zoom.
+[09:21:19] [Render thread/INFO]: [STDOUT]: PLAN step=3 op=false paths=0 refs=0 Operator and healthy storage required
+[09:21:20] [Render thread/INFO]: [STDOUT]: PLAN step=4 op=false paths=0 refs=0 Click to trace. Right drag to pan. Scroll to zoom.
+[09:21:21] [Render thread/INFO]: [STDOUT]: PLAN step=4 op=true paths=0 refs=0 Click to trace. Right drag to pan. Scroll to zoom.
+[09:21:22] [Render thread/INFO]: [STDOUT]: PLAN step=5 op=true paths=0 refs=0 Click to add points. Save to publish.
+[09:21:22] [Render thread/INFO]: [STDOUT]: PLAN step=6 op=true paths=0 refs=0 Draft changed. Save before switching items.
+[09:21:23] [Render thread/INFO]: [STDOUT]: PLAN step=7 op=true paths=1 refs=0 Saved
+[09:21:24] [Render thread/INFO]: [STDOUT]: PLAN step=8 op=true paths=1 refs=0 Stale plan. Reload before saving.
+[09:21:25] [Render thread/INFO]: [STDOUT]: PLAN step=80 op=true paths=1 refs=0
+[09:21:25] [Render thread/INFO]: [STDOUT]: PLAN step=81 op=true paths=1 refs=0 Saved
+[09:21:26] [Render thread/INFO]: [STDOUT]: PLAN step=82 op=true paths=1 refs=0
+[09:21:27] [Render thread/INFO]: [STDOUT]: PLAN step=83 op=true paths=1 refs=0 Saved
+[09:21:28] [Render thread/INFO]: [STDOUT]: PLAN step=9 op=true paths=1 refs=0
+[09:21:28] [Render thread/INFO]: [STDOUT]: PLAN step=10 op=true paths=1 refs=0 Local image ready. Save placement. Pixels stay on this device.
+[09:21:29] [Render thread/INFO]: [STDOUT]: PLAN step=11 op=true paths=1 refs=0 Pick a pixel on the source
+[09:21:30] [Render thread/INFO]: [STDOUT]: PLAN step=12 op=true paths=1 refs=0 Pick corresponding world point
+[09:21:31] [Render thread/INFO]: [STDOUT]: PLAN step=13 op=true paths=1 refs=0 1 pairs. Pick another pixel or apply.
+[09:21:31] [Render thread/INFO]: [STDOUT]: PLAN step=14 op=true paths=1 refs=0 Pick corresponding world point
+[09:21:32] [Render thread/INFO]: [STDOUT]: PLAN step=140 op=true paths=1 refs=0 2 pairs. Pick another pixel or apply.
+[09:21:33] [Render thread/INFO]: [STDOUT]: PLAN step=15 op=true paths=1 refs=0 Image draft. Save to share placement.
+[09:21:34] [Render thread/INFO]: [STDOUT]: PLAN step=16 op=true paths=1 refs=1 Saved
+[09:21:34] [Render thread/INFO]: [STDOUT]: PLAN step=17 op=true paths=1 refs=1
+[09:21:35] [Render thread/INFO]: [STDOUT]: PLAN step=18 op=true paths=1 refs=1
+[09:21:36] [Render thread/INFO]: [STDOUT]: PLAN step=19 op=true paths=1 refs=1
+[09:21:42] [Render thread/INFO]: [STDOUT]: PLAN world lines=109 tiles=1
+[09:21:43] [Render thread/INFO]: [STDOUT]: PLAN PASS edit
+BUILD SUCCESSFUL in 45s
+oc13view server.log
+[13:25:00] [Server thread/INFO]: OC native COMPLETE 1024/1024 queued=0 rules=1 limit=128 rate=16 limiter=NONE
+BUILD SUCCESSFUL in 1m 9s
+oc13view client.log
+[13:25:27] [Render thread/INFO]: [STDOUT]: PLAN step=2 op=false paths=1 refs=1 Click to trace. Right drag to pan. Scroll to zoom.
+[13:25:28] [Render thread/INFO]: [STDOUT]: PLAN step=16 op=false paths=1 refs=1 Local image linked
+[13:25:29] [Render thread/INFO]: [STDOUT]: PLAN step=17 op=false paths=1 refs=1
+[13:25:29] [Render thread/INFO]: [STDOUT]: PLAN step=18 op=false paths=1 refs=1
+[13:25:30] [Render thread/INFO]: [STDOUT]: PLAN step=19 op=false paths=1 refs=1
+[13:25:37] [Render thread/INFO]: [STDOUT]: PLAN world lines=109 tiles=1
+[13:25:38] [Render thread/INFO]: [STDOUT]: PLAN PASS restart
+BUILD SUCCESSFUL in 36s

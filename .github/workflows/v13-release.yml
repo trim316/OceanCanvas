@@ -1,0 +1,32 @@
+name: OceanCanvas V1.3 release
+on:
+  push:
+    branches: [main]
+    paths: ['release/v1.3/*.jar', '.github/workflows/v13-release.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the original measurements and compare release binaries
+        run: |
+          set -euo pipefail
+          python3 scripts/native/native_diagnostics.py --integrated
+          python3 scripts/native/control_center_checks.py
+          python3 scripts/native/health_checks.py
+          python3 scripts/native/planning_checks.py
+          (cd release/v1.3 && sha256sum --check JAR-SHA256.txt)
+          git archive -o OceanCanvas-V1.3-evidence.zip HEAD release-evidence/native-54.5 release-evidence/v1.1 release-evidence/v1.2 release-evidence/v1.3 scripts/native/planning
+      - name: Publish planning tools
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create v1.3 release/v1.3/oceancanvas-26.2-v253.125.57.0.jar \
+            release/v1.3/README.md release/v1.3/JAR-SHA256.txt OceanCanvas-V1.3-evidence.zip \
+            --target "$GITHUB_SHA" --title "OceanCanvas V1.3 | Planning, References and Blueprint for Minecraft 26.2" \
+            --latest --notes-file release/v1.3/README.md
