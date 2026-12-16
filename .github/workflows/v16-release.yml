@@ -1,0 +1,35 @@
+name: OceanCanvas V1.6 release
+on:
+  push:
+    branches: [main]
+    paths: ['release/v1.6/*.jar', '.github/workflows/v16-release.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the original measurements and compare release binaries
+        run: |
+          set -euo pipefail
+          python3 scripts/native/native_diagnostics.py --integrated
+          python3 scripts/native/control_center_checks.py
+          python3 scripts/native/health_checks.py
+          python3 scripts/native/planning_checks.py
+          python3 scripts/native/project_checks.py
+          python3 scripts/native/expansion_checks.py
+          python3 scripts/native/reconciliation_checks.py
+          (cd release/v1.6 && sha256sum --check JAR-SHA256.txt)
+          git archive -o OceanCanvas-V1.6-evidence.zip HEAD release-evidence/native-54.5 release-evidence/v1.1 release-evidence/v1.2 release-evidence/v1.3 release-evidence/v1.4 release-evidence/v1.5 release-evidence/v1.6 scripts/native/reconcile scripts/native/check_native_save.py scripts/native/planning scripts/native/projects scripts/native/expansion
+      - name: Publish tested release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create v1.6 release/v1.6/oceancanvas-26.2-v253.125.60.0.jar \
+            release/v1.6/README.md release/v1.6/JAR-SHA256.txt OceanCanvas-V1.6-evidence.zip \
+            --target "$GITHUB_SHA" --title "OceanCanvas V1.6 | Expansion Recovery and World Tools for Minecraft 26.2" \
+            --latest --notes-file release/v1.6/README.md

@@ -1,0 +1,12 @@
+Expansion targets 1557868 SHA256 66a5c12f2431531acfc280141b1388a68536481d99b75230013a6233628746b9
+Checking worldgen diagnostics 2 inside 0 outside
+Checked 181250
+Checked 501250
+Checked 816618
+Checked 1136618
+Checked 1456618
+PASS 1557868 FULL, lit, coordinates, ocean cells and 4 heightmaps; 0 masked chunks; 398814208 columns
+Open-water sky profiles checked 397619885 structure or obstructed columns excluded 1194323 uniform chunks 1541939 decoded chunks 15929
+Sky samples 1419 worldgen diagnostic chunks cleared [(-131, -622), (-129, -622)]
+Structure records Counter({'minecraft:shipwreck': 2525, 'minecraft:monument': 1460, 'minecraft:mineshaft': 75, 'minecraft:trial_chambers': 16, 'minecraft:ancient_city': 3, 'minecraft:village_desert': 2, 'minecraft:village_savanna': 2, 'minecraft:trail_ruins': 1, 'minecraft:ocean_ruin_cold': 1})
+Verified lateral sky cells 41082

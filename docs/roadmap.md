@@ -1,5 +1,29 @@
 # Release reconciliation for Minecraft Java 26.2
 
+## V1.6 reconciliation against the original roadmap
+
+[Install build 26.2-v253.125.60.0](../release/v1.6/README.md) | [Minecraft evidence and limitations](../release-evidence/v1.6) | [Published assets](https://github.com/trim316/OceanCanvas/releases/tag/v1.6)
+
+Source f9ce775ed2b92578e11158a4650cf55fb386af1c. All 48 automated tests passed. A forced JVM stop during the second expansion recovered at the same operation ID. The run reached 20,000 by 20,000 and verified all 1,557,868 newly eligible chunks in 4,281.264 seconds after restart. A subsequent independent disk audit passed. The final JAR reopened the completed save. The evidence distinguishes the scale build from the later client and archive changes.
+
+The following table supersedes historical milestone status below. Original feature descriptions remain for traceability.
+
+| Original scope | Current delivery and evidence | Remaining scope |
+|---|---|---|
+| Core creation and scale | V1.0 square benchmarks retained. V1.6 maximum restart expansion audited. | No guarantee across hardware. Preserved vanilla strips can remain. |
+| Terrain, structures and safety | V1.0 exterior, vegetation, guardian, loot and physical recovery evidence. Configurable monuments and shipwrecks. | General structure policy and exhaustive seam integrity remain partial. |
+| Terrain recovery | Copy-based vanilla restore and rewipe on full original regions. Backup validation and explicit confirmation. | Arbitrary chunk-shaped replacement, live replacement and historical database migration are incomplete. |
+| Physical health | In-game chunk and region selection tests. Nearby, selected, all-grid and cancellation controls. Diagnostics classify skipped samples. Offline full target audit. | Online mode does not load absent chunks. No autonomous repair of edited terrain. |
+| Adaptive pregen | Existing admission limits, pause and restart. Added live tick, heap, GC, throughput and observed ETA range. | Long-lived workflow queue, automatic job chaining and calibrated confidence intervals remain open. |
+| Regions and projects | Selection algebra, folders, archive lock inheritance and explanation, named project links, checklist and Timeline. Lock and joint tests passed. | Policy inheritance beyond archive locks and general project database migration remain open. |
+| Planning and reference | Four-point piecewise affine warp, image bundles, cross-path endpoint constraints, brushes, snapping, taper and profiles. Warp and transfer exercised in Minecraft. | Arbitrary warp meshes and general polygon Boolean operations remain open. |
+| Blueprint and analysis | Existing textured overlays and vertical guides. Added sampled D8 runoff, basin colors, route-following section, cut/fill and coast comparison. | No solid volume editor or full hydrology simulation. Analysis is limited to loaded samples. |
+| Atlas and history | Local visited-region filtering, linked photos, SVG, JSON and standalone HTML exports. Minecraft gallery and export verified. 32 shared frames. | No exhaustive natural-feature catalog or imported lock, terrain or photo history. |
+| Portability | Optional original image bundle, segmented metadata transfer and remapped links. Tested 51 paths with an image. | Bounded packages. Client originals remain optional. |
+| Expansion | Two successive expansions, safety exclusions, target-mask validation and interruption recovery. | Multiple independent canvases and dimensions remain deferred. No power-loss certification. |
+
+Upgrade the client and server together. Manager and project channels changed. Archive zones use ! and / in the existing zone file and physical locks remain authoritative. Visits and pictures stay under the client journal. The creation format and expansion masks are unchanged. Back up before upgrading and avoid downgrading. Next work should prioritize protected arbitrary-selection recovery and durable workflow orchestration with independent backups.
+
 ## V1.5 for Minecraft Java 26.2
 
 [Download V1.5](https://github.com/trim316/OceanCanvas/releases/tag/v1.5) | [Installation and controls](../release/v1.5/README.md) | [Minecraft validation](../release-evidence/v1.5)

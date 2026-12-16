@@ -1,0 +1,82 @@
+Scale runtime SHA256 d1aa7939b86688f1a376dec081078179962b74e5b71b20b6e97c20c46625b475
+interrupt
+[14:25:03] [Server thread/INFO]: OC expanded bounds -10000 -10000 10000 10000 depth=2 retained=3288
+[14:25:03] [Server thread/INFO]: OC native READY 0/1557868 queued=0 rules=1 limit=128 rate=16 limiter=NONE
+[14:25:05] [Server thread/INFO]: (Ocean Canvas) PREGEN-ACCEPTANCE-START build=v253.125.60.0 worldUuid=85e10e8b-624a-4788-b376-1c922921119f chunks=1557868 widthBlocks=20000 centerX=0 centerZ=0 heightBlocks=20000
+[14:25:44] [Server thread/INFO]: OC progress RUNNING 5120/1557868 queued=108 rules=1 limit=128 rate=128 limiter=MULTIPLE elapsedMs=38079
+BUILD FAILED in 52s
+recover
+[14:25:57] [Server thread/INFO]: OC expanded bounds -10000 -10000 10000 10000 depth=2 retained=3288
+[14:25:57] [Server thread/INFO]: OC native READY 0/1557868 queued=0 rules=1 limit=128 rate=16 limiter=NONE
+[14:25:59] [Server thread/INFO]: (Ocean Canvas) PREGEN-ACCEPTANCE-START build=v253.125.60.0 worldUuid=85e10e8b-624a-4788-b376-1c922921119f chunks=1557868 widthBlocks=20000 centerX=0 centerZ=0 heightBlocks=20000
+[14:26:38] [Server thread/INFO]: OC progress RUNNING 5120/1557868 queued=127 rules=1 limit=128 rate=128 limiter=MULTIPLE elapsedMs=38779
+[15:37:20] [Server thread/INFO]: OC edge light verification checked=21120 rechecks=63270 outstanding=0
+[15:37:20] [Server thread/INFO]: OC finished COMPLETE 1557868/1557868 queued=0 rules=1 limit=128 rate=24 limiter=IO elapsedMs=4281264
+BUILD SUCCESSFUL in 1h 12m 7s
+reopen
+[15:38:15] [Server thread/INFO]: OC expanded bounds -10000 -10000 10000 10000 depth=2 retained=3288
+[15:38:15] [Server thread/INFO]: OC native COMPLETE 1559212/1559212 queued=0 rules=1 limit=128 rate=16 limiter=NONE
+BUILD SUCCESSFUL in 20s
+PASS eligibility {'parent': 1792, 'locked': 512, 'saved': 2328, 'new': 1557868} 66a5c12f2431531acfc280141b1388a68536481d99b75230013a6233628746b9
+Changed classes and manifest: AtlasJournal, MANIFEST.MF, ManagerNetwork, NativeManagerScreen, OceanCanvasBlueprintOverlay, OceanCanvasReferenceAssetStore, OceanCanvasReferenceRegistration, PlanChannel, PlanningScreen, PortableAssets, ProjectScreen, Projects, RegionProtection, TerrainStudy, WorldHealth
+Release SHA256 bada4671197fef5a9f9b1bae8a501235f34b9e9cd59b667e62cd4715264c0755
+oc16finalmax server.log
+[17:08:49] [Server thread/INFO]: OC expanded bounds -10000 -10000 10000 10000 depth=2 retained=3288
+[17:08:49] [Server thread/INFO]: OC native COMPLETE 1559212/1559212 queued=0 rules=1 limit=128 rate=16 limiter=NONE
+BUILD SUCCESSFUL in 13s
+oc16releaseui server.log
+[17:06:07] [Server thread/INFO]: OC native COMPLETE 1024/1024 queued=0 rules=1 limit=128 rate=16 limiter=NONE
+BUILD SUCCESSFUL in 1m 56s
+oc16releaseui client.log
+[17:07:01] [Render thread/INFO]: [STDOUT]: GROW step=2 op=false records=2 bounds=-250 -250 250 250 forecast= Viewer
+[17:07:02] [Render thread/INFO]: [STDOUT]: GROW step=3 op=false records=2 bounds=-250 -250 250 250 forecast= Operator and healthy storage required
+[17:07:03] [Render thread/INFO]: [STDOUT]: GROW step=4 op=false records=2 bounds=-250 -250 250 250 forecast= Viewer
+[17:07:04] [Render thread/INFO]: [STDOUT]: GROW step=4 op=false records=2 bounds=-250 -250 250 250 forecast= Viewer
+[17:07:04] [Render thread/INFO]: [STDOUT]: GROW step=4 op=true records=2 bounds=-250 -250 250 250 forecast= Ready
+[17:07:05] [Render thread/INFO]: [STDOUT]: GROW step=5 op=true records=2 bounds=-250 -250 250 250 forecast= Ready
+[17:07:06] [Render thread/INFO]: [STDOUT]: WARP PASS 160x128
+[17:07:06] [Render thread/INFO]: [STDOUT]: GROW step=6 op=true records=2 bounds=-250 -250 250 250 forecast= oceancanvas/packages/project-82f337dc-7056-4a10-9eee-a934746e14f9.oceanproject
+[17:07:07] [Render thread/INFO]: [STDOUT]: GROW step=49 op=true records=2 bounds=-250 -250 250 250 forecast= oceancanvas/packages/project-82f337dc-7056-4a10-9eee-a934746e14f9.oceanproject
+[17:07:12] [Render thread/INFO]: [STDOUT]: GROW step=52 op=true records=2 bounds=-250 -250 250 250 forecast= Ready
+[17:07:13] [Render thread/INFO]: [STDOUT]: GROW step=53 op=true records=2 bounds=-250 -250 250 250 forecast= Journal / ea06d8d6-845f-40b3-a2cd-ff914ee4b4e3/screenshots/gallery-2.html
+[17:07:13] [Render thread/INFO]: [STDOUT]: GROW step=54 op=true records=2 bounds=-250 -250 250 250 forecast= Journal / ea06d8d6-845f-40b3-a2cd-ff914ee4b4e3/screenshots/gallery-2.html
+[17:07:14] [Render thread/INFO]: [STDOUT]: GROW step=55 op=true records=2 bounds=-250 -250 250 250 forecast= Exported to oceancanvas/atlas/map-15577286379777094752
+[17:07:14] [Render thread/INFO]: [STDOUT]: JOURNAL PASS capture, gallery and atlas
+[17:07:15] [Render thread/INFO]: [STDOUT]: SCOPE 20 No scan 0 checked / 0 skip 0 columns 0.9 MSPT   heap 7%   COMPLETE
+[17:07:16] [Render thread/INFO]: [STDOUT]: SCOPE 21 No scan 0 checked / 0 skip 0 columns 0.9 MSPT   heap 7%   COMPLETE
+[17:07:16] [Render thread/INFO]: [STDOUT]: SCOPE 22 No scan 0 checked / 0 skip 0 columns 0.9 MSPT   heap 7%   COMPLETE
+[17:07:17] [Render thread/INFO]: [STDOUT]: SCOPE 23 No scan 0 checked / 0 skip 0 columns 0.8 MSPT   heap 7%   COMPLETE
+[17:07:18] [Render thread/INFO]: [STDOUT]: SCOPE 24 No scan 0 checked / 0 skip 0 columns 0.8 MSPT   heap 7%   COMPLETE
+[17:07:19] [Render thread/INFO]: [STDOUT]: SCOPE 24 Scan queued 0 checked / 0 skip 0 columns 0.8 MSPT   heap 7%   COMPLETE
+[17:07:19] [Render thread/INFO]: [STDOUT]: SCOPE 24 Scan queued 0 checked / 0 skip 0 columns 0.8 MSPT   heap 7%   COMPLETE
+[17:07:20] [Render thread/INFO]: [STDOUT]: SCOPE 24 Scan complete 1 checked / 0 skip 256 columns 0.7 MSPT   heap 7%   COMPLETE
+[17:07:21] [Render thread/INFO]: [STDOUT]: SCOPE 25 Scan complete 1 checked / 0 skip 256 columns 0.7 MSPT   heap 7%   COMPLETE
+[17:07:22] [Render thread/INFO]: [STDOUT]: SCOPE 26 Scan queued 0 checked / 0 skip 0 columns 0.7 MSPT   heap 7%   COMPLETE
+[17:07:22] [Render thread/INFO]: [STDOUT]: SCOPE 26 Scan queued 0 checked / 0 skip 0 columns 0.7 MSPT   heap 7%   COMPLETE
+[17:07:23] [Render thread/INFO]: [STDOUT]: SCOPE 26 Scan 989/4096 27 checked / 962 skip 6912 columns 0.7 MSPT   heap 7%   COMPLETE
+[17:07:24] [Render thread/INFO]: [STDOUT]: SCOPE 26 Scan 989/4096 27 checked / 962 skip 6912 columns 0.7 MSPT   heap 7%   COMPLETE
+[17:07:25] [Render thread/INFO]: [STDOUT]: SCOPE 26 Scan 989/4096 27 checked / 962 skip 6912 columns 0.7 MSPT   heap 7%   COMPLETE
+[17:07:25] [Render thread/INFO]: [STDOUT]: SCOPE 26 Scan 989/4096 27 checked / 962 skip 6912 columns 0.7 MSPT   heap 7%   COMPLETE
+[17:07:26] [Render thread/INFO]: [STDOUT]: SCOPE 26 Scan 2080/4096 84 checked / 1996 skip 21504 columns 0.8 MSPT   heap 7%   COMPLETE
+[17:07:27] [Render thread/INFO]: [STDOUT]: SCOPE 26 Scan 2080/4096 84 checked / 1996 skip 21504 columns 0.8 MSPT   heap 7%   COMPLETE
+[17:07:28] [Render thread/INFO]: [STDOUT]: SCOPE 26 Scan 2080/4096 84 checked / 1996 skip 21504 columns 0.8 MSPT   heap 7%   COMPLETE
+[17:07:28] [Render thread/INFO]: [STDOUT]: SCOPE 26 Scan 2080/4096 84 checked / 1996 skip 21504 columns 0.8 MSPT   heap 7%   COMPLETE
+[17:07:29] [Render thread/INFO]: [STDOUT]: SCOPE 26 Scan complete 120 checked / 3976 skip 30720 columns 0.9 MSPT   heap 7%   COMPLETE
+[17:07:30] [Render thread/INFO]: [STDOUT]: SCOPE 27 Scan complete 120 checked / 3976 skip 30720 columns 0.9 MSPT   heap 7%   COMPLETE
+[17:07:39] [Render thread/INFO]: [STDOUT]: GROW PASS scoped health and terrain
+BUILD SUCCESSFUL in 1m 29s
+oc16releaseimport server.log
+[17:08:01] [Server thread/INFO]: OC native COMPLETE 1024/1024 queued=0 rules=1 limit=128 rate=16 limiter=NONE
+BUILD SUCCESSFUL in 42s
+oc16releaseimport client.log
+[17:08:21] [Render thread/INFO]: [STDOUT]: GROW step=2 op=false records=0 bounds=-250 -250 250 250 forecast= Viewer
+[17:08:21] [Render thread/INFO]: [STDOUT]: GROW step=3 op=false records=0 bounds=-250 -250 250 250 forecast= Operator and healthy storage required
+[17:08:22] [Render thread/INFO]: [STDOUT]: GROW step=4 op=false records=0 bounds=-250 -250 250 250 forecast= Viewer
+[17:08:23] [Render thread/INFO]: [STDOUT]: GROW step=4 op=true records=0 bounds=-250 -250 250 250 forecast= Ready
+[17:08:24] [Render thread/INFO]: [STDOUT]: GROW step=5 op=true records=0 bounds=-250 -250 250 250 forecast= Ready
+[17:08:25] [Render thread/INFO]: [STDOUT]: GROW step=7 op=true records=0 bounds=-250 -250 250 250 forecast= Review merge: 2 records, 51 paths, 1 image links
+[17:08:26] [Render thread/INFO]: [STDOUT]: GROW step=8 op=true records=0 bounds=-250 -250 250 250 forecast= Append as new records with remapped links?
+[17:08:27] [Render thread/INFO]: [STDOUT]: GROW step=9 op=true records=2 bounds=-250 -250 250 250 forecast= Saved
+[17:08:27] [Render thread/INFO]: [STDOUT]: GROW PASS image transfer
+BUILD SUCCESSFUL in 24s
+PASS persisted 51 paths, image e1c66fbecfcbade62a7258865f1c8664dd7b02759f8012feb3f0aa50492a59e1 and 24301 metadata bytes
