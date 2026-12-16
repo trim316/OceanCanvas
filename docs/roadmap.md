@@ -1,6 +1,12 @@
 # Release reconciliation for Minecraft Java 26.2
 
-## Integrated engine status
+## V1.1 Control Center
+
+[Install and operate](../release/v1.1/README.md) · [Validation](../release-evidence/v1.1)
+
+26.2-v253.125.55.0 adds a versioned map protocol, named region groups and server-authoritative batch actions. Match the client and server versions. Zone names live in zones.regions beside the unchanged protected.regions. No generation or checkpoint format changes. Grouping is independent of protection. V1.2 health and recovery work remains next.
+
+## V1.0 integrated engine status
 
 [Integrated Fabric mod and guide](../release/26.2-v253.125.54.5/README.md) | [Measured diagnostics](../release-evidence/native-54.5/README.md)
 
@@ -39,7 +45,7 @@ Validated means implemented and validated in the stated scope. Unverified means 
 
 | Release | Status | Historical functionality to reconnect and remaining work |
 | --- | --- | --- |
-| V1.1 | Partial | In-game map and live lock management tested with a remote client. Multi-selection is offline. Mod Menu routing, exact selection, Inspector, zones, region rules and live synchronization remain open. |
+| V1.1 | Validated for native region management | Control Center, Mod Menu routing, coordinate and scattered selection, Inspector, named zones, batch protection rules, zoom and live refresh. Whole regions only. Terrain generation rules stay world-wide. |
 | V1.2 | Deferred | DeepHealthService, metadata seal repair and diagnostic watchdogs. Add physical scans, heatmaps, recovery dashboard, failure trends, read-only fallback and repair previews. |
 | V1.3 | Deferred | Planning vectors, geometry editor and snapping, tiled assets, registration, Blueprint overlay, projection and analysis. Complete missing-asset recovery, projection, advanced geometry and analysis listed below. |
 | V1.4 | Deferred | ProjectData, notes, scenarios and stages. Add hierarchy, dependencies, changelog, snapshot comparisons, Atlas, Timeline and export. |

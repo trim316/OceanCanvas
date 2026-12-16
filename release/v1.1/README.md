@@ -1,0 +1,116 @@
+# OceanCanvas V1.1 | Control Center and regions
+
+[Download for Minecraft Java 26.2](https://github.com/trim316/OceanCanvas/releases/download/v1.1/oceancanvas-26.2-v253.125.55.0.jar) · [Minecraft test results](https://github.com/trim316/OceanCanvas/tree/main/release-evidence/v1.1)
+
+Install build 26.2-v253.125.55.0 on both client and dedicated server. Open the Control Center with **M** or **/ocmap** while connected. Mod Menu is optional.
+
+### Upgrading V1.0
+
+Stop the server, back up the whole world, and replace the old JAR on both sides. Keep the original startup options and world folder. The manager protocol changed. Existing region locks and generation receipts carry forward. Named zones use a new file, oceancanvas-native/zones.regions. Keep this file with the world. Older versions ignore zone names. Do not downgrade an active save or mix client versions.
+
+## Installation
+
+Use a fresh dedicated server directory with Java 25, Fabric Loader 0.19.3 and Fabric API 0.157.0+26.2. Install the API and oceancanvas-26.2-v253.125.55.0.jar in mods. The mod identifies itself as 26.2-v253.125.55.0. No map mod is needed. Review the Minecraft EULA. Reserve at least 12 GB plus space for copies.
+
+For the in-game screen, install the same JAR and Fabric API on the Minecraft client. Only the server gets the generation options. Keep one OceanCanvas JAR per mods folder. This guide uses a local dedicated server. Connect to 127.0.0.1 from the same machine after generation. The example binds to loopback and uses a creative world.
+
+Use an unused level name in server.properties. Keep the server private until generation completes.
+
+```properties
+level-name=Canvas
+level-seed=4182026
+level-type=minecraft:normal
+generate-structures=true
+gamemode=creative
+pause-when-empty-seconds=-1
+server-ip=127.0.0.1
+simulation-distance=2
+view-distance=2
+```
+
+Launch from the server directory with your Fabric launcher filename.
+
+```shell
+java -Xmx5G -XX:ActiveProcessorCount=10 -XX:G1PeriodicGCInterval=3000 "-Doceancanvas.newSize=20000" "-Doceancanvas.profile=overnight" "-Doceancanvas.vegetation=true" -jar fabric-server-launch.jar nogui
+```
+
+Choose an even width from 32 through 20000 before creation. The square is centered at zero. The floor ends at Y 40 and water at 62. Keep the seed, width, vegetation and structure rules identical on restart. Vegetation defaults off. The oceancanvas.monuments and oceancanvas.shipwrecks properties default on. Without newSize the mod stays idle. Leave oceancanvas.production unset. The separate historical postprocessor stalled in lighting tests.
+
+Use /oceancanvas status, /oceancanvas pause and /oceancanvas resume. Omit the slash in the server console. Pausing drains active work and resets on restart. Wait for OC finished COMPLETE before building. Use stop and wait for shutdown. After interruption restart with the same settings. Retain creation.intent and creation.saved. Back up the entire stopped world before upgrades or repairs.
+
+## In Minecraft
+
+The live map works on native Canvas servers. From Mod Menu, open Ocean Canvas settings while connected. The title screen can only show connection guidance.
+
+| Action | Control |
+| --- | --- |
+| Inspect a region | Hover for bounds, click to select. A mint dot marks your Overworld region. |
+| Select a rectangle | Click one corner and Shift-click the other. |
+| Select scattered regions | Right-click each cell to toggle it. Middle-click to clear and reset zoom. |
+| Zoom | Scroll over a region. The wheel changes the number of visible rows and columns. |
+| Exact bounds | Open Inspector / Go to. Enter region X Z or two opposite corners such as -1 -1 0 0. Click Select coordinates. |
+| Review locks | In Inspector choose Select protected. The inspector clips the displayed footprint to the canvas. Locks apply to the entire region. |
+| Create or edit a zone | Select cells, choose Zones, enter a name and confirm Assign zone. Names are case-sensitive, 1–16 ASCII letters, digits, underscores or hyphens. Each region belongs to at most one zone. |
+| Browse or rename | Next zone cycles through saved groups. Assign a different name to the selected members to rename or merge. Remove from zone clears membership. |
+| Apply a protection rule | Choose Select by name, check the selection and confirm Protect or Unlock. This changes every selected lock in one operation. Zone membership itself never grants or removes protection. |
+| Check progress | Generation shows current limits, progress and world creation switches. Operators can pause and resume a running job. |
+
+A region is 512 by 512 blocks. Divide block X and Z by 512 and round down. For example, block -1 is in region -1. World generation settings are read-only after creation. Zone-specific terrain and structure generation, live regeneration and block-level selections are outside this release.
+
+
+Press **M** or type **/ocmap** or **/oceancanvas manager**. If another mod binds M, use the command. The map refreshes every three seconds. Blue is canvas, green is restored terrain, gray is a partial region and orange is protected. North is up. Click a region to see the block bounds. At small GUI scales use the coordinates to check the selection before confirming.
+
+Players can inspect the map. Server operators can pause and resume work. Once generation completes, choose Protect or Unlock and click again to confirm. A stale change requires a refresh. Locks persist in the world and block OceanCanvas repair and region replacement. They do not prevent players or other mods from editing terrain. Never edit the protection file while the server runs. Make a new backup after changes. Older snapshots retain older permissions.
+
+In the server console, oceancanvas manager reports a revision. Use oceancanvas manager protect X Z REVISION or oceancanvas manager unlock X Z REVISION with region coordinates and the current revision. The manager does not grant operator access.
+
+## Recovery in the same JAR
+
+Stop the server before making backups or replacing regions. For a graphical multi-selection and copy workflow, run the following from the server folder. This is optional and uses the installed mod itself.
+
+```shell
+java -cp mods/oceancanvas-26.2-v253.125.55.0.jar net.oceancanvas.v2.Manager Canvas
+```
+
+Avoid older tools with a 20,000-block save. This build supports region -20 along the negative edge. Keep the matching server JAR on restart.
+
+## Performance and limits
+
+These measurements come from V1.0. The packaged generation engine matches V1.0 after normalizing the build string. The tested 4,000 square took 3 minutes 42 seconds. The fresh 20,000 square took 1 hour 9 minutes 8 seconds including save. The server used Windows, ten visible processors, a 5 GB heap, seed 4182026 and the overnight profile. The final save delayed ticks by 18 seconds. Hardware and world settings affect timing.
+
+The engine generates a full vanilla neighbor ring to settle edge lighting. Independent runs may differ in decoration, biome blending and crossing structures. Monuments and shipwrecks have individual switches. Arbitrary structure lists, live region replacement, migration of historical project databases and the complete planning suite are outside this build. The dedicated server and multiplayer client were tested. Single-player generation and arbitrary modpacks remain unverified.
+
+## Protected regions and archive tools
+
+Stop Minecraft first. An Anvil region is a 512 by 512 block square. Divide X and Z by 512 and round down to obtain region coordinates. In the stopped, completed save put one pair per line in `oceancanvas-native/protected.regions`. For example `-2 -2` covers X and Z from -1024 to -513. Take a new snapshot after changing locks. Protection is scoped to the stored snapshot for region jobs and the running world's loaded locks for structure repair. Only use trusted snapshots that include the current locks. These locks cannot prevent player edits, vanilla simulation, external tools or other mods.
+
+```shell
+java -cp mods/oceancanvas-26.2-v253.125.55.0.jar net.oceancanvas.v2.WorldArchive backup Canvas clean.zip
+java -cp mods/oceancanvas-26.2-v253.125.55.0.jar net.oceancanvas.v2.WorldArchive restore clean.zip Recovered
+```
+
+Use unused destinations. Whole-save restore copies the snapshot. Keep all .partial directories out of play.
+
+## Restore to Vanilla and Rewipe to Canvas
+
+Operate on a **current full backup** of a completed native world. Each operation creates a new save and replaces all player work, entities, inventories in containers and points of interest in the selected region of that copy. Changes after the snapshot remain only in the source world. Select a region fully inside the canvas. Avoid spawn, player locations, portals and structures that cross the selected edge.
+
+```shell
+java -cp mods/oceancanvas-26.2-v253.125.55.0.jar net.oceancanvas.v2.RegionJob vanilla clean.zip VanillaCopy 1 1
+java -cp mods/oceancanvas-26.2-v253.125.55.0.jar net.oceancanvas.v2.RegionJob rewipe after-vanilla.zip CanvasCopy 1 1
+```
+
+The offline tool checks structure references on both sides of the boundary. Known crossings or missing metadata block the operation. This cannot predict future starts. Run one preview, check the impact and repeat the same command with its printed confirmation appended. Set level-name to the new folder and launch with the matching original native properties and the same JAR installed. **Do not open the prepared copy in vanilla before completion.** The pending job loads 1,024 chunks using Minecraft's seed generator for vanilla or the canvas rules for rewipe. Wait for completion and clean shutdown. For the second example make after-vanilla.zip from VanillaCopy after its job. Retain the region metadata. A manual backup rollback replaces the whole world.
+
+These operations are experimental. Adjacent generated chunks influence decoration and lighting. Crossing structures, references from adjacent chunks, scheduled events and map or raid data can disagree. There is no block-exact seam guarantee. The regenerated area can contain cliffs or flood. Inspect the copy and keep the original. External .mcc chunks are refused.
+
+## Selective structure repair
+
+Keep a trusted pre-damage ZIP from the same creation beside the launcher as oceancanvas-repair.zip. Keep a separate current backup. In the completed native Overworld use an operator account and coordinates inside a fully contained native monument or shipwreck.
+
+```text
+/oceancanvas repair preview -299 49 -302
+/oceancanvas repair confirm <token>
+```
+
+Use the latest token within 120 seconds. Preview checks again at confirmation. Missing blocks currently occupied by water or air can be filled, including intentional removals. Existing solid edits and inventories remain. A recreated chest can restore archived loot. Lost structure metadata and entities require a different recovery path. Saving can pause the server.

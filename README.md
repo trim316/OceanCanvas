@@ -4,6 +4,12 @@
 
 Ocean Canvas is a Fabric mod for Minecraft 26.2 that creates a configurable, expandable ocean build region while preserving vanilla world data, retaining restore provenance, and avoiding save lock-in.
 
+## V1.1 for Java 26.2
+
+[Download the Control Center release](https://github.com/trim316/OceanCanvas/releases/tag/v1.1) · [Installation and commands](release/v1.1/README.md) · [Minecraft validation](release-evidence/v1.1)
+
+Press **M** or run **/ocmap** on a matching server. Select regions, create named zones, inspect boundaries and apply protection in batches.
+
 ## V1.0 for Java 26.2
 
 [Download](https://github.com/trim316/OceanCanvas/releases/tag/v1.0) · [Setup, commands and limitations](release/v1.0/README.md) · [Release evidence](release-evidence/native-54.5/certification)

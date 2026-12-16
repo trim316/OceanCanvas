@@ -1,0 +1,30 @@
+name: OceanCanvas V1.1 release
+on:
+  push:
+    branches: [main]
+    paths: ['release/v1.1/*.jar', '.github/workflows/v11-release.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the original measurements and compare release binaries
+        run: |
+          set -euo pipefail
+          python3 scripts/native/native_diagnostics.py --integrated
+          python3 scripts/native/control_center_checks.py
+          (cd release/v1.1 && sha256sum --check JAR-SHA256.txt)
+          git archive -o OceanCanvas-V1.1-evidence.zip HEAD release-evidence/native-54.5 release-evidence/v1.1 scripts/native/client
+      - name: Publish tested Control Center
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create v1.1 release/v1.1/oceancanvas-26.2-v253.125.55.0.jar \
+            release/v1.1/README.md release/v1.1/JAR-SHA256.txt OceanCanvas-V1.1-evidence.zip \
+            --target "$GITHUB_SHA" --title "OceanCanvas V1.1 | Control Center and regions for Minecraft 26.2" \
+            --latest --notes-file release/v1.1/README.md
