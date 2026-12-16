@@ -65,6 +65,40 @@ public final class NativeCanvas {
     }
 
     private static final TicketType LOAD = new TicketType(TicketType.NO_TIMEOUT, TicketType.FLAG_LOADING);
+    // Distinct from LOAD so overlapping edge and generation tickets can retire independently.
+    private static final TicketType BORDER = new TicketType(TicketType.NO_TIMEOUT, TicketType.FLAG_LOADING);
+    private final Map<ChunkPos,Integer> borderRefs=new HashMap<>();
+
+    private boolean onRim(ChunkPos pos) {
+        return job==null && (pos.x()==-side/2 || pos.x()==side/2-1 || pos.z()==-side/2 || pos.z()==side/2-1);
+    }
+
+    private boolean borderReady(ChunkPos pos) {
+        if(!onRim(pos))return true;
+        var source=server.overworld().getChunkSource();
+        for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++) {
+            var adjacent=source.getChunkNow(pos.x()+dx,pos.z()+dz);
+            if(adjacent==null || !adjacent.isLightCorrect())return false;
+        }
+        return true;
+    }
+
+    private void holdBorder(ChunkPos pos,boolean acquire) {
+        if(!onRim(pos))return;
+        var source=server.overworld().getChunkSource();
+        for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++) {
+            if(dx==0 && dz==0)continue;
+            var neighbor=new ChunkPos(pos.x()+dx,pos.z()+dz);
+            if(acquire) {
+                if(borderRefs.merge(neighbor,1,Integer::sum)==1)
+                    source.addTicketWithRadius(BORDER,neighbor,0);
+            } else if(borderRefs.merge(neighbor,-1,Integer::sum)==0) {
+                source.removeTicketWithRadius(BORDER,neighbor,0);
+                borderRefs.remove(neighbor);
+            }
+        }
+    }
+
     private final List<ChunkPos> pending = new ArrayList<>();
     private final Map<ChunkPos,LightCheck> lightChecks=new HashMap<>();
     private record LightCheck(int attempts,java.util.concurrent.CompletableFuture<?> barrier) {}
@@ -230,11 +264,12 @@ public final class NativeCanvas {
             for(var it=pending.iterator();it.hasNext();) {
                 var pos=it.next();
                 var chunk=source.getChunkNow(pos.x(),pos.z());
-                if(chunk==null) continue;
+                if(chunk==null || !borderReady(pos)) continue;
                 if(!edgeLightingReady(chunk)) continue;
                 verify(chunk);
                 lastProgress=System.nanoTime();
                 source.removeTicketWithRadius(LOAD,pos,0);
+                holdBorder(pos,false);
                 issued.remove(pos);
                 it.remove();
                 if(++verified%1024==0) LOG.info("OC progress {} elapsedMs={}",status(),millis());
@@ -256,7 +291,7 @@ public final class NativeCanvas {
             if(verified==total()) {
                 if(!server.saveEverything(true,true,true)) throw new IllegalStateException("Save refused");
                 if(storageFailure!=null) throw new IllegalStateException("Final save failed",storageFailure);
-                if(!lightChecks.isEmpty() || !issued.isEmpty()) throw new IllegalStateException("Lighting still pending");
+                if(!lightChecks.isEmpty() || !issued.isEmpty() || !borderRefs.isEmpty()) throw new IllegalStateException("Lighting still pending");
                 LOG.info("OC edge light verification checked={} rechecks={} outstanding={}",checkedEdges,relightRequests,lightChecks.size());
                 checkpoint.acknowledgeSave();
                 if(job!=null) Files.delete(directory.resolve(RegionJob.JOB));
@@ -280,11 +315,15 @@ public final class NativeCanvas {
                 var pos=position(requested);
                 source.addTicketWithRadius(LOAD,pos,0);
                 pending.add(pos);
+                holdBorder(pos,true);
                 issued.put(pos,now);
                 requested++;
             }
         } catch(Exception e) {
             for(var pos:pending) server.overworld().getChunkSource().removeTicketWithRadius(LOAD,pos,0);
+            for(var neighbor:borderRefs.keySet())
+                server.overworld().getChunkSource().removeTicketWithRadius(BORDER,neighbor,0);
+            borderRefs.clear();
             state="FAILED";
             LOG.error("OC halted "+status(),e);
         }
@@ -322,11 +361,17 @@ public final class NativeCanvas {
                 for(int y=PLAN.seaY()+1;y>PLAN.floorY();y--) {
                     int direct=Math.max(0,15-(PLAN.seaY()+1-y));
                     int observed=sky.getLightValue(cursor.set(x,y,z));
-                    // Brighter than direct sky can be legitimate lateral spill
-                    // from the exterior. Ask Minecraft to settle it once.
-                    if(observed==direct || (prior!=null && observed>direct)) continue;
-                    if(prior!=null && prior.attempts()>=3)
-                        throw new IllegalStateException("Dark open water "+cursor+" sky="+observed+" minimum="+direct);
+                    if(observed==direct)continue;
+                    // After a settlement pass, every extra level must have an
+                    // adjacent brighter predecessor, as in the saved-world audit.
+                    if(prior!=null && observed>direct) {
+                        boolean supported=false;
+                        for(var d:net.minecraft.core.Direction.values())
+                            if(sky.getLightValue(cursor.relative(d))>observed){supported=true;break;}
+                        if(supported)continue;
+                    }
+                    if(prior!=null && prior.attempts()>=5)
+                        throw new IllegalStateException("Unsettled water "+cursor+" sky="+observed+" minimum="+direct);
                     // A neighboring cave may still carry light propagated from
                     // the pre-canvas terrain. Recheck the supplying face too.
                     for(var direction:net.minecraft.core.Direction.Plane.HORIZONTAL) {

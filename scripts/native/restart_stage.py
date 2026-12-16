@@ -1,6 +1,6 @@
 """Launch a disposable copy of a stopped stage with its original server settings."""
 from pathlib import Path
-import sys, subprocess, shutil, hashlib, json
+import sys, subprocess, shutil, hashlib, json, re
 src,dst,report=map(Path,sys.argv[1:])
 data=json.loads(report.read_text())
 props=data['properties']
@@ -36,6 +36,24 @@ with (dst/'restart.log').open('w') as f:
   send('forceload add 0 0')
   time.sleep(8)
   for command in commands[:-1]:send(command)
+  if props['build']=='v253.125.54.5' and props['widthBlocks']=='20000':
+   def wait_for(pattern):
+    for _ in range(180):
+     match=re.search(pattern,(dst/'restart.log').read_text())
+     if match:return match
+     time.sleep(.5)
+    raise TimeoutError(pattern)
+   for kind in ['monument','shipwreck']:
+    send('execute positioned 0 62 0 run locate structure minecraft:'+kind)
+    wait_for('nearest minecraft:'+kind+' is at')
+   send('oceancanvas manager')
+   revision=wait_for(r'protected=0 restored=0 revision=([0-9a-f-]+)')[1]
+   send('oceancanvas manager protect -20 -20 '+revision)
+   new=wait_for(r'Region -20 -20 protected .*protected=1 restored=0 revision=([0-9a-f-]+)')[1]
+   send('oceancanvas manager unlock -20 -20 '+revision)
+   wait_for(r'Stale selection.*protected=1')
+   send('oceancanvas manager unlock -20 -20 '+new)
+   wait_for(r'Region -20 -20 unlocked .*protected=0')
   send('forceload remove 0 0')
   time.sleep(2)
  finally:
