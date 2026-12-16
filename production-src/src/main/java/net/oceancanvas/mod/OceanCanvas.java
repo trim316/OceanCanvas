@@ -42,7 +42,7 @@ public final class OceanCanvas implements ModInitializer {
 
 	public static boolean productionEnabled() { return Boolean.getBoolean("oceancanvas.production"); }
     public static final String MOD_ID = "oceancanvas";
-	public static final String VERSION = "v253.125.56.0";
+	public static final String VERSION = "v253.125.57.0";
 	public static final Logger LOGGER = LoggerFactory.getLogger("Ocean Canvas");
 
 	@Override

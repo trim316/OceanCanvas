@@ -56,7 +56,7 @@ public final class OceanCanvasBlueprintOverlay {
     private record Segment(double x1,double y1,double z1,double x2,double y2,double z2,
                            double width1,double width2,int argb) { }
     private record ReferenceTile(String cacheId,int lod,int tileX,int tileY,double opacity,
-                                 double x0,double z0,double x1,double z1,double y) { }
+                                 double x0,double z0,double x1,double z1,double y,float minU,float minV,float u,float v) { }
     private record FrameState(List<Segment> segments,List<ReferenceTile> referenceTiles, Vec3 camera) {
         static FrameState empty(){ return new FrameState(List.of(),List.of(),Vec3.ZERO); }
     }
@@ -113,7 +113,7 @@ public final class OceanCanvasBlueprintOverlay {
     }
 
     private static void extract(LevelExtractionContext context){
-        if(!enabled||comparisonHidden){ frameState=FrameState.empty(); return; }
+        if(!enabled||comparisonHidden||net.minecraft.client.Minecraft.getInstance().level==null||net.minecraft.client.Minecraft.getInstance().level.dimension()!=net.minecraft.world.level.Level.OVERWORLD){ frameState=FrameState.empty(); return; }
         Vec3 camera=context.levelState().cameraRenderState.pos;
         double maxDistance=effectiveRenderDistance();
         double maxDistanceSq=maxDistance*maxDistance;
@@ -231,16 +231,25 @@ public final class OceanCanvasBlueprintOverlay {
                     double u1=Math.min(1D,((tx+1)*OceanCanvasReferenceAssetStore.TILE_SIZE)/(double)lw),v1=Math.min(1D,((ty+1)*OceanCanvasReferenceAssetStore.TILE_SIZE)/(double)lh);
                     double x0=world[0]+(world[2]-world[0])*u0,x1=world[0]+(world[2]-world[0])*u1;
                     double z0=world[1]+(world[3]-world[1])*v0,z1=world[1]+(world[3]-world[1])*v1;
+                    float minU=0,minV=0,maxU=Math.min(256,lw-tx*256)/256f,maxV=Math.min(256,lh-ty*256)/256f;
+                    int[] clip=NativePlans.clip(ref.id());
+                    if(clip!=null){
+                        double l=Math.max(x0,clip[0]),r=Math.min(x1,clip[2]),t=Math.max(z0,clip[1]),b=Math.min(z1,clip[3]);
+                        if(l>=r||t>=b)continue;
+                        minU=(float)((l-x0)/(x1-x0)*maxU);minV=(float)((t-z0)/(z1-z0)*maxV);
+                        maxU*=(r-x0)/(x1-x0);maxV*=(b-z0)/(z1-z0);
+                        x0=l;x1=r;z0=t;z1=b;
+                    }
                     double cx=(x0+x1)*0.5,cz=(z0+z1)*0.5;
                     if(distanceToBoundsSq(camera.x,camera.z,Math.min(x0,x1),Math.min(z0,z1),Math.max(x0,x1),Math.max(z0,z1))>maxDistanceSq)continue;
                     double y=projectionY(context,cx,cz,camera.y)+0.018D;
-                    out.add(new ReferenceTile(renderAsset.cacheId(),lod,tx,ty,Math.max(0.05D,Math.min(1D,ref.opacity()*opacity)),x0,z0,x1,z1,y));
+                    out.add(new ReferenceTile(renderAsset.cacheId(),lod,tx,ty,Math.max(0.05D,Math.min(1D,ref.opacity()*opacity)),x0,z0,x1,z1,y,minU,minV,maxU,maxV));
                 }
             }catch(Exception ignored){ }
         }
     }
 
-    private static double[] referenceWorldBounds(OceanCanvasZoneClientCache.PlanningReference ref)throws java.io.IOException{
+    public static double[] referenceWorldBounds(OceanCanvasZoneClientCache.PlanningReference ref)throws java.io.IOException{
         var registration=OceanCanvasReferenceRegistration.parse(ref.registrationPoints());
         if(registration.size()>=2){
             var transform=OceanCanvasReferenceRegistration.solve(registration);
@@ -282,10 +291,11 @@ public final class OceanCanvasBlueprintOverlay {
         PrimitiveTopology primitive=pipeline.getPrimitiveTopology();
         StagedVertexBuffer.Draw draw=TEXTURE_BUFFER.appendDraw(format,primitive,primitive==PrimitiveTopology.QUADS?RenderSystem.getProjectionType().vertexSorting():null);
         VertexConsumer b=TEXTURE_BUFFER.getVertexBuilder(draw);
-        textureVertex(b,pose,tile.x0(),tile.y(),tile.z0(),0F,0F,1F,1F,1F,alpha);
-        textureVertex(b,pose,tile.x1(),tile.y(),tile.z0(),1F,0F,1F,1F,1F,alpha);
-        textureVertex(b,pose,tile.x1(),tile.y(),tile.z1(),1F,1F,1F,1F,1F,alpha);
-        textureVertex(b,pose,tile.x0(),tile.y(),tile.z1(),0F,1F,1F,1F,1F,alpha);
+        // Top-facing winding. Border tiles are padded out to 256 pixels in the cache.
+        textureVertex(b,pose,tile.x0(),tile.y(),tile.z0(),tile.minU(),tile.minV(),1F,1F,1F,alpha);
+        textureVertex(b,pose,tile.x0(),tile.y(),tile.z1(),tile.minU(),tile.v(),1F,1F,1F,alpha);
+        textureVertex(b,pose,tile.x1(),tile.y(),tile.z1(),tile.u(),tile.v(),1F,1F,1F,alpha);
+        textureVertex(b,pose,tile.x1(),tile.y(),tile.z0(),tile.u(),tile.minV(),1F,1F,1F,alpha);
         draws.add(new TextureDraw(draw,pipeline,texture));
     }
     private static void textureVertex(VertexConsumer out,Matrix4fc pose,double x,double y,double z,float u,float v,float r,float g,float b,float a){
@@ -320,7 +330,19 @@ public final class OceanCanvasBlueprintOverlay {
 
     private static void emitRibbon(Matrix4fc pose,VertexConsumer out,Segment s,float alphaScale){
         double dx=s.x2()-s.x1(),dz=s.z2()-s.z1(),len=Math.hypot(dx,dz);
-        if(len<1.0e-5)return;
+        if(len<1.0e-5){
+            if(Math.abs(s.y2()-s.y1())<0.01)return;
+            float red=((s.argb()>>>16)&255)/255f,green=((s.argb()>>>8)&255)/255f,blue=(s.argb()&255)/255f;
+            float alpha=(s.argb()>>>24)/255f*alphaScale;
+            for(int i=0;i<2;i++){
+                double ax=i==0?.4:0,az=i==1?.4:0;
+                vertex(out,pose,s.x1()-ax,s.y1(),s.z1()-az,red,green,blue,alpha);
+                vertex(out,pose,s.x1()+ax,s.y1(),s.z1()+az,red,green,blue,alpha);
+                vertex(out,pose,s.x2()+ax,s.y2(),s.z2()+az,red,green,blue,alpha);
+                vertex(out,pose,s.x2()-ax,s.y2(),s.z2()-az,red,green,blue,alpha);
+            }
+            return;
+        }
         double nx=-dz/len,nz=dx/len;
         double h1=Math.max(0.4,s.width1()/2.0),h2=Math.max(0.4,s.width2()/2.0);
         float r=((s.argb()>>>16)&255)/255F,g=((s.argb()>>>8)&255)/255F,b=(s.argb()&255)/255F;
@@ -532,7 +554,7 @@ public final class OceanCanvasBlueprintOverlay {
         double fallback=projectionY(context,x,z,playerY);
         return hasElevationProfile(vector)?elevationAt(vector.elevationProfile(),along,fallback):fallback;
     }
-    private static double elevationAt(String packed,double along,double fallback){
+    public static double elevationAt(String packed,double along,double fallback){
         if(packed==null||packed.isBlank())return fallback;
         double prevA=0D,prevY=fallback;boolean have=false;
         for(String raw:packed.split(";")){String[] f=raw.split(",",-1);if(f.length!=2)continue;try{double a=Math.max(0D,Math.min(1D,Double.parseDouble(f[0]))),y=Double.parseDouble(f[1]);if(!have){prevA=a;prevY=y;have=true;if(along<=a)return y;continue;}if(along<=a){double span=Math.max(1.0e-9D,a-prevA),t=Math.max(0D,Math.min(1D,(along-prevA)/span));return prevY+(y-prevY)*t;}prevA=a;prevY=y;}catch(NumberFormatException ignored){}}
@@ -605,11 +627,11 @@ public final class OceanCanvasBlueprintOverlay {
         a=Math.max(0,Math.min(255,Math.round(a*multiplier)));
         return (argb&0x00FFFFFF)|(a<<24);
     }
-    private static boolean isClosed(String type){
+    public static boolean isClosed(String type){
         if(type==null)return false;
-        return switch(type.toUpperCase(java.util.Locale.ROOT)){case "LANDMASS","CONTINENT","ISLAND","LAKE","CATCHMENT","FOREST","BIOME","SETTLEMENT","DISTRICT","BUILD","BORDER","AREA","MOUNTAIN","PLATEAU","BASIN","TERRAIN_ZONE" -> true;default -> false;};
+        return switch(type.toUpperCase(java.util.Locale.ROOT)){case "FREEFORM_AREA","BIOME_AREA","CITY","DESERT","HARBOR","LANDMASS","CONTINENT","ISLAND","LAKE","CATCHMENT","FOREST","BIOME","SETTLEMENT","DISTRICT","BUILD","BORDER","AREA","MOUNTAIN","PLATEAU","BASIN","TERRAIN_ZONE" -> true;default -> false;};
     }
-    private static double[] variableWidth(String guide,double fallback){
+    public static double[] variableWidth(String guide,double fallback){
         double base=fallback>0?fallback:1D,a=base,b=base;
         if(guide!=null)for(String token:guide.split(";"))if(token.startsWith("VARWIDTH=")){
             String[] f=token.substring(9).split(",",-1);if(f.length==2)try{a=Math.max(0.8,Double.parseDouble(f[0]));b=Math.max(0.8,Double.parseDouble(f[1]));}catch(NumberFormatException ignored){}
@@ -621,17 +643,17 @@ public final class OceanCanvasBlueprintOverlay {
         for(String raw:packed.split(";")){String[] p=raw.split(",",-1);if(p.length!=2)continue;try{out.add(new int[]{Integer.parseInt(p[0]),Integer.parseInt(p[1])});}catch(NumberFormatException ignored){}}
         return out;
     }
-    private static List<int[]> smoothPoints(List<int[]> pts){
+    public static List<int[]> smoothPoints(List<int[]> pts){
         if(pts.size()<3)return pts;List<int[]> out=new ArrayList<>();
         for(int i=0;i<pts.size()-1;i++){int[] p0=pts.get(Math.max(0,i-1)),p1=pts.get(i),p2=pts.get(i+1),p3=pts.get(Math.min(pts.size()-1,i+2));for(int step=0;step<12;step++){double u=step/12.0,u2=u*u,u3=u2*u;double x=0.5*((2*p1[0])+(-p0[0]+p2[0])*u+(2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*u2+(-p0[0]+3*p1[0]-3*p2[0]+p3[0])*u3);double z=0.5*((2*p1[1])+(-p0[1]+p2[1])*u+(2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*u2+(-p0[1]+3*p1[1]-3*p2[1]+p3[1])*u3);out.add(new int[]{(int)Math.round(x),(int)Math.round(z)});}}
         out.add(pts.get(pts.size()-1));return out;
     }
-    private static Map<Integer,int[]> parseBezierHandles(String guide){
+    public static Map<Integer,int[]> parseBezierHandles(String guide){
         Map<Integer,int[]> out=new LinkedHashMap<>();if(guide==null)return out;
         for(String token:guide.split(";")){if(!token.startsWith("BEZIER="))continue;for(String raw:token.substring(7).split("/")){String[] f=raw.split(",",-1);if(f.length!=5)continue;try{out.put(Integer.parseInt(f[0]),new int[]{Integer.parseInt(f[1]),Integer.parseInt(f[2]),Integer.parseInt(f[3]),Integer.parseInt(f[4])});}catch(NumberFormatException ignored){}}}
         return out;
     }
-    private static List<int[]> bezierPoints(List<int[]> pts,Map<Integer,int[]> handles){
+    public static List<int[]> bezierPoints(List<int[]> pts,Map<Integer,int[]> handles){
         if(pts.size()<2||handles.isEmpty())return pts;List<int[]> out=new ArrayList<>();
         for(int i=0;i<pts.size()-1;i++){int[] a=pts.get(i),b=pts.get(i+1),ha=handles.getOrDefault(i,new int[4]),hb=handles.getOrDefault(i+1,new int[4]);double c1x=a[0]+ha[2],c1z=a[1]+ha[3],c2x=b[0]+hb[0],c2z=b[1]+hb[1];for(int step=0;step<16;step++){double t=step/16.0,u=1-t;double x=u*u*u*a[0]+3*u*u*t*c1x+3*u*t*t*c2x+t*t*t*b[0];double z=u*u*u*a[1]+3*u*u*t*c1z+3*u*t*t*c2z+t*t*t*b[1];out.add(new int[]{(int)Math.round(x),(int)Math.round(z)});}}
         out.add(pts.get(pts.size()-1));return out;

@@ -412,6 +412,8 @@ public final class OceanCanvasZoneClientCache {
 	}
 
 	public static java.util.List<PlanningReference> planningReferences() {
+        if(!net.oceancanvas.mod.OceanCanvas.productionEnabled())return net.oceancanvas.mod.planning.NativePlans.images();
+
 		OceanCanvasPlanningSyncPayload p = latestPlanning;
 		if (p == null || p.packed() == null || p.packed().isBlank()) return java.util.List.of();
 		java.util.List<PlanningReference> out = new java.util.ArrayList<>();
@@ -446,7 +448,9 @@ public final class OceanCanvasZoneClientCache {
         return java.util.List.copyOf(out);
     }
 
-    public static long planningGeneration(){return planningGeneration.get();}
+    public static long planningGeneration(){
+        if(!net.oceancanvas.mod.OceanCanvas.productionEnabled())return net.oceancanvas.mod.planning.NativePlans.generation();
+return planningGeneration.get();}
     public static java.util.List<BlueprintViewpoint> blueprintViewpoints(){
         OceanCanvasPlanningSyncPayload p=latestPlanning;if(p==null||p.packed()==null)return java.util.List.of();java.util.List<BlueprintViewpoint> out=new java.util.ArrayList<>();
         for(String[] f:rows(p)){if(f.length>=11&&"Y".equals(f[0]))try{out.add(new BlueprintViewpoint(decode64(f[1]),decode64(f[2]),Double.parseDouble(f[3]),Double.parseDouble(f[4]),Double.parseDouble(f[5]),Float.parseFloat(f[6]),Float.parseFloat(f[7]),f[8],f[9],Float.parseFloat(f[10])));}catch(RuntimeException ignored){}}
@@ -465,6 +469,8 @@ public final class OceanCanvasZoneClientCache {
     }
 
 	public static java.util.List<PlanningVector> planningVectors() {
+        if(!net.oceancanvas.mod.OceanCanvas.productionEnabled())return net.oceancanvas.mod.planning.NativePlans.vectors();
+
 		OceanCanvasPlanningSyncPayload p = latestPlanning;
 		if (p == null || p.packed() == null || p.packed().isBlank()) return java.util.List.of();
 		java.util.List<PlanningVector> out = new java.util.ArrayList<>();
@@ -583,6 +589,8 @@ public final class OceanCanvasZoneClientCache {
 		for(String[] f:rows(p)){if(f.length>=3&&"A".equals(f[0]))return decode64(f[2]);} return "";
 	}
 	public static String activeScenario() {
+        if(!net.oceancanvas.mod.OceanCanvas.productionEnabled())return net.oceancanvas.mod.planning.NativePlans.scenario;
+
 		OceanCanvasWorkspaceSyncPayload p=latestWorkspace; if(p==null||p.packed()==null)return "";
 		for(String[] f:rows(p)){if(f.length>=2&&"A".equals(f[0]))return decode64(f[1]);} return "";
 	}

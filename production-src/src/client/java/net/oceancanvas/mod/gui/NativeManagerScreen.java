@@ -57,6 +57,7 @@ public final class NativeManagerScreen extends Screen {
     }
     @Override public void onClose(){minecraft.gui.setScreen(parent);}
     public static void register(){
+        net.oceancanvas.mod.planning.NativePlans.register();
         var key=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.oceancanvas.ui",
             InputConstants.Type.KEYSYM,InputConstants.KEY_M,KeyMapping.Category.register(
             Identifier.fromNamespaceAndPath("oceancanvas","main"))));
@@ -191,7 +192,12 @@ public final class NativeManagerScreen extends Screen {
         g.fill(0,0,width,height,0xfa081b2a);
         g.fill(0,0,width,31,0xff102d40);
         g.fill(x-5,32,width,height-25,0xff10283b);
-        label(g,"OCEANCANVAS    /    Control Center",9,5,width-65,mint);
+        label(g,"OCEANCANVAS",9,5,81,mint);
+        if(data!=null){
+            g.fill(94,1,169,15,0xff166282);
+            label(g,"Planning",107,4,60,white);
+            hits.add(new Hit(94,0,75,()->minecraft.gui.setScreen(new PlanningScreen(this,data.width()))));
+        }
         label(g,"Close  x",width-53,5,52,white);
         hits.add(new Hit(width-58,0,58,this::onClose));
         if(data==null){
