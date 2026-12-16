@@ -42,6 +42,9 @@ public final class RegionJob {
         try(var in=zip.getInputStream(e)) {return in.readNBytes(4097);}
     }
     private static void check(ZipFile zip,Region r) throws IOException {
+        for(int i=1;zip.getEntry(DIR+"expand-"+i+".txt")!=null;i++)
+            if(zip.getEntry(DIR+"expansion-"+i+"/creation.saved")==null)
+                throw new IOException("Complete expansion before region replacement");
         var intent=entry(zip,"creation.intent");
         if(!Arrays.equals(intent,entry(zip,"creation.saved")) || zip.getEntry(DIR+JOB)!=null)
             throw new IOException("Completed native world required");

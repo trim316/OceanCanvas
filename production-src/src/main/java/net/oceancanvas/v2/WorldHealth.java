@@ -61,7 +61,7 @@ final class WorldHealth {
     String snapshot(CommandSourceStack src){
         storage(src);
         var t=ticket(src);
-        int half=(NativeCanvas.geometry().maxXExclusive()+511)/512;
+        int half=(NativeCanvas.geometry().radius()+511)/512;
         StringBuilder map=new StringBuilder();
         for(int z=-half;z<half;z++)for(int x=-half;x<half;x++)
             map.append(heat.getOrDefault(new RegionJob.Region(x,z),'.'));

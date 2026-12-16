@@ -40,7 +40,7 @@ public record ManagerNetwork(int width, UUID revision, String grid, String zones
         if(!NativeCanvas.admin(src) || !WorldHealth.get().writable(src)){reply(src,false,"Operator required",false);return;}
         var area=NativeCanvas.geometry();
         var session=NativeCanvas.session();
-        int side=2*((area.maxXExclusive()+511)/512);
+        int side=2*((area.radius()+511)/512);
         var bits=java.util.BitSet.valueOf(change.mask);
         if(bits.length()>side*side || bits.isEmpty()){reply(src,false,"Invalid selection",false);return;}
         var targets=new java.util.HashSet<RegionJob.Region>();
@@ -107,7 +107,7 @@ public record ManagerNetwork(int width, UUID revision, String grid, String zones
     private static int reply(CommandSourceStack src,boolean open,String message,boolean ok){
         var s=NativeCanvas.session();
         var area=NativeCanvas.geometry();
-        var data=new ManagerNetwork(area.maxXExclusive()*2,s.protection.revision(),
+        var data=new ManagerNetwork(area.radius()*2,s.protection.revision(),
             s.protection.grid(area,s.vanilla),s.protection.zones(area),WorldHealth.get().snapshot(src),s.status(),message,NativeCanvas.admin(src) && WorldHealth.get().writable(),open);
         var player=src.getPlayer();
         if(player!=null && ServerPlayNetworking.canSend(player,TYPE)){

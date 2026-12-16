@@ -20,6 +20,9 @@ public final class ProjectScreen extends Screen {
     private static final String[] labels={"Title","Note","X Y Z","Parent / needs IDs"};
     private static final int WHITE=0xffe3f1fc,MINT=0xff78ebcd;
     private View view;
+    private EditBox growth;
+    private String preview="",incoming="",armed="";
+    private int incomingCount;
     private boolean waiting,edit,plain,hidden,confirm,local;
     private int tab,id,offset;
     private Kind kind=Kind.PROJECT;
@@ -40,13 +43,16 @@ public final class ProjectScreen extends Screen {
             fields[i]=addRenderableWidget(new EditBox(font,split()+10,43+27*i,width-split()-19,15,Component.literal(labels[i])));
             fields[i].setMaxLength(i==1?192:48);fields[i].setValue(old);
         }
+        String before=growth==null?"0 0 0 0":growth.getValue();
+        growth=addRenderableWidget(new EditBox(font,split()+9,53,width-split()-18,16,Component.literal("West north east south")));
+        growth.setMaxLength(32);growth.setValue(before);
         if(view==null)read(0);
     }
     private void read(int i){send("read",""+i);}
     private void send(String action,String body){
         if(waiting)return;
-        if(!ClientPlayNetworking.canSend(Request.TYPE)){message="Requires V1.4 server";return;}
-        waiting=true;confirm=false;
+        if(!ClientPlayNetworking.canSend(Request.TYPE)){message="Requires V1.5 server";return;}
+        waiting=true;confirm=false;armed="";
         ClientPlayNetworking.send(new Request(action,view==null?"":""+view.sequence(),body));
     }
     private void receive(Snapshot p){
@@ -54,6 +60,8 @@ public final class ProjectScreen extends Screen {
         if(p.body().isEmpty()){view=null;return;}
         if(message.startsWith("Rejected"))return;
         view=Projects.JSON.fromJson(p.body(),View.class);
+        if(!message.startsWith("Preview"))preview="";
+        if(message.equals("Saved"))incoming="";
         var list=view.frame().items();
         select(list.stream().filter(i->i.id()==id).findFirst().orElse(list.isEmpty()?null:list.getLast()));
         offset=0;
@@ -90,7 +98,7 @@ public final class ProjectScreen extends Screen {
         g.fill(x,y,x+w-2,y+15,0xff205471);
         label(g,text,x+4,y+4,w-7,WHITE);buttons.add(new Button(x,y,w,fn));
     }
-    private void switchTab(int t){tab=t;confirm=false;setFocused(null);}
+    private void switchTab(int t){tab=t;confirm=false;armed="";setFocused(null);}
     @Override public boolean mouseClicked(MouseButtonEvent e,boolean twice){
         if(e.button()==0)for(Button b:buttons)
             if(e.x()>=b.x && e.x()<b.x+b.w && e.y()>=b.y && e.y()<b.y+15){
@@ -102,12 +110,14 @@ public final class ProjectScreen extends Screen {
         buttons.clear();
         g.fill(0,0,width,height,0xfd091c2b);
         for(int i=0;i<4;i++)fields[i].visible=view!=null && tab==0;
+        growth.visible=view!=null&&tab==3;
         super.extractRenderState(g,mx,my,delta);
         button(g,5,4,68,"Projects",()->switchTab(0));
         button(g,74,4,52,"Atlas",()->switchTab(1));
         button(g,127,4,64,"Timeline",()->switchTab(2));
-        button(g,192,4,56,"Reload",()->read(0));
-        button(g,width-57,4,54,"Back",this::onClose);
+        button(g,192,4,47,"Reload",()->read(0));
+        button(g,240,4,Math.min(76,width-283),"Grow / files",()->switchTab(3));
+        button(g,width-42,4,40,"Back",this::onClose);
         label(g,waiting?"Loading...":message,6,height-12,width-10,MINT);
         if(view==null)return;
         var f=view.frame();
@@ -139,7 +149,7 @@ public final class ProjectScreen extends Screen {
                 minecraft.gui.setScreen(null);
                 net.minecraft.client.Screenshot.grab(minecraft,true);
             });
-        }else map(g,f);
+        }else if(tab==3)growth(g,x,w,write);else map(g,f);
     }
     private boolean blocked(Item i,Frame f){
         return i.needs()!=0 && f.items().stream().anyMatch(t->t.id()==i.needs()&&!Projects.finished(t));
@@ -222,5 +232,81 @@ public final class ProjectScreen extends Screen {
     private void text(StringBuilder svg,int x,int y,String value){
         svg.append("<text fill='white' font-size='32' x='"+x+"' y='"+y+"'>")
            .append(value.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")).append("</text>");
+    }
+    private void growth(GuiGraphicsExtractor g,int x,int w,boolean write){
+        int[] a=Arrays.stream(view.bounds().split(" ")).mapToInt(Integer::parseInt).toArray();
+        int[] b=a.clone();
+        boolean valid=false;
+        String delta=growth.getValue().trim();
+        try{
+            int[] n=Arrays.stream(delta.split("\\s+")).mapToInt(Integer::parseInt).toArray();
+            if(n.length==4&&Arrays.stream(n).allMatch(i->i>=0&&i<=10000)){
+                valid=Arrays.stream(n).sum()>0;
+                for(int i=0;i<4;i++){
+                    b[i]+=i<2?-n[i]:n[i];
+                    if(Math.abs(b[i])>10000||(n[i]>0&&b[i]%16!=0))valid=false;
+                }
+            }
+        }catch(NumberFormatException ignored){}
+        label(g,"EXPANSION   /   NORTH UP",6,29,x-14,MINT);
+        int d=Math.min(height-102,x-20);
+        double scale=d/(double)Math.max(b[2]-b[0],b[3]-b[1]);
+        int l=6,t=46;
+        g.fill(l,t,l+(int)((b[2]-b[0])*scale),t+(int)((b[3]-b[1])*scale),valid?0xff218b7b:0xff774034);
+        g.fill(l+(int)((a[0]-b[0])*scale),t+(int)((a[1]-b[1])*scale),
+            l+(int)((a[2]-b[0])*scale),t+(int)((a[3]-b[1])*scale),0xff215781);
+        label(g,"Now "+view.bounds(),6,t+d+4,x-11,WHITE);
+        label(g,"Next "+b[0]+" "+b[1]+" "+b[2]+" "+b[3],6,t+d+17,x-11,MINT);
+        label(g,"Add blocks: W N E S",x,29,w,WHITE);
+        label(g,"Moved edges must align to 16",x,41,w,MINT);
+        if(write)button(g,x,74,w/2,"Preview",()->{
+            if(!validInput(delta)){message="Enter four nonnegative distances";return;}
+            preview=delta;send("preview",delta);
+        });
+        if(write&&valid&&delta.equals(preview)&&!view.forecast().isEmpty()){
+            button(g,x+w/2,74,w/2,armed.equals(delta)?"Confirm":"Queue",()->{
+                if(armed.equals(delta))send("expand",delta);
+                else{armed=delta;message="Back up first. Confirm to expand on next server startup.";}
+            });
+            long[] stats=Arrays.stream(view.forecast().split(" ")).mapToLong(Long::parseLong).toArray();
+            label(g,"New "+stats[0]+" / old "+stats[3],x,94,w,WHITE);
+            label(g,"Saved "+stats[1]+" / locked "+stats[2],x,106,w,WHITE);
+            label(g,"Disk ~"+(1+stats[0]/128)+" MiB / "+stats[4]/1048576+" free",x,118,w,WHITE);
+            label(g,stats[5]==0?"ETA unavailable":"~"+(1+stats[0]/stats[5])+" s at "+stats[5]+" chunks/s",x,130,w,MINT);
+        }else label(g,write?"Blue existing / green proposed":"Read only",x,101,w,MINT);
+        label(g,view.sheet()==null?"RECORDS ONLY":"PROJECT + PLAN",x,150,w,MINT);
+        button(g,x,163,w,"Export .oceanproject",this::pack);
+        if(write&&!incoming.isEmpty())button(g,x,181,w,armed.equals("import")?"Confirm merge":"Merge "+incomingCount+" records",()->{
+            if(armed.equals("import"))send("import",incoming);
+            else{armed="import";message="Append as new records with remapped links?";}
+        });
+        else label(g,"Drop a package here to import",x,184,w,WHITE);
+    }
+    private boolean validInput(String value){return value.matches("[0-9 ]{7,32}");}
+    private void pack(){
+        try{
+            var f=view.frame();
+            String body=Projects.JSON.toJson(new Projects.Package("OceanCanvas/1",f.items(),f.active(),view.sheet()));
+            Projects.unpack(body);
+            var dir=minecraft.gameDirectory.toPath().resolve("oceancanvas/packages");
+            Files.createDirectories(dir);
+            var path=Files.createTempFile(dir,"project-",".oceanproject");
+            Files.writeString(path,body);
+            message="oceancanvas/packages/"+path.getFileName();
+        }catch(Exception ex){message="Export failed. Check package size, records and disk.";}
+    }
+    @Override public void onFilesDrop(List<Path> paths){
+        if(tab!=3||!edit||view==null||view.index()!=0)return;
+        incoming="";armed="";
+        try{
+            Path p=paths.getFirst();
+            if(paths.size()!=1||!p.toString().endsWith(".oceanproject")||!Files.isRegularFile(p,LinkOption.NOFOLLOW_LINKS)||Files.size(p)>60000)
+                throw new IllegalArgumentException();
+            String raw=Files.readString(p);
+            var pack=Projects.unpack(raw);
+            incomingCount=pack.items().size();
+            incoming=raw;
+            message="Review merge: "+incomingCount+" records"+(pack.plans()==null?"":", "+pack.plans().paths().size()+" paths, "+pack.plans().images().size()+" image links");
+        }catch(Exception ex){message="Invalid or oversized project package";}
     }
 }

@@ -7,6 +7,8 @@ public record CanvasGeometry(int minX, int minZ, int maxXExclusive, int maxZExcl
             throw new IllegalArgumentException("Empty canvas");
     }
 
+    public int radius(){return Math.max(Math.max(-minX,-minZ),Math.max(maxXExclusive,maxZExclusive));}
+
     public enum Coverage { OUTSIDE, PARTIAL, FULL }
 
     public Coverage coverage(int chunkX, int chunkZ) {

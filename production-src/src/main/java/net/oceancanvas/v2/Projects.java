@@ -12,30 +12,31 @@ import net.minecraft.resources.Identifier;
 import java.nio.file.*;
 import net.minecraft.world.level.storage.LevelResource;
 import net.oceancanvas.mod.project.OceanCanvasProjectData.RegionStage;
+import net.oceancanvas.mod.project.OceanCanvasPlanningData;
 
 public final class Projects {
     public enum Kind { PROJECT, TASK, JOURNAL, BOOKMARK }
     public record Item(int id,Kind kind,String title,String note,int x,int y,int z,int parent,int needs,RegionStage stage){}
     public record Frame(String event,long time,List<Item> items,int active,String grid,String zones){}
     public record Book(int schema,int sequence,int next,List<Frame> history){}
-    public record View(int sequence,int next,int index,int count,Frame frame,Frame current){}
+    public record View(int sequence,int next,int index,int count,Frame frame,Frame current,String bounds,String forecast,PlanChannel.Sheet sheet){}
     public static final Gson JSON=new Gson();
     public record Request(String action,String revision,String body) implements CustomPacketPayload {
-        public static final Type<Request> TYPE=new Type<>(Identifier.fromNamespaceAndPath("oceancanvas","project_request"));
+        public static final Type<Request> TYPE=new Type<>(Identifier.fromNamespaceAndPath("oceancanvas","project_request_15"));
         public Type<Request> type(){return TYPE;}
     }
     public record Snapshot(boolean edit,String message,String body) implements CustomPacketPayload {
-        public static final Type<Snapshot> TYPE=new Type<>(Identifier.fromNamespaceAndPath("oceancanvas","project_state"));
+        public static final Type<Snapshot> TYPE=new Type<>(Identifier.fromNamespaceAndPath("oceancanvas","project_state_15"));
         public Type<Snapshot> type(){return TYPE;}
 
     }
     public static void register(){
         PayloadTypeRegistry.serverboundPlay().register(Request.TYPE,StreamCodec.<RegistryFriendlyByteBuf,Request>of(
-            (b,r)->{b.writeUtf(r.action,12);b.writeUtf(r.revision,36);b.writeUtf(r.body,16000);},
-            b->new Request(b.readUtf(12),b.readUtf(36),b.readUtf(16000))));
+            (b,r)->{b.writeUtf(r.action,12);b.writeUtf(r.revision,36);b.writeUtf(r.body,30000);},
+            b->new Request(b.readUtf(12),b.readUtf(36),b.readUtf(30000))));
         PayloadTypeRegistry.clientboundPlay().register(Snapshot.TYPE,StreamCodec.<RegistryFriendlyByteBuf,Snapshot>of(
-            (b,r)->{b.writeBoolean(r.edit);b.writeUtf(r.message,150);b.writeUtf(r.body,120000);},
-            b->new Snapshot(b.readBoolean(),b.readUtf(150),b.readUtf(120000))));
+            (b,r)->{b.writeBoolean(r.edit);b.writeUtf(r.message,150);b.writeUtf(r.body,155000);},
+            b->new Snapshot(b.readBoolean(),b.readUtf(150),b.readUtf(155000))));
         if(!NativeCanvas.enabled())return;
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server->{
             if(server.getTickCount()%6000!=0)return;
@@ -70,25 +71,39 @@ public final class Projects {
                 var last=book.history.getFirst();
                 validate(last.items);
                 boolean edit=NativeCanvas.admin(src)&&WorldHealth.get().writable(src);
+                var plans=OceanCanvasPlanningData.get(c.server().overworld());
                 int index=0;
+                String forecast="";
                 String message=edit?"Ready":"Viewer";
                 if(q.action.equals("read")){
                     index=Math.clamp(Integer.parseInt(q.body),0,book.history.size()-1);
                 }else if(!edit)message="Operator and healthy storage required";
                 else if(!q.revision.equals(Integer.toString(book.sequence)))message="Stale project. Reload first.";
+                else if(q.action.equals("preview")||q.action.equals("expand")){
+                    try{
+                        require(q.body.matches("[0-9 ]{7,32}"));
+                        forecast=s.forecast(q.body,q.action.equals("expand"));
+                        message=q.action.equals("expand")?"Queued. Back up, stop and restart with original settings.":"Preview based on saved chunks";
+                    }catch(Exception failed){message="Refused. Check limits, pending work and disk.";}
+                }
                 else{
                     try{
                         var updated=change(book,q,player.getName().getString(),grid,zones);
+                        Runnable apply=()->{};
+                        if(q.action.equals("import"))apply=prepare(plans,unpack(q.body).plans);
                         store(file,updated);
+                        apply.run();
                         book=updated;
                         message="Saved";
                     }catch(IllegalArgumentException ex){message="Rejected. Check links, stages, text and limits.";}
                 }
                 var head=book.history.getFirst();
                 var live=new Frame(head.event,head.time,head.items,head.active,grid,zones);
-                var view=new View(book.sequence,book.next,index,book.history.size(),index==0?live:book.history.get(index),live);
+                var sheet=new PlanChannel.Sheet(plans.objects(),plans.referenceLayers());
+                if(plans.schema()!=OceanCanvasPlanningData.CURRENT_SCHEMA||JSON.toJson(sheet).length()>30000)sheet=null;
+                var view=new View(book.sequence,book.next,index,book.history.size(),index==0?live:book.history.get(index),live,Expansion.bounds(area),forecast,sheet);
                 String body=JSON.toJson(view);
-                require(body.length()<=120000);
+                require(body.length()<=155000);
                 ServerPlayNetworking.send(player,new Snapshot(edit,message,body));
             }catch(Exception ex){
                 ServerPlayNetworking.send(player,new Snapshot(false,"Cannot access project data. Check storage and format.",""));
@@ -143,6 +158,58 @@ public final class Projects {
         }
         path.remove(t.id);done.add(t.id);
     }
+    public record Package(String format,List<Item> items,int active,PlanChannel.Sheet plans){}
+    static Runnable prepare(OceanCanvasPlanningData data,PlanChannel.Sheet incoming){
+        if(incoming==null)return ()->{};
+        require(data.schema()==OceanCanvasPlanningData.CURRENT_SCHEMA);
+        var paths=new ArrayList<>(data.objects());
+        var images=new ArrayList<>(data.referenceLayers());
+        for(var item:incoming.paths()){
+            var old=data.object(item.id());
+            if(old==null)paths.add(item);
+            else require(old.equals(item));
+        }
+        for(var item:incoming.images()){
+            var old=data.referenceLayer(item.id());
+            if(old==null)images.add(item);
+            else require(old.equals(item));
+        }
+        require(paths.size()<=128 && images.size()<=16 && JSON.toJson(new PlanChannel.Sheet(paths,images)).length()<=120000);
+        return ()->{
+            for(var item:incoming.paths())if(data.object(item.id())==null)data.putObject(item);
+            for(var item:incoming.images())if(data.referenceLayer(item.id())==null)data.putReferenceLayer(item);
+        };
+    }
+    private static void checkSheet(PlanChannel.Sheet plans){
+        require(plans.paths().size()<=128 && plans.images().size()<=16);
+        Map<String,String> parents=new HashMap<>();
+        for(var item:plans.paths()){
+            PlanChannel.validate(item);
+            require(JSON.toJson(item).length()<=16000&&parents.put(item.id(),item.parentId())==null);
+        }
+        for(String key:parents.keySet()){
+            Set<String> seen=new HashSet<>();
+            while(!key.isEmpty()){
+                require(seen.add(key)&&parents.containsKey(key));
+                key=parents.get(key);
+            }
+        }
+        Set<String> ids=new HashSet<>();
+        for(var image:plans.images()){
+            PlanChannel.validate(image);
+            require(JSON.toJson(image).length()<=16000&&ids.add(image.id()));
+        }
+    }
+    public static Package unpack(String json){
+        require(json.length()<=30000 && json.getBytes(java.nio.charset.StandardCharsets.UTF_8).length<=60000);
+        var pack=JSON.fromJson(json,Package.class);
+        require(pack!=null && "OceanCanvas/1".equals(pack.format) && pack.items!=null);
+        validate(pack.items);
+        if(pack.plans!=null)checkSheet(pack.plans);
+        require(!pack.items.isEmpty()||pack.plans!=null&&(!pack.plans.paths().isEmpty()||!pack.plans.images().isEmpty()));
+        require(pack.active==0||pack.items.stream().anyMatch(i->i.id==pack.active&&i.kind==Kind.PROJECT));
+        return pack;
+    }
     public static boolean finished(Item t){return t.stage==RegionStage.COMPLETE||t.stage==RegionStage.ARCHIVED;}
     static Book change(Book book,Request q,String actor,String grid,String zones){
         var history=new ArrayList<>(book.history);
@@ -151,6 +218,16 @@ public final class Projects {
         int next=book.next,active=last.active;
         String event=q.action;
         switch(q.action){
+            case "import" -> {
+                var pack=unpack(q.body);
+                Map<Integer,Integer> ids=new HashMap<>();
+                ids.put(0,0);
+                for(var t:pack.items)ids.put(t.id,next++);
+                for(var t:pack.items)items.add(new Item(ids.get(t.id),t.kind,t.title,t.note,t.x,t.y,t.z,
+                    ids.get(t.parent),ids.get(t.needs),t.stage));
+                if(active==0)active=ids.get(pack.active);
+                event+=" "+pack.items.size()+" records";
+            }
             case "save" -> {
                 Item t=JSON.fromJson(q.body,Item.class);
                 require(t!=null);

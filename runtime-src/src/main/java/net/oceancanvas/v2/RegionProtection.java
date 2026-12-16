@@ -28,7 +28,7 @@ final class RegionProtection {
     }
     private static boolean validName(String name){return name.matches("[A-Za-z0-9_-]{1,16}");}
     String zones(CanvasGeometry area){
-        int n=(area.maxXExclusive()+511)/512;
+        int n=(area.radius()+511)/512;
         var names=new StringJoiner(",");
         for(int z=-n;z<n;z++)for(int x=-n;x<n;x++)names.add(zones.getOrDefault(new Region(x,z),""));
         return names.toString();
@@ -100,7 +100,7 @@ final class RegionProtection {
     }
 
     String grid(CanvasGeometry area,Set<Region> vanilla) {
-        int n=(area.maxXExclusive()+511)/512;
+        int n=(area.radius()+511)/512;
         StringBuilder grid=new StringBuilder(4*n*n);
         for(int z=-n;z<n;z++)for(int x=-n;x<n;x++){
             var r=new Region(x,z);
