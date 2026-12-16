@@ -8,6 +8,7 @@ import net.oceancanvas.mod.gui.OceanCanvasSettingsScreen;
 public final class OceanCanvasModMenuIntegration implements ModMenuApi {
     @Override
     public ConfigScreenFactory<?> getModConfigScreenFactory() {
-        return OceanCanvasSettingsScreen::new;
+        if(net.oceancanvas.mod.OceanCanvas.productionEnabled())return OceanCanvasSettingsScreen::new;
+        return net.oceancanvas.mod.gui.NativeManagerScreen::new;
     }
 }

@@ -33,4 +33,25 @@ class RegionProtectionTest {
         assertThrows(IOException.class,()->locks.update(small,new Region(-1,0),locks.revision(),true));
         assertEquals("0 0\n",Files.readString(dir.resolve(RegionJob.LOCKS)));
     }
+
+    @Test void batchesAndZoneRules() throws Exception {
+        var a=new RegionProtection(dir);
+        var cells=Set.of(new Region(-1,0),new Region(0,-1));
+        var first=a.revision();
+        a.update(area,cells,first,"assign","Port");
+        assertThrows(IOException.class,()->a.update(area,cells,first,"protect",""));
+        assertThrows(IOException.class,()->a.update(area,cells,a.revision(),"assign","a,b"));
+        a.update(area,cells,a.revision(),"protect","");
+        var b=new RegionProtection(dir);
+        assertEquals(cells,b.locks());
+        assertEquals(2,java.util.Arrays.stream(b.zones(area).split(",")).filter("Port"::equals).count());
+        assertThrows(IOException.class,()->b.update(new CanvasGeometry(-250,-250,250,250),
+            Set.of(new Region(-1,0),new Region(1,0)),b.revision(),"unlock",""));
+        assertEquals(cells,b.locks());
+        b.update(area,cells,b.revision(),"clear","");
+        assertFalse(new RegionProtection(dir).zones(area).contains("Port"));
+        assertEquals(cells,b.locks());
+        b.update(area,cells,b.revision(),"unlock","");
+        assertTrue(new RegionProtection(dir).locks().isEmpty());
+    }
 }

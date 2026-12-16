@@ -1,7 +1,7 @@
 """Test in disposable copies of a completed 500 stage. Requires cached Loom 26.2 assets."""
 from pathlib import Path
 import subprocess,sys,shutil,time,hashlib,socket
-lab,base,jar=map(lambda s:Path(s).resolve(),sys.argv[1:])
+lab,base,jar=map(lambda s:Path(s).resolve(),sys.argv[1:4])
 runtime=Path(__file__).resolve().parents[3]/'runtime-src'
 lab.mkdir()
 client=lab/'client'
@@ -12,10 +12,12 @@ for folder in (lab,client):
     (folder/'mods').mkdir(parents=True)
     for item in (jar,next((base/'mods').glob('fabric-api*.jar'))):
         shutil.copy2(item,folder/'mods')
+if len(sys.argv)>4:
+    shutil.copy2(sys.argv[4],client/'mods')
 shutil.copytree(base/'world',lab/'world')
 shutil.copy2(base/'eula.txt',lab)
 (lab/'server.properties').write_text(f'level-name=world\nlevel-seed=4182026\nserver-ip=127.0.0.1\nserver-port={port}\nonline-mode=false\ngamemode=creative\nview-distance=3\nsimulation-distance=2\npause-when-empty-seconds=-1\n')
-(client/'options.txt').write_text('onboardAccessibility:false\nguiScale:2\nrenderDistance:3\nmaxFps:30\nmusic:0.0\n')
+(client/'options.txt').write_text('tutorialStep:none\nonboardAccessibility:false\nguiScale:2\nrenderDistance:3\nmaxFps:30\nmusic:0.0\n')
 init=lab/'server.gradle'
 init.write_text((base/'harness.gradle').read_text().replace(base.as_posix(),lab.as_posix()).replace('5G','2G'))
 cmd=[str(runtime/'gradlew.bat'),'--offline']
@@ -35,13 +37,17 @@ with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as cliento
         promote=False
         for _ in range(240):
             if p.poll() is not None:break
-            if not promote and 'PROBE step=2 operator=false' in log('client.log'):
+            if '4000' not in base.name and not promote and 'PROBE step=2 operator=false' in log('client.log'):
                 assert not (lab/'world/oceancanvas-native/protected.regions').exists()
                 send('op MapProbe')
                 promote=True
             time.sleep(1)
         assert p.wait(timeout=60)==0 and 'PROBE PASS' in log('client.log')
-        assert (lab/'world/oceancanvas-native/protected.regions').read_text().strip()=='0 0'
+        if 'PROBE PASS large' in log('client.log'):
+            assert not (lab/'world/oceancanvas-native/protected.regions').exists()
+        else:
+            assert (lab/'world/oceancanvas-native/protected.regions').read_text().strip()=='0 0'
+            assert (lab/'world/oceancanvas-native/zones.regions').read_text().splitlines()==['-1 -1 Harbor','0 0 Harbor']
     finally:
         if server.poll() is None:send('stop')
         server.wait(timeout=120)

@@ -10,12 +10,36 @@ import net.oceancanvas.v2.RegionJob.Region;
 /** Server thread owns mutations. A stale map cannot overwrite a newer lock set. */
 final class RegionProtection {
     private Set<Region> locks;
-    private final Path file;
+    private final Path file, zonesFile;
+    private Map<Region,String> zones;
+    private Map<Region,String> readZones() throws IOException {
+        if(Files.notExists(zonesFile))return Map.of();
+        if(!Files.isRegularFile(zonesFile,LinkOption.NOFOLLOW_LINKS)||Files.size(zonesFile)>65536)
+            throw new IOException("Invalid zone file");
+        var result=new HashMap<Region,String>();
+        for(String line:Files.readAllLines(zonesFile)){
+            if(line.isBlank())continue;
+            String[] parts=line.split(" ",3);
+            if(parts.length!=3 || !validName(parts[2]) ||
+                result.put(Region.parse(parts[0]+" "+parts[1]),parts[2])!=null)
+                throw new IOException("Invalid zone entry");
+        }
+        return Map.copyOf(result);
+    }
+    private static boolean validName(String name){return name.matches("[A-Za-z0-9_-]{1,16}");}
+    String zones(CanvasGeometry area){
+        int n=(area.maxXExclusive()+511)/512;
+        var names=new StringJoiner(",");
+        for(int z=-n;z<n;z++)for(int x=-n;x<n;x++)names.add(zones.getOrDefault(new Region(x,z),""));
+        return names.toString();
+    }
     private UUID revision=UUID.randomUUID();
 
     RegionProtection(Path directory) throws IOException {
         file=directory.resolve(RegionJob.LOCKS);
         locks=RegionJob.read(file);
+        zonesFile=directory.resolve("zones.regions");
+        zones=readZones();
     }
 
     Set<Region> locks(){return locks;}
@@ -27,21 +51,47 @@ final class RegionProtection {
     }
 
     void update(CanvasGeometry area, Region r, UUID expected, boolean protect) throws IOException {
-        if(!revision.equals(expected)) throw new IOException("Stale selection. Refresh the map.");
-        if(!intersects(area,r)) throw new IOException("Region outside this canvas.");
-        if(!locks.equals(RegionJob.read(file))) throw new IOException("Protection file changed. Restart before editing.");
+        update(area,Set.of(r),expected,protect?"protect":"unlock","");
+    }
+
+    void update(CanvasGeometry area,Set<Region> targets,UUID expected,String action,String name) throws IOException {
+        if(!revision.equals(expected))throw new IOException("Stale selection. Refresh the map.");
+        if(targets.isEmpty() || targets.stream().anyMatch(r->!intersects(area,r)))
+            throw new IOException("Invalid selection");
+        if(!locks.equals(RegionJob.read(file)) || !zones.equals(readZones()))
+            throw new IOException("Region files changed. Restart before editing.");
         var next=new HashSet<>(locks);
-        if(protect ? !next.add(r) : !next.remove(r)) return;
-        Path tmp=Files.createTempFile(file.getParent(),"protected-", ".tmp");
+        var changed=new HashMap<>(zones);
+        switch(action){
+            case "protect" -> next.addAll(targets);
+            case "unlock" -> next.removeAll(targets);
+            case "assign" -> {
+                if(!validName(name))throw new IOException("Use letters, digits, - or _");
+                targets.forEach(r->changed.put(r,name));
+            }
+            case "clear" -> targets.forEach(changed::remove);
+            default -> throw new IOException("Unknown rule");
+        }
+        if(!next.equals(locks)){
+            persist(file,next.stream().map(Region::toString).sorted().toList());
+            locks=Set.copyOf(next);
+        }else if(!changed.equals(zones)){
+            persist(zonesFile,changed.entrySet().stream().map(e->e.getKey()+" "+e.getValue()).sorted().toList());
+            zones=Map.copyOf(changed);
+        }else return;
+        revision=UUID.randomUUID();
+    }
+
+    private static void persist(Path file,List<String> lines)throws IOException{
+        Path tmp=Files.createTempFile(file.getParent(),"manager-", ".tmp");
         try {
-            var bytes=StandardCharsets.UTF_8.encode(String.join("\n",next.stream().map(Region::toString).sorted().toList())+"\n");
+            var bytes=StandardCharsets.UTF_8.encode(String.join("\n",lines)+"\n");
             try(var out=FileChannel.open(tmp,StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS)){
                 while(bytes.hasRemaining())out.write(bytes);
                 out.force(true);
             }
             Files.move(tmp,file,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
-            locks=Set.copyOf(next);
-            revision=UUID.randomUUID();
+
         } finally { Files.deleteIfExists(tmp); }
     }
 

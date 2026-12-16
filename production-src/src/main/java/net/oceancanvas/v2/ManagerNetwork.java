@@ -16,22 +16,52 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
 /** Only the server sends map data. Operator actions use permission-checked Brigadier commands. */
-public record ManagerNetwork(int width, UUID revision, String grid, String status, String message,
+public record ManagerNetwork(int width, UUID revision, String grid, String zones, String status, String message,
                              boolean operator, boolean open) implements CustomPacketPayload {
-    public static final Type<ManagerNetwork> TYPE=new Type<>(Identifier.fromNamespaceAndPath("oceancanvas","manager_v1"));
+    public static final Type<ManagerNetwork> TYPE=new Type<>(Identifier.fromNamespaceAndPath("oceancanvas","manager_v2"));
     public static final StreamCodec<RegistryFriendlyByteBuf,ManagerNetwork> CODEC=StreamCodec.of(
         (buf,p)->{
-            buf.writeInt(p.width); buf.writeUUID(p.revision); buf.writeUtf(p.grid,1600);
+            buf.writeInt(p.width); buf.writeUUID(p.revision); buf.writeUtf(p.grid,1600); buf.writeUtf(p.zones,27200);
             buf.writeUtf(p.status,512); buf.writeUtf(p.message,256);
             buf.writeBoolean(p.operator); buf.writeBoolean(p.open);
         },
-        buf->new ManagerNetwork(buf.readInt(),buf.readUUID(),buf.readUtf(1600),
+        buf->new ManagerNetwork(buf.readInt(),buf.readUUID(),buf.readUtf(1600),buf.readUtf(27200),
             buf.readUtf(512),buf.readUtf(256),buf.readBoolean(),buf.readBoolean()));
     @Override public Type<ManagerNetwork> type(){return TYPE;}
 
+    public record Edit(UUID revision,String action,String name,byte[] mask) implements CustomPacketPayload {
+        public static final Type<Edit> TYPE=new Type<>(Identifier.fromNamespaceAndPath("oceancanvas","edit_v2"));
+        static final StreamCodec<RegistryFriendlyByteBuf,Edit> CODEC=StreamCodec.of(
+            (b,e)->{b.writeUUID(e.revision);b.writeUtf(e.action,8);b.writeUtf(e.name,16);b.writeByteArray(e.mask);},
+            b->new Edit(b.readUUID(),b.readUtf(8),b.readUtf(16),b.readByteArray(200)));
+        @Override public Type<Edit> type(){return TYPE;}
+    }
+    private static void edit(CommandSourceStack src,Edit change){
+        if(!NativeCanvas.admin(src)){reply(src,false,"Operator required",false);return;}
+        var area=NativeCanvas.geometry();
+        var session=NativeCanvas.session();
+        int side=2*((area.maxXExclusive()+511)/512);
+        var bits=java.util.BitSet.valueOf(change.mask);
+        if(bits.length()>side*side || bits.isEmpty()){reply(src,false,"Invalid selection",false);return;}
+        var targets=new java.util.HashSet<RegionJob.Region>();
+        bits.stream().forEach(i->targets.add(new RegionJob.Region(i%side-side/2,i/side-side/2)));
+        try{
+            session.completedIdentity();
+            session.protection.update(area,targets,change.revision,change.action,change.name);
+            reply(src,false,"Saved "+change.action+" for "+targets.size()+" region(s)",true);
+        }catch(IOException|IllegalArgumentException ex){
+            reply(src,false,ex instanceof IOException && ex.getMessage()!=null && ex.getMessage().startsWith("Stale")?
+                "Stale selection. Review again.":"Edit refused. Check zone name and region files.",false);
+        }
+    }
+
     public static void register(){
+        PayloadTypeRegistry.serverboundPlay().register(Edit.TYPE,Edit.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(TYPE,CODEC);
         if(!NativeCanvas.enabled())return;
+        ServerPlayNetworking.registerGlobalReceiver(Edit.TYPE,(p,ctx)->ctx.server().execute(()->{
+            if(!ctx.player().hasDisconnected())edit(ctx.player().createCommandSourceStack(),p);
+        }));
         CommandRegistrationCallback.EVENT.register((d,r,e)->{
             var command=Commands.literal("manager").executes(c->reply(c.getSource(),true,"",true));
             command.then(Commands.literal("refresh").executes(c->reply(c.getSource(),false,"",true)));
@@ -67,7 +97,7 @@ public record ManagerNetwork(int width, UUID revision, String grid, String statu
         var s=NativeCanvas.session();
         var area=NativeCanvas.geometry();
         var data=new ManagerNetwork(area.maxXExclusive()*2,s.protection.revision(),
-            s.protection.grid(area,s.vanilla),s.status(),message,NativeCanvas.admin(src),open);
+            s.protection.grid(area,s.vanilla),s.protection.zones(area),s.status(),message,NativeCanvas.admin(src),open);
         var player=src.getPlayer();
         if(player!=null && ServerPlayNetworking.canSend(player,TYPE)){
             ServerPlayNetworking.send(player,data);
