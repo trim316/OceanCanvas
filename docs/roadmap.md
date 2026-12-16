@@ -1,10 +1,16 @@
 # Release reconciliation for Minecraft Java 26.2
 
+## V1.4 for Minecraft Java 26.2
+
+[Download V1.4](https://github.com/trim316/OceanCanvas/releases/tag/v1.4) | [Installation and controls](../release/v1.4/README.md) | [Minecraft validation](../release-evidence/v1.4)
+
+Open **M → Projects** for shared checklists, dependencies, journal entries, geographic bookmarks, Atlas exports and the last 32 Timeline frames. V1.5 expansion and portability remain pending.
+
 ## V1.3 for Minecraft Java 26.2
 
 [Download V1.3](https://github.com/trim316/OceanCanvas/releases/tag/v1.3) | [Installation and controls](../release/v1.3/README.md) | [Minecraft validation](../release-evidence/v1.3)
 
-Update both client and server. Press **M** and choose **Planning** to draw shared routes, register local images, study loaded terrain and display Blueprint guides. V1.4 project management, Atlas and Timeline are next.
+Update both client and server. Press **M** and choose **Planning** to draw shared routes, register local images, study loaded terrain and display Blueprint guides.
 
 ## V1.2 World Health
 
@@ -60,7 +66,7 @@ Validated means implemented and validated in the stated scope. Unverified means 
 | V1.1 | Validated for native region management | Control Center, Mod Menu routing, coordinate and scattered selection, Inspector, named zones, batch protection rules, zoom and live refresh. Whole regions only. Terrain generation rules stay world-wide. |
 | V1.2 | Validated for the documented native scope | Physical scan, heatmap, failure trends, reports, read-only fallback and previewed metadata and selective structure recovery. No unattended physical rollback. |
 | V1.3 | Delivered with limits | In-game vectors, tiled references, registration, relinking, study and Blueprint projection. Nonlinear warps, linked paths across objects, full watershed simulation and solid volumes remain open. |
-| V1.4 | Deferred | ProjectData, notes, scenarios and stages. Add hierarchy, dependencies, changelog, snapshot comparisons, Atlas, Timeline and export. |
+| V1.4 | Delivered with limits | Project hierarchy, dependencies, stages, journal, pins, region Atlas, SVG/JSON, metadata history, comparison and restore. Persistent exploration, linked galleries and terrain imagery remain open. |
 | V1.5 | Deferred | ExpansionPlanner, asymmetric bounds migration, capacity forecasts, portability and .oceanproject import/export. Multiple canvases and dimensions follow Overworld stability. |
 
 ## Save and integration handoff
