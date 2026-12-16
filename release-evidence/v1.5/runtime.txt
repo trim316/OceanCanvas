@@ -1,0 +1,64 @@
+246e07a878d852e9a8f493c46f5760d4afe4f32a6ae02d85de670b3ec33529e8
+oc15d server.log
+[13:54:56] [Server thread/INFO]: OC native COMPLETE 1024/1024 queued=0 rules=1 limit=128 rate=16 limiter=NONE
+BUILD SUCCESSFUL in 49s
+oc15d client.log
+[13:55:17] [Render thread/INFO]: [STDOUT]: GROW step=2 op=false records=2 bounds=-250 -250 250 250 forecast= Viewer
+[13:55:18] [Render thread/INFO]: [STDOUT]: GROW step=3 op=false records=2 bounds=-250 -250 250 250 forecast= Operator and healthy storage required
+[13:55:18] [Render thread/INFO]: [STDOUT]: GROW step=4 op=false records=2 bounds=-250 -250 250 250 forecast= Viewer
+[13:55:19] [Render thread/INFO]: [STDOUT]: GROW step=4 op=true records=2 bounds=-250 -250 250 250 forecast= Ready
+[13:55:20] [Render thread/INFO]: [STDOUT]: GROW step=5 op=true records=2 bounds=-250 -250 250 250 forecast= Ready
+[13:55:21] [Render thread/INFO]: [STDOUT]: GROW step=6 op=true records=2 bounds=-250 -250 250 250 forecast= oceancanvas/packages/project-4409825269635824862.oceanproject
+[13:55:21] [Render thread/INFO]: [STDOUT]: GROW step=7 op=true records=2 bounds=-250 -250 250 250 forecast= Review merge: 2 records, 1 paths, 1 image links
+[13:55:22] [Render thread/INFO]: [STDOUT]: GROW step=8 op=true records=2 bounds=-250 -250 250 250 forecast= Append as new records with remapped links?
+[13:55:23] [Render thread/INFO]: [STDOUT]: GROW step=9 op=true records=4 bounds=-250 -250 250 250 forecast= Saved
+[13:55:24] [Render thread/INFO]: [STDOUT]: GROW step=91 op=true records=4 bounds=-250 -250 250 250 forecast= Saved
+[13:55:24] [Render thread/INFO]: [STDOUT]: GROW step=10 op=true records=4 bounds=-250 -250 250 250 forecast=320 192 256 1024 5409898225664 38 Preview based on saved chunks
+[13:55:25] [Render thread/INFO]: [STDOUT]: GROW step=10 op=true records=4 bounds=-250 -250 250 250 forecast=320 192 256 1024 5409898225664 38 Preview based on saved chunks
+[13:55:26] [Render thread/INFO]: [STDOUT]: GROW step=10 op=true records=4 bounds=-250 -250 250 250 forecast=320 192 256 1024 5409898225664 38 Preview based on saved chunks
+[13:55:27] [Render thread/INFO]: [STDOUT]: GROW step=10 op=true records=4 bounds=-250 -250 250 250 forecast=320 192 256 1024 5409898225664 38 Preview based on saved chunks
+[13:55:27] [Render thread/INFO]: [STDOUT]: GROW step=10 op=true records=4 bounds=-250 -250 250 250 forecast=320 192 256 1024 5409898225664 38 Preview based on saved chunks
+[13:55:28] [Render thread/INFO]: [STDOUT]: GROW step=10 op=true records=4 bounds=-250 -250 250 250 forecast=320 192 256 1024 5409898225664 38 Preview based on saved chunks
+[13:55:29] [Render thread/INFO]: [STDOUT]: GROW step=10 op=true records=4 bounds=-250 -250 250 250 forecast=320 192 256 1024 5409898225664 38 Preview based on saved chunks
+[13:55:30] [Render thread/INFO]: [STDOUT]: GROW step=10 op=true records=4 bounds=-250 -250 250 250 forecast=320 192 256 1024 5409898225664 38 Preview based on saved chunks
+[13:55:30] [Render thread/INFO]: [STDOUT]: GROW step=10 op=true records=4 bounds=-250 -250 250 250 forecast=320 192 256 1024 5409898225664 38 Preview based on saved chunks
+[13:55:31] [Render thread/INFO]: [STDOUT]: GROW step=10 op=true records=4 bounds=-250 -250 250 250 forecast=320 192 256 1024 5409898225664 38 Preview based on saved chunks
+[13:55:32] [Render thread/INFO]: [STDOUT]: GROW step=11 op=true records=4 bounds=-250 -250 250 250 forecast=320 192 256 1024 5409898225664 38 Back up first. Confirm to expand on next server startup.
+[13:55:33] [Render thread/INFO]: [STDOUT]: GROW step=12 op=true records=4 bounds=-250 -250 250 250 forecast=320 192 256 1024 5409898192896 38 Queued. Back up, stop and restart with original settings.
+[13:55:33] [Render thread/INFO]: [STDOUT]: GROW PASS edit
+BUILD SUCCESSFUL in 36s
+oc15e server.log
+[13:55:51] [Server thread/INFO]: OC expanded bounds -250 -250 640 250 depth=1 retained=448
+[13:55:51] [Server thread/INFO]: OC native READY 0/320 queued=0 rules=1 limit=128 rate=16 limiter=NONE
+[13:56:05] [Server thread/INFO]: OC edge light verification checked=292 rechecks=929 outstanding=0
+[13:56:05] [Server thread/INFO]: OC finished COMPLETE 320/320 queued=0 rules=1 limit=128 rate=128 limiter=IO elapsedMs=12228
+BUILD SUCCESSFUL in 42s
+oc15e client.log
+[13:56:20] [Render thread/INFO]: [STDOUT]: GROW step=2 op=false records=4 bounds=-250 -250 640 250 forecast= Viewer
+[13:56:20] [Render thread/INFO]: [STDOUT]: GROW PASS restart
+BUILD SUCCESSFUL in 15s
+oc15reload server.log
+[13:56:46] [Server thread/INFO]: OC expanded bounds -250 -250 640 250 depth=1 retained=448
+[13:56:46] [Server thread/INFO]: OC native COMPLETE 1344/1344 queued=0 rules=1 limit=128 rate=16 limiter=NONE
+BUILD SUCCESSFUL in 17s
+oc15fresh server.log
+[13:56:33] [Server thread/INFO]: OC native READY 0/1024 queued=0 rules=1 limit=128 rate=16 limiter=NONE
+[13:56:59] [Server thread/INFO]: OC edge light verification checked=540 rechecks=3692 outstanding=0
+[13:56:59] [Server thread/INFO]: OC finished COMPLETE 1024/1024 queued=0 rules=1 limit=128 rate=128 limiter=IO elapsedMs=20126
+BUILD SUCCESSFUL in 53s
+oc15transfer server.log
+[13:57:35] [Server thread/INFO]: OC native COMPLETE 1024/1024 queued=0 rules=1 limit=128 rate=16 limiter=NONE
+BUILD SUCCESSFUL in 38s
+oc15transfer client.log
+[13:57:56] [Render thread/INFO]: [STDOUT]: GROW step=2 op=false records=0 bounds=-250 -250 250 250 forecast= Viewer
+[13:57:56] [Render thread/INFO]: [STDOUT]: GROW step=3 op=false records=0 bounds=-250 -250 250 250 forecast= Operator and healthy storage required
+[13:57:57] [Render thread/INFO]: [STDOUT]: GROW step=4 op=false records=0 bounds=-250 -250 250 250 forecast= Viewer
+[13:57:58] [Render thread/INFO]: [STDOUT]: GROW step=4 op=true records=0 bounds=-250 -250 250 250 forecast= Ready
+[13:57:59] [Render thread/INFO]: [STDOUT]: GROW step=5 op=true records=0 bounds=-250 -250 250 250 forecast= Ready
+[13:57:59] [Render thread/INFO]: [STDOUT]: GROW step=7 op=true records=0 bounds=-250 -250 250 250 forecast= Review merge: 2 records, 1 paths, 1 image links
+[13:58:00] [Render thread/INFO]: [STDOUT]: GROW step=8 op=true records=0 bounds=-250 -250 250 250 forecast= Append as new records with remapped links?
+[13:58:01] [Render thread/INFO]: [STDOUT]: GROW step=9 op=true records=2 bounds=-250 -250 250 250 forecast= Saved
+[13:58:01] [Render thread/INFO]: [STDOUT]: GROW PASS fresh transfer
+BUILD SUCCESSFUL in 25s
+PASS persisted transfer Tideway, 2 anchors, matching records and package b294e825dfe2e32cc4823340aeeb0a7560eca797ddcf89e179be2cfc1903c7c7
+PASS targets 320 heightmap columns 80000 preserved full rim 32 locked targets 0

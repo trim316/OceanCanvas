@@ -17,6 +17,7 @@ shutil.copyfile(runtime.parent/'production-src/src/main/resources/assets/oceanca
 fresh=len(sys.argv)>4
 if fresh:
     shutil.copy2(sys.argv[4],client/'transfer.oceanproject')
+    if len(sys.argv)>5:shutil.copytree(Path(sys.argv[5]),lab/'world')
 else:
     shutil.copytree(base/'world',lab/'world')
 shutil.copy2(base/'eula.txt',lab)
@@ -59,7 +60,7 @@ with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as cliento
                 send('tp MapProbe 0 181 0 180 90')
                 tp=True
             if not promote and 'GROW step=3 op=false' in log('client.log'):
-                assert (lab/'world/oceancanvas-native/protected.regions').read_text().strip()=='0 0'
+                assert fresh or (lab/'world/oceancanvas-native/protected.regions').read_text().strip()=='0 0'
                 send('op MapProbe')
                 promote=True
             time.sleep(1)

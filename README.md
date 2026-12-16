@@ -4,11 +4,19 @@
 
 Ocean Canvas is a Fabric mod for Minecraft 26.2 that creates a configurable, expandable ocean build region while preserving vanilla world data, retaining restore provenance, and avoiding save lock-in.
 
+## V1.5 for Minecraft Java 26.2
+
+[Download V1.5](https://github.com/trim316/OceanCanvas/releases/tag/v1.5) | [Installation and controls](release/v1.5/README.md) | [Minecraft validation](release-evidence/v1.5)
+
+Build 26.2-v253.125.59.0 adds **M → Projects → Grow / files**. Update both ends for the new project protocol. Back up before expanding. Preserve the original startup width and all expansion receipts. Existing chunks can leave vanilla strips. Portable JSON carries project records and eligible planning metadata. Image files travel separately.
+
+All 42 tests passed. In Minecraft the 320-chunk addition took 12.228 seconds. Cross-world transfer and the saved boundary audit passed. Next work includes repeated expansion, forced-interruption tests and larger project packages.
+
 ## V1.4 for Minecraft Java 26.2
 
 [Download V1.4](https://github.com/trim316/OceanCanvas/releases/tag/v1.4) | [Installation and controls](release/v1.4/README.md) | [Minecraft validation](release-evidence/v1.4)
 
-Open **M → Projects** for shared checklists, dependencies, journal entries, geographic bookmarks, Atlas exports and the last 32 Timeline frames. V1.5 expansion and portability remain pending.
+Open **M → Projects** for shared checklists, dependencies, journal entries, geographic bookmarks, Atlas exports and the last 32 Timeline frames.
 
 ## V1.3 for Minecraft Java 26.2
 

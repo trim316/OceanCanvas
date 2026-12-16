@@ -1,10 +1,18 @@
 # Release reconciliation for Minecraft Java 26.2
 
+## V1.5 for Minecraft Java 26.2
+
+[Download V1.5](https://github.com/trim316/OceanCanvas/releases/tag/v1.5) | [Installation and controls](../release/v1.5/README.md) | [Minecraft validation](../release-evidence/v1.5)
+
+Build 26.2-v253.125.59.0 adds **M → Projects → Grow / files**. Update both ends for the new project protocol. Back up before expanding. Preserve the original startup width and all expansion receipts. Existing chunks can leave vanilla strips. Portable JSON carries project records and eligible planning metadata. Image files travel separately.
+
+All 42 tests passed. In Minecraft the 320-chunk addition took 12.228 seconds. Cross-world transfer and the saved boundary audit passed. Next work includes repeated expansion, forced-interruption tests and larger project packages.
+
 ## V1.4 for Minecraft Java 26.2
 
 [Download V1.4](https://github.com/trim316/OceanCanvas/releases/tag/v1.4) | [Installation and controls](../release/v1.4/README.md) | [Minecraft validation](../release-evidence/v1.4)
 
-Open **M → Projects** for shared checklists, dependencies, journal entries, geographic bookmarks, Atlas exports and the last 32 Timeline frames. V1.5 expansion and portability remain pending.
+Open **M → Projects** for shared checklists, dependencies, journal entries, geographic bookmarks, Atlas exports and the last 32 Timeline frames.
 
 ## V1.3 for Minecraft Java 26.2
 
@@ -67,7 +75,7 @@ Validated means implemented and validated in the stated scope. Unverified means 
 | V1.2 | Validated for the documented native scope | Physical scan, heatmap, failure trends, reports, read-only fallback and previewed metadata and selective structure recovery. No unattended physical rollback. |
 | V1.3 | Delivered with limits | In-game vectors, tiled references, registration, relinking, study and Blueprint projection. Nonlinear warps, linked paths across objects, full watershed simulation and solid volumes remain open. |
 | V1.4 | Delivered with limits | Project hierarchy, dependencies, stages, journal, pins, region Atlas, SVG/JSON, metadata history, comparison and restore. Persistent exploration, linked galleries and terrain imagery remain open. |
-| V1.5 | Deferred | ExpansionPlanner, asymmetric bounds migration, capacity forecasts, portability and .oceanproject import/export. Multiple canvases and dimensions follow Overworld stability. |
+| V1.5 | Delivered with limits | Asymmetric restart expansion, chunk eligibility, local forecasts and .oceanproject transfers. One Overworld canvas. Prior saved strips remain. No bundled images or world history. |
 
 ## Save and integration handoff
 
