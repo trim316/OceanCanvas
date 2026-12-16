@@ -24,7 +24,10 @@ public final class NativeManagerScreen extends Screen {
     private record Hit(int x,int y,int w,Runnable run){}
     private final Screen parent;
     private final BitSet selection=new BitSet();
-    private String[] zones;
+    private String[] zones,health;
+    private String approved="";
+    private boolean administrator;
+    private net.minecraft.client.gui.components.EditBox anchorBox;
     private int anchor=-1,page;
     private String action="", pendingName="";
     private net.minecraft.client.gui.components.EditBox name,coords;
@@ -44,6 +47,12 @@ public final class NativeManagerScreen extends Screen {
         coords.setMaxLength(20);
         coords.setValue(prior);
         coords.visible=page==3;
+        String saved=anchorBox==null?"":anchorBox.getValue();
+        anchorBox=addRenderableWidget(new net.minecraft.client.gui.components.EditBox(font,width-130,68,119,16,Component.literal("Structure block X Y Z")));
+        anchorBox.setMaxLength(22);
+        anchorBox.setValue(saved);
+        anchorBox.setResponder(v->approved="");
+        anchorBox.visible=page==5;
         if(data==null)send("refresh");
     }
     @Override public void onClose(){minecraft.gui.setScreen(parent);}
@@ -75,6 +84,11 @@ public final class NativeManagerScreen extends Screen {
         if(data!=null && data.width()!=p.width()){resetView();selection.clear();selected=anchor=-1;}
         if(confirmation!=null && !confirmation.equals(p.revision()))confirmation=null;
         if(!p.message().isEmpty())note=p.message();
+        String[] fields=p.health().split("[|]",-1);
+        if(fields.length!=14 || fields[0].length()!=p.grid().length())return;
+        health=fields;
+        administrator=p.operator() || fields[1].equals("READ ONLY") && fields[13].startsWith("Admin ");
+        if(!p.message().isEmpty() && p.message().equals("Review preview") && page==5)approved=health[11];
         zones=p.zones().split(",",-1);
         data=p;
     }
@@ -159,7 +173,7 @@ public final class NativeManagerScreen extends Screen {
         }catch(IllegalArgumentException ex){note="Enter one or two region pairs inside the map.";}
     }
     private void tab(int i){
-        page=i;confirmation=null;note="";name.visible=i==1;coords.visible=i==3;setFocused(null);
+        page=i;confirmation=null;note="";name.visible=i==1;coords.visible=i==3;anchorBox.visible=i==5;approved="";setFocused(null);
     }
     private void pick(java.util.function.IntPredicate test){
         resetView();
@@ -187,7 +201,10 @@ public final class NativeManagerScreen extends Screen {
         String[] status=data.status().split(" ");
         String summary=page==2?data.status():status[0]+"   "+(status.length>1?status[1]:"")+" chunks   /   "+data.width()+" blocks   /   "+(data.operator()?"Operator":"View only");
         label(g,summary,9,18,width-15,muted);
-        if(width>430)label(g,"N  /  "+visible()+"x"+visible()+"  /  Scroll: zoom",width-224,5,158,muted);
+        if(width>530)label(g,"N  /  "+visible()+"x"+visible()+"  /  Scroll: zoom",width-325,5,158,muted);
+        g.fill(width-141,1,width-61,15,page>=4?0xff24648a:0xff167465);
+        label(g,page>=4?"Region map":"World Health",width-137,4,74,white);
+        hits.add(new Hit(width-141,0,80,()->tab(page>=4?0:4)));
         int hover=at(mx,my);
         for(int i=0;i<zones.length;i++){
             int col=i%side()-originX,row=i/side()-originZ;
@@ -197,6 +214,8 @@ public final class NativeManagerScreen extends Screen {
                 case 'L'->0xffcf7927; case 'V'->0xff309269; case 'E'->0xff5b7285; default->0xff186f96;
             };
             if(page==1 && !zones[i].isEmpty())color=0xff404040 | (zones[i].hashCode()*265443576 & 0x009f9f9f);
+            if(page>=4)color=switch(health[0].charAt(i)){
+                case 'R'->0xffc45343;case 'G'->0xff15866e;default->0xff354857;};
             int len=Math.max(1,cell()-1);
             g.fill(l,t,l+len,t+len,color);
             if(selection.get(i))g.fill(l,t,l+len,t+len,0x4851f0dc);
@@ -218,8 +237,8 @@ public final class NativeManagerScreen extends Screen {
         }
         int i=hover>=0?hover:selected,n=selection.cardinality();
         int locked=(int)selection.stream().filter(j->data.grid().charAt(j)=='L').count();
-        label(g,n+" sel / "+locked+" locked",x,36,125,mint);
-        label(g,i<0?"Pick a region":"R "+rx(i)+", "+rz(i)+"  "+switch(data.grid().charAt(i)){
+        if(page<4)label(g,n+" sel / "+locked+" locked",x,36,125,mint);
+        if(page<4)label(g,i<0?"Pick a region":"R "+rx(i)+", "+rz(i)+"  "+switch(data.grid().charAt(i)){
             case 'L'->"Protected";case 'V'->"Vanilla";case 'E'->"Edge";default->"Canvas";
         },x,49,125,white);
         if(page==0){
@@ -249,6 +268,34 @@ public final class NativeManagerScreen extends Screen {
                 pick(j->zones[j].equals(name.getValue()));
             });
             button(g,x,189,"Back to regions",()->tab(0));
+        }else if(page==4){
+            label(g,health[1],x,36,125,health[1].equals("READ ONLY")?0xffff977a:mint);
+            label(g,health[3],x,48,125,white);
+            label(g,health[4],x,60,125,muted);
+            label(g,health[12],x,72,125,muted);
+            label(g,health[5],x,84,125,white);
+            label(g,health[7],x,96,125,white);
+            label(g,"Trend "+health[8],x,108,125,mint);
+            button(g,x,124,"Scan nearby",administrator && data.status().startsWith("COMPLETE")?()->send("health scan"):null);
+            button(g,x,145,"Export diagnostics",administrator?()->send("health export"):null);
+            button(g,x,166,"Recovery",()->tab(5));
+            button(g,x,187,"Back to map",()->tab(0));
+        }else if(page==5){
+            label(g,"Recovery",x,36,125,mint);
+            label(g,"Block X Y Z",x,54,125,white);
+            boolean can=data.operator() && data.status().startsWith("COMPLETE");
+            button(g,x,89,"Preview structure",can?()->{
+                approved="";
+                if(anchorBox.getValue().matches("[-0-9, ]+"))send("health structure "+anchorBox.getValue());
+                else note="Enter block X Y Z";
+            }:null);
+            button(g,x,109,"Preview seals",can?()->{approved="";send("health seals");}:null);
+            boolean preview=can && !approved.isEmpty() && approved.equals(health[11]);
+            label(g,preview?health[10]:health[9],x,132,125,white);
+            String token=approved;
+            button(g,x,147,"Confirm repair",preview?()->{approved="";send("health confirm "+token);}:null);
+            label(g,"Preview lasts 120s",x,170,125,muted);
+            button(g,x,187,"World Health",()->tab(4));
         }else if(page==3){
             if(i>=0){
                 int half=data.width()/2;
@@ -276,9 +323,15 @@ public final class NativeManagerScreen extends Screen {
             label(g,"require offline tools.",x,173,124,muted);
             button(g,x,189,"Back to regions",()->tab(0));
         }
+        if(page>=4){
+            label(g,page==4?"Green sampled   Red flagged   Gray untested":"Use a trusted backup. Existing solids and inventories stay.",9,height-23,width-18,muted);
+            label(g,page==4 && !health[6].isEmpty() && !note.startsWith("Saved")?health[6]:
+                note.isEmpty()?health[13]+" / "+health[2]:note,9,height-11,width-18,white);
+        }else{
         label(g,page==1?"Zone names use A-Z, 0-9, - and _. Select a zone to edit its locks.":"Blue Canvas   Orange Protected   Green Vanilla   Gray Edge",9,height-23,width-18,muted);
         label(g,confirmation!=null?"Confirm "+action+" for "+n+" region(s) "+pendingName:
             !note.isEmpty()?note:"Click to select   /   Shift: rectangle   /   Right click: toggle",9,height-11,width-18,white);
+        }
         super.extractRenderState(g,mx,my,delta);
     }
     @Override public boolean mouseClicked(MouseButtonEvent event,boolean twice){

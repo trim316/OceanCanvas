@@ -1,0 +1,17 @@
+allprojects { afterEvaluate {
+ def lab=file(System.getProperty("oc.lab"))
+ def test=file("../scripts/native/health/server")
+ tasks.register("compileAudit",JavaCompile) {
+   source = fileTree(test){include "ProjectAudit.java"}
+   classpath = configurations.compileClasspath + fileTree(new File(lab,"mods")){include "oceancanvas*.jar"}
+   destinationDirectory=new File(lab,"audit-classes")
+ }
+ tasks.register("auditProbe",Jar) {
+   dependsOn "compileAudit"
+   from new File(lab,"audit-classes")
+   from new File(test,"fabric.mod.json")
+   archiveFileName="audit-test.jar"
+   destinationDirectory=new File(lab,"mods")
+ }
+ tasks.named("acceptWorld") { dependsOn "auditProbe"; jvmArgs "-Doc.labdir="+lab.absolutePath,"-Doc.phase="+System.getProperty("oc.phase") }
+} }

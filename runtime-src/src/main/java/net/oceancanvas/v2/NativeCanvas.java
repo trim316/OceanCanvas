@@ -141,6 +141,10 @@ public final class NativeCanvas {
     byte[] completedIdentity() throws java.io.IOException {
         if(!state.equals("COMPLETE") || !storageHealthy())
             throw new java.io.IOException("Healthy completed canvas required");
+        if(Files.getFileStore(directory).getUsableSpace()<2_000_000_000L)
+            throw new java.io.IOException("Low disk space");
+        if(!protection.intact() || !vanilla.equals(RegionJob.read(directory.resolve(RegionJob.VANILLA))))
+            throw new java.io.IOException("Region records changed. Restart before editing.");
         return checkpoint.savedIdentity();
     }
 

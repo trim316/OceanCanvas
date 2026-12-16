@@ -42,6 +42,10 @@ final class RegionProtection {
         zones=readZones();
     }
 
+    boolean intact() throws IOException {
+        return locks.equals(RegionJob.read(file)) && zones.equals(readZones());
+    }
+
     Set<Region> locks(){return locks;}
     UUID revision(){return revision;}
 

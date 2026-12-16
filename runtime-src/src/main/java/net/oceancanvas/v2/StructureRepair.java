@@ -45,7 +45,11 @@ final class StructureRepair {
         return src.getEntity()==null ? "server:"+src.getTextName() : src.getEntity().getUUID().toString();
     }
 
-    private int preview(CommandSourceStack source, BlockPos anchor) {
+    Preview previewFor(CommandSourceStack source) {
+        return pending!=null && pending.owner.equals(owner(source)) && pending.expires>System.nanoTime()?pending:null;
+    }
+
+    int preview(CommandSourceStack source, BlockPos anchor) {
         pending=null;
         try {
             var plan=plan(source,anchor);
@@ -59,7 +63,7 @@ final class StructureRepair {
         } catch(Exception e) {return fail(source,e);}
     }
 
-    private int confirm(CommandSourceStack source, String token) {
+    int confirm(CommandSourceStack source, String token) {
         try {
             var preview=pending;
             if(preview==null || !preview.owner.equals(owner(source)) || !preview.token.equals(token)

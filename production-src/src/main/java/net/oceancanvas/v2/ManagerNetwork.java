@@ -16,28 +16,28 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
 /** Only the server sends map data. Operator actions use permission-checked Brigadier commands. */
-public record ManagerNetwork(int width, UUID revision, String grid, String zones, String status, String message,
+public record ManagerNetwork(int width, UUID revision, String grid, String zones, String health, String status, String message,
                              boolean operator, boolean open) implements CustomPacketPayload {
-    public static final Type<ManagerNetwork> TYPE=new Type<>(Identifier.fromNamespaceAndPath("oceancanvas","manager_v2"));
+    public static final Type<ManagerNetwork> TYPE=new Type<>(Identifier.fromNamespaceAndPath("oceancanvas","manager_v3"));
     public static final StreamCodec<RegistryFriendlyByteBuf,ManagerNetwork> CODEC=StreamCodec.of(
         (buf,p)->{
-            buf.writeInt(p.width); buf.writeUUID(p.revision); buf.writeUtf(p.grid,1600); buf.writeUtf(p.zones,27200);
+            buf.writeInt(p.width); buf.writeUUID(p.revision); buf.writeUtf(p.grid,1600); buf.writeUtf(p.zones,27200); buf.writeUtf(p.health,4096);
             buf.writeUtf(p.status,512); buf.writeUtf(p.message,256);
             buf.writeBoolean(p.operator); buf.writeBoolean(p.open);
         },
-        buf->new ManagerNetwork(buf.readInt(),buf.readUUID(),buf.readUtf(1600),buf.readUtf(27200),
+        buf->new ManagerNetwork(buf.readInt(),buf.readUUID(),buf.readUtf(1600),buf.readUtf(27200),buf.readUtf(4096),
             buf.readUtf(512),buf.readUtf(256),buf.readBoolean(),buf.readBoolean()));
     @Override public Type<ManagerNetwork> type(){return TYPE;}
 
     public record Edit(UUID revision,String action,String name,byte[] mask) implements CustomPacketPayload {
-        public static final Type<Edit> TYPE=new Type<>(Identifier.fromNamespaceAndPath("oceancanvas","edit_v2"));
+        public static final Type<Edit> TYPE=new Type<>(Identifier.fromNamespaceAndPath("oceancanvas","edit_v3"));
         static final StreamCodec<RegistryFriendlyByteBuf,Edit> CODEC=StreamCodec.of(
             (b,e)->{b.writeUUID(e.revision);b.writeUtf(e.action,8);b.writeUtf(e.name,16);b.writeByteArray(e.mask);},
             b->new Edit(b.readUUID(),b.readUtf(8),b.readUtf(16),b.readByteArray(200)));
         @Override public Type<Edit> type(){return TYPE;}
     }
     private static void edit(CommandSourceStack src,Edit change){
-        if(!NativeCanvas.admin(src)){reply(src,false,"Operator required",false);return;}
+        if(!NativeCanvas.admin(src) || !WorldHealth.get().writable(src)){reply(src,false,"Operator required",false);return;}
         var area=NativeCanvas.geometry();
         var session=NativeCanvas.session();
         int side=2*((area.maxXExclusive()+511)/512);
@@ -62,8 +62,16 @@ public record ManagerNetwork(int width, UUID revision, String grid, String zones
         ServerPlayNetworking.registerGlobalReceiver(Edit.TYPE,(p,ctx)->ctx.server().execute(()->{
             if(!ctx.player().hasDisconnected())edit(ctx.player().createCommandSourceStack(),p);
         }));
+        WorldHealth.register();
         CommandRegistrationCallback.EVENT.register((d,r,e)->{
             var command=Commands.literal("manager").executes(c->reply(c.getSource(),true,"",true));
+
+            command.then(Commands.literal("health").requires(NativeCanvas::admin)
+                .then(Commands.argument("request",StringArgumentType.greedyString()).executes(c->{
+                    var src=c.getSource();
+                    String message=WorldHealth.get().request(src,StringArgumentType.getString(c,"request"));
+                    return reply(src,false,message,true);
+                })));
             command.then(Commands.literal("refresh").executes(c->reply(c.getSource(),false,"",true)));
             for(String name:new String[]{"pause","resume"}){
                 command.then(Commands.literal(name).requires(NativeCanvas::admin).executes(c->{
@@ -76,6 +84,7 @@ public record ManagerNetwork(int width, UUID revision, String grid, String zones
                     .then(Commands.argument("x",IntegerArgumentType.integer(-20,19))
                     .then(Commands.argument("z",IntegerArgumentType.integer(-20,19))
                     .then(Commands.argument("revision",StringArgumentType.word()).executes(c->{
+                        if(!WorldHealth.get().writable(c.getSource()))return reply(c.getSource(),false,"Read only",false);
                         var session=NativeCanvas.session();
                         try{
                             var target=new RegionJob.Region(IntegerArgumentType.getInteger(c,"x"),IntegerArgumentType.getInteger(c,"z"));
@@ -97,7 +106,7 @@ public record ManagerNetwork(int width, UUID revision, String grid, String zones
         var s=NativeCanvas.session();
         var area=NativeCanvas.geometry();
         var data=new ManagerNetwork(area.maxXExclusive()*2,s.protection.revision(),
-            s.protection.grid(area,s.vanilla),s.protection.zones(area),s.status(),message,NativeCanvas.admin(src),open);
+            s.protection.grid(area,s.vanilla),s.protection.zones(area),WorldHealth.get().snapshot(src),s.status(),message,NativeCanvas.admin(src) && WorldHealth.get().writable(),open);
         var player=src.getPlayer();
         if(player!=null && ServerPlayNetworking.canSend(player,TYPE)){
             ServerPlayNetworking.send(player,data);

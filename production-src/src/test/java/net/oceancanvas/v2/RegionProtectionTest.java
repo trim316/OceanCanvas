@@ -54,4 +54,15 @@ class RegionProtectionTest {
         b.update(area,cells,b.revision(),"unlock","");
         assertTrue(new RegionProtection(dir).locks().isEmpty());
     }
+
+    @Test void healthDetectsOutOfBandRegionChanges() throws Exception {
+        var a=new RegionProtection(dir);
+        assertTrue(a.intact());
+        Files.writeString(dir.resolve("zones.regions"),"0 0 Harbor\n");
+        assertFalse(a.intact());
+        var b=new RegionProtection(dir);
+        assertTrue(b.intact());
+        Files.writeString(dir.resolve(RegionJob.LOCKS),"0 0\n");
+        assertFalse(b.intact());
+    }
 }
