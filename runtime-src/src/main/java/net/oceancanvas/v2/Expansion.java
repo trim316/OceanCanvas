@@ -73,6 +73,25 @@ final class Expansion {
             Files.move(tmp,target,StandardCopyOption.ATOMIC_MOVE);
         }finally{Files.deleteIfExists(tmp);}
     }
+    // Use the creation scheduler's compact serpentine strips, skipping retained cells.
+    static int[] ordered(BitSet mask,CanvasGeometry bounds)throws IOException{
+        int left=bounds.minX()>>4,right=(bounds.maxXExclusive()-1)>>4;
+        int top=bounds.minZ()>>4,bottom=(bounds.maxZExclusive()-1)>>4;
+        int[] result=new int[mask.cardinality()];
+        int next=0;
+        for(int row=top;row<=bottom;row+=16){
+            boolean reverse=((row-top)/16%2)!=0;
+            for(int i=0;i<=right-left;i++){
+                int x=reverse?right-i:left+i;
+                for(int z=row;z<=Math.min(row+15,bottom);z++){
+                    int k=key(x,z);
+                    if(mask.get(k))result[next++]=k;
+                }
+            }
+        }
+        if(next!=result.length)throw new IOException("Expansion mask outside bounds");
+        return result;
+    }
     static Expansion open(Path dir,Spec base,CanvasCreationCheckpoint parent,RegionProtection protection)throws IOException{
         var area=base.geometry();
         var excluded=new BitSet();
@@ -111,7 +130,7 @@ final class Expansion {
             parent=Files.notExists(folder.resolve("creation.intent"))?CanvasCreationCheckpoint.begin(folder,spec):CanvasCreationCheckpoint.resume(folder,spec);
             depth++;
             if(Files.notExists(folder.resolve("creation.saved"))){
-                int[] work=fresh.stream().toArray();
+                int[] work=ordered(fresh,target);
                 for(int k:work){
                     var p=pos(k);
                     if(area.coverage(p.x(),p.z())!=CanvasGeometry.Coverage.OUTSIDE ||

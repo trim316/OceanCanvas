@@ -17,14 +17,16 @@ public final class OceanCanvasReferenceRegistration {
 
     public static List<ControlPoint> parse(String packed){
         List<ControlPoint> out=new ArrayList<>();if(packed==null||packed.isBlank())return out;
-        for(String raw:packed.split(";")){String[] f=raw.split(",",-1);if(f.length!=4)continue;try{out.add(new ControlPoint(Double.parseDouble(f[0]),Double.parseDouble(f[1]),Double.parseDouble(f[2]),Double.parseDouble(f[3])));}catch(NumberFormatException ignored){}if(out.size()>=3)break;}
+        for(String raw:packed.split(";")){String[] f=raw.split(",",-1);if(f.length!=4)continue;try{out.add(new ControlPoint(Double.parseDouble(f[0]),Double.parseDouble(f[1]),Double.parseDouble(f[2]),Double.parseDouble(f[3])));}catch(NumberFormatException ignored){}if(out.size()>=4)break;}
         return out;
     }
 
     public static Affine solve(List<ControlPoint> p){
         if(p==null||p.size()<2)throw new IllegalArgumentException("At least two control points are required.");
         if(p.size()==2)return similarity(p);
-        return affine3(p.get(0),p.get(1),p.get(2));
+        Affine left=affine3(p.get(0),p.get(1),p.get(2));
+        if(p.size()==4)second(p,left);
+        return left;
     }
 
     private static Affine similarity(List<ControlPoint> pts){
@@ -45,4 +47,44 @@ public final class OceanCanvasReferenceRegistration {
     private static Affine withRms(Affine t,List<ControlPoint> pts){double e=0;for(var p:pts){double[] q=t.imageToWorld(p.imageX,p.imageY);double dx=q[0]-p.worldX,dz=q[1]-p.worldZ;e+=dx*dx+dz*dz;}return new Affine(t.a,t.b,t.tx,t.c,t.d,t.tz,Math.sqrt(e/pts.size()));}
 
     public static double[] worldBounds(Affine t,int width,int height){double minX=Double.POSITIVE_INFINITY,minZ=Double.POSITIVE_INFINITY,maxX=Double.NEGATIVE_INFINITY,maxZ=Double.NEGATIVE_INFINITY;for(double[] p:new double[][]{{0,0},{width,0},{width,height},{0,height}}){double[] q=t.imageToWorld(p[0],p[1]);minX=Math.min(minX,q[0]);minZ=Math.min(minZ,q[1]);maxX=Math.max(maxX,q[0]);maxZ=Math.max(maxZ,q[1]);}return new double[]{minX,minZ,maxX,maxZ};}
+
+    // Two affine patches share their entire diagonal. Refuse folds on either side.
+    public static Affine second(List<ControlPoint> p,Affine first){
+        var a=p.get(0);var b=p.get(1);var c=p.get(2);var d=p.get(3);
+        var other=affine3(a,c,d);
+        if(side(a,c,b.imageX(),b.imageY())*side(a,c,d.imageX(),d.imageY())>=0
+            || first.determinant()*other.determinant()<=0)throw new IllegalArgumentException("Crossed registration");
+        return other;
+    }
+    private static double side(ControlPoint a,ControlPoint c,double x,double y){
+        return (c.imageX()-a.imageX())*(y-a.imageY())-(c.imageY()-a.imageY())*(x-a.imageX());
+    }
+    public static List<double[]> patch(List<ControlPoint> p,int w,int h,int index){
+        var a=p.get(0);var c=p.get(2);var b=p.get(index);
+        double sign=Math.signum(side(a,c,b.imageX(),b.imageY()));
+        double[][] corners={{0,0},{w,0},{w,h},{0,h}};
+        List<double[]> poly=new ArrayList<>();
+        for(int i=0;i<4;i++){
+            double[] u=corners[i],v=corners[(i+1)%4];
+            double l=sign*side(a,c,u[0],u[1]),r=sign*side(a,c,v[0],v[1]);
+            if(l>=0)poly.add(u);
+            if(l*r<0){
+                double t=l/(l-r);
+                poly.add(new double[]{u[0]+(v[0]-u[0])*t,u[1]+(v[1]-u[1])*t});
+            }
+        }
+        return poly;
+    }
+    public static double[] bounds(List<ControlPoint> p,Affine t,int w,int h){
+        if(p.size()!=4)return worldBounds(t,w,h);
+        double[] box={Double.POSITIVE_INFINITY,Double.POSITIVE_INFINITY,Double.NEGATIVE_INFINITY,Double.NEGATIVE_INFINITY};
+        for(int index:new int[]{1,3}){
+            var transform=index==1?t:second(p,t);
+            for(var point:patch(p,w,h,index)){
+                var q=transform.imageToWorld(point[0],point[1]);
+                for(int i=0;i<2;i++){box[i]=Math.min(box[i],q[i]);box[i+2]=Math.max(box[i+2],q[i]);}
+            }
+        }
+        return box;
+    }
 }

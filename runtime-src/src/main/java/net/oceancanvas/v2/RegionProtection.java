@@ -26,7 +26,10 @@ final class RegionProtection {
         }
         return Map.copyOf(result);
     }
-    private static boolean validName(String name){return name.matches("[A-Za-z0-9_-]{1,16}");}
+    static boolean validName(String name){
+        return name.length()<=16 && name.matches("!?[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*");
+    }
+    static boolean archive(String zone){return zone!=null && zone.startsWith("!");}
     String zones(CanvasGeometry area){
         int n=(area.radius()+511)/512;
         var names=new StringJoiner(",");
@@ -40,6 +43,8 @@ final class RegionProtection {
         locks=RegionJob.read(file);
         zonesFile=directory.resolve("zones.regions");
         zones=readZones();
+        for(var entry:zones.entrySet())if(archive(entry.getValue())&&!locks.contains(entry.getKey()))
+            throw new IOException("Missing archive lock on "+entry.getKey());
     }
 
     boolean intact() throws IOException {
@@ -68,9 +73,14 @@ final class RegionProtection {
         var changed=new HashMap<>(zones);
         switch(action){
             case "protect" -> next.addAll(targets);
-            case "unlock" -> next.removeAll(targets);
+            case "unlock" -> {
+                if(targets.stream().anyMatch(r->archive(zones.get(r))))throw new IOException("Remove archive assignment before unlocking");
+                next.removeAll(targets);
+            }
             case "assign" -> {
                 if(!validName(name))throw new IOException("Use letters, digits, - or _");
+                // Write physical locks first. Clearing a folder never clears an existing lock.
+                if(archive(name))next.addAll(targets);
                 targets.forEach(r->changed.put(r,name));
             }
             case "clear" -> targets.forEach(changed::remove);
@@ -79,7 +89,9 @@ final class RegionProtection {
         if(!next.equals(locks)){
             persist(file,next.stream().map(Region::toString).sorted().toList());
             locks=Set.copyOf(next);
-        }else if(!changed.equals(zones)){
+            revision=UUID.randomUUID();
+        }
+        if(!changed.equals(zones)){
             persist(zonesFile,changed.entrySet().stream().map(e->e.getKey()+" "+e.getValue()).sorted().toList());
             zones=Map.copyOf(changed);
         }else return;

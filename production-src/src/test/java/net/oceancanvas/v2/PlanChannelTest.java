@@ -35,4 +35,19 @@ class PlanChannelTest {
         assertThrows(IllegalArgumentException.class,()->PlanChannel.validate(new ReferenceLayer(
             "r_"+"3".repeat(32),"demo","../foo",true,.5,false,0,0,90,90,0,0,List.of(),"")));
     }
+
+    private PlanningObject endpoint(String id,int x,boolean lock){
+        return new PlanningObject(id,"ROAD","Pier",List.of(new Point(x,0),new Point(50,0)),true,lock,0,"","","START=wharf",1,2,3,List.of(),"",false);
+    }
+    @Test void namedJointsMoveTogetherButNeverMoveALockedNeighbor(){
+        var d=new OceanCanvasPlanningData();
+        send(d,"path",endpoint(ID,2,false));
+        send(d,"path",endpoint(CHILD,7,false));
+        assertEquals(2,d.object(CHILD).points().getFirst().x());
+        send(d,"path",endpoint(CHILD,9,false));
+        assertEquals(9,d.object(ID).points().getFirst().x());
+        send(d,"path",endpoint(ID,9,true));
+        assertThrows(IllegalArgumentException.class,()->send(d,"path",endpoint(CHILD,3,false)));
+        assertEquals(9,d.object(CHILD).points().getFirst().x());
+    }
 }

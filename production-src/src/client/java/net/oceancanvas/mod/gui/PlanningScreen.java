@@ -13,6 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.oceancanvas.mod.planning.*;
 import net.oceancanvas.mod.project.OceanCanvasPlanningData.*;
+import net.oceancanvas.v2.TerrainStudy;
 import net.oceancanvas.v2.PlanChannel;
 import net.oceancanvas.v2.PlanChannel.*;
 import static net.oceancanvas.mod.planning.OceanCanvasBlueprintOverlay.*;
@@ -71,7 +72,7 @@ public final class PlanningScreen extends Screen {
     private int panel(){return width-145;}
     private void request(String action,String body){
         if(waiting)return;
-        if(!ClientPlayNetworking.canSend(Request.TYPE)){message="Connect to a V1.3 server";return;}
+        if(!ClientPlayNetworking.canSend(Request.TYPE)){message="Connect to a V1.6 server";return;}
         if(body.length()>16000){message="Item too large. Simplify first.";return;}
         waiting=true;
         ClientPlayNetworking.send(new Request(action,revision,body));
@@ -211,8 +212,8 @@ public final class PlanningScreen extends Screen {
             pickPixel=false;message="Pick corresponding world point";
         }else{
             ties.add(new RegistrationPoint(px,pz,wx(x),wz(y)));
-            pickPixel=true;message=ties.size()+" pairs. Pick another pixel or apply.";
-            if(ties.size()==3)applyTies();
+            pickPixel=true;message=ties.size()+" pairs. Apply at 2/3 or add four corners in order.";
+            if(ties.size()==4)applyTies();
         }
     }
     private void applyTies(){
@@ -320,9 +321,46 @@ public final class PlanningScreen extends Screen {
         if(world==null || !world.hasChunk(x>>4,z>>4))return -999;
         return world.getHeight(Heightmap.Types.OCEAN_FLOOR,x,z)-1;
     }
-    private static final String[] MODES={"Off","Sea","Slope","Contours","Drainage","Y deviation","Coast"};
+    private static final String[] MODES={"Off","Sea","Slope","Contours","Drainage","Y deviation","Coast","Catchment","Plan cut/fill","Coast delta"};
+    private TerrainStudy.Route route(){
+        return new TerrainStudy.Route(vector.points().stream().map(p->new int[]{p.x(),p.z()}).toArray(int[][]::new));
+    }
+    private void runoff(GuiGraphicsExtractor g){
+        int step=Math.max(6,Math.max(panel(),height)/140);
+        int w=(panel()+step-1)/step,h=Math.max(0,(height-52)/step);
+        int[] grid=new int[w*h];
+        for(int i=0;i<grid.length;i++)grid[i]=floor(wx(i%w*step),wz(26+i/w*step));
+        var flow=TerrainStudy.drainage(grid,w);
+        for(int i=0;i<grid.length;i++){
+            int sink=flow.outlet()[i];
+            if(sink<0)continue;
+            int x=i%w*step,y=26+i/w*step;
+            int rgb=analysis==7?0x405050|((sink*0x9145cb)&0x9f9faf):
+                flow.downstream()[i]<0?0xecab52:flow.accumulation()[i]>=band?0x3aa6fa:0x44768e;
+            g.fill(x,y,x+step,y+step,rgb|(alpha<<24));
+        }
+    }
+    private void routeDelta(GuiGraphicsExtractor g){
+        if(vector==null||vector.points().size()<2)return;
+        var path=route();
+        String profile=vector.elevationProfile().stream().map(e->e.along()+","+e.y()).collect(java.util.stream.Collectors.joining(";"));
+        int samples=Math.clamp((int)Math.ceil(path.length()),1,4096);
+        for(int i=0;i<=samples;i++){
+            double t=i/(double)samples;
+            int bx=path.coordinate(t,0),bz=path.coordinate(t,1);
+            int actual=floor(bx,bz);
+            if(actual==-999)continue;
+            double target=elevationAt(profile,t,fixed);
+            int rgb=analysis==8?Math.abs(actual-target)<band?0x53e29b:actual>target?0xf58b42:0x4389ec:
+                (actual<sea)==(target<sea)?0x53e29b:actual<sea?0x4389ec:0xf58b42;
+            int px=x(bx),py=y(bz);
+            g.fill(px-7,py-7,px+8,py+8,rgb|(alpha<<24));
+        }
+    }
     private void study(GuiGraphicsExtractor g){
         if(analysis==0||minecraft.level==null)return;
+        if(analysis==4||analysis==7){runoff(g);return;}
+        if(analysis>=8){routeDelta(g);return;}
         for(int u=0;u<panel();u+=9)for(int v=26;v<height-25;v+=9){
             int a=wx(u),b=wz(v),f=floor(a,b);
             if(f==-999)continue;
@@ -344,12 +382,12 @@ public final class PlanningScreen extends Screen {
         if(vector==null||vector.points().size()<2)return;
         int bottom=height-28;
         g.fill(1,bottom-55,panel()-3,bottom,0xf014283d);
-        var a=vector.points().getFirst();var b=vector.points().getLast();
+        var path=route();
         String profile=vector.elevationProfile().stream().map(e->e.along()+","+e.y()).collect(java.util.stream.Collectors.joining(";"));
         int count=0;
         for(int i=2;i<panel()-4;i++){
             double t=(i-2.)/(panel()-7.);
-            int h=floor((int)Math.round(a.x()+(b.x()-a.x())*t),(int)Math.round(a.z()+(b.z()-a.z())*t));
+            int h=floor(path.coordinate(t,0),path.coordinate(t,1));
             if(h==-999)continue;
             count++;
             int yy=bottom-20-Math.clamp((h-sea)/band,-18,18);
@@ -503,12 +541,17 @@ public final class PlanningScreen extends Screen {
             case 2 -> "Drop PNG/JPEG or enter a file in oceancanvas/imports";
             case 3 -> "Blueprint uses saved items. Press M to reopen the map.";
             case 5 -> "Drag with the selected tool. Lasso selects vertices on this path.";
-            case 4 -> "Loaded terrain only. Section runs from first to last point.";
+            case 4 -> switch(analysis){
+                case 4 -> "Runoff: blue above band, gold sinks. Loaded samples only.";
+                case 7 -> "Colors group samples draining to the same local outlet.";
+                case 8,9 -> "Route: orange cut, blue fill, green within band or same shore side.";
+                default -> "Loaded terrain only. Section follows the control vertices.";
+            };
             default -> "Click to draw. Drag handles. Right drag to pan. Scroll to zoom.";
         }:message,5,height-11,width-10,INK);
         super.extractRenderState(g,mouseX,mouseY,delta);
     }
-    private static final String[] TOOLS={"Point","Brush","Lasso","Rectangle","Handles","Link ends"};
+    private static final String[] TOOLS={"Point","Brush","Lasso","Rectangle","Handles","Close path","Join paths"};
     private static final String[] COMBINE={"Replace","Add","Subtract","Intersect"};
     private int tool,combine,alpha=145;
     private final BitSet selected=new BitSet();
@@ -654,6 +697,13 @@ public final class PlanningScreen extends Screen {
                         var a=vector.points().get(i);
                         if(Math.hypot(x(a.x())-x,y(a.z())-y)<6)focus=i;
                     }
+                }
+                if(tool==6 && vector.points().size()>=2){
+                    var a=vector.points().getFirst();var b=vector.points().getLast();
+                    String key=Math.hypot(x(a.x())-x,y(a.z())-y)<=Math.hypot(x(b.x())-x,y(b.z())-y)?"START":"END";
+                    if(!value().matches("[a-zA-Z0-9_-]{0,24}"))throw new IllegalArgumentException();
+                    instruction(key,value().isEmpty()?"":key+"="+value());
+                    message=key+(value().isEmpty()?" detached":" joins "+value())+". Save to apply.";
                 }
                 if(tool==5 && vector.points().size()>=2){
                     var pts=new ArrayList<>(vector.points());

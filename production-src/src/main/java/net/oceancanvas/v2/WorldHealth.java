@@ -23,10 +23,33 @@ final class WorldHealth {
     static void register(){
         ServerLifecycleEvents.SERVER_STOPPED.register(s->current=new WorldHealth());
         ServerTickEvents.END_SERVER_TICK.register(s->{
-            if(current.cursor<81)current.tick(s.overworld());
+            int before=current.checked;
+            for(int batch=0;batch<256 && current.cursor<current.limit && current.checked==before;batch++)
+                current.tick(s.overworld());
         });
     }
-    private int cursor=81,cx,cz,checked,skipped,issues,columns;
+    private int cursor,limit,cx,cz,checked,skipped,issues,columns;
+    private int[] regions;
+    private String scope="nearby";
+    private int missing,protectedCount,occupied,edge;
+    String selected(CommandSourceStack src,BitSet selected){
+        if(!NativeCanvas.admin(src)||src.getPlayer()==null||!NativeCanvas.session().status().startsWith("COMPLETE"))
+            return "Operator on completed world required";
+        int side=2*((NativeCanvas.geometry().radius()+511)/512);
+        if(selected.isEmpty()||selected.length()>side*side)return "Select regions first";
+        return beginScan(src,"selection",selected.stream().toArray());
+    }
+    private String beginScan(CommandSourceStack src,String type,int[] targets){
+        if(cursor<limit)return "Scan already running";
+        if(src.getLevel()!=src.getServer().overworld())return "Visit the Overworld first";
+        ledger(src.getServer().overworld());
+        cx=src.getPlayer().getBlockX()>>4;cz=src.getPlayer().getBlockZ()>>4;
+        scope=type;regions=targets;
+        limit=regions!=null?regions.length*1024:type.equals("chunk")?1:81;
+        heat.clear();details.clear();first="";cursor=checked=skipped=issues=columns=0;
+        missing=protectedCount=occupied=edge=0;
+        state="Scan queued";return "Checking loaded chunks: "+scope;
+    }
     private String state="No scan",first="",last="No action",mode="Unknown";
     private long seals=-1,free=-1,lastExport;
     private boolean safe;
@@ -58,6 +81,35 @@ final class WorldHealth {
             && pending.deadline>System.nanoTime() && pending.revision.equals(NativeCanvas.session().protection.revision())
             && NativeCanvas.admin(src) && safe ?pending:null;
     }
+    private long sampledAt,gcMillis;
+    private int completed;
+    private final Deque<Double> rates=new ArrayDeque<>();
+    private String pace="Collecting samples";
+    private String telemetry(CommandSourceStack src){
+        var rt=Runtime.getRuntime();
+        String[] status=NativeCanvas.session().status().split(" ");
+        String[] parts=status[1].split("/");
+        int now=Integer.parseInt(parts[0]),total=Integer.parseInt(parts[1]);
+        long stamp=System.nanoTime();
+        long gc=java.lang.management.ManagementFactory.getGarbageCollectorMXBeans().stream()
+            .mapToLong(b->Math.max(0,b.getCollectionTime())).sum();
+        if(sampledAt==0||stamp-sampledAt>=2_000_000_000L){
+            if(sampledAt!=0&&status[0].equals("RUNNING")&&now>=completed){
+                rates.addLast((now-completed)*1e9/(stamp-sampledAt));
+                if(rates.size()>12)rates.removeFirst();
+                double low=rates.stream().mapToDouble(v->v).min().orElse(0);
+                double high=rates.stream().mapToDouble(v->v).max().orElse(0);
+                pace=String.format(Locale.ROOT,"%.1f chunks/s   GC +%d ms   ",rates.stream().mapToDouble(v->v).average().orElse(0),gc-gcMillis)
+                    +(low>0&&rates.size()>=3?"ETA "+(int)Math.ceil((total-now)/high/60)+"-"+(int)Math.ceil((total-now)/low/60)+" min":"ETA sampling");
+            }else{
+                rates.clear();
+                pace=status[0].equals("RUNNING")?"Collecting samples":status[0];
+            }
+            gcMillis=gc;sampledAt=stamp;completed=now;
+        }
+        return String.format(Locale.ROOT,"%.1f MSPT   heap %d%%   %s",src.getServer().getAverageTickTimeNanos()/1e6,
+            100*(rt.totalMemory()-rt.freeMemory())/rt.maxMemory(),pace);
+    }
     String snapshot(CommandSourceStack src){
         storage(src);
         var t=ticket(src);
@@ -70,10 +122,16 @@ final class WorldHealth {
         return String.join("|",map.toString(),safe?mode:"READ ONLY",free+" MB free",state,
             checked+" checked / "+skipped+" skip",issues+" flagged",first,
             seals<0?"Seals unchecked":"Missing seals "+seals,history.toString(),last,preview,t==null?"":t.token,
-            columns+" columns",(NativeCanvas.admin(src)?"Admin ":"")+mode);
+            columns+" columns",(NativeCanvas.admin(src)?"Admin ":"")+mode,telemetry(src),Expansion.bounds(NativeCanvas.geometry()));
     }
     private void tick(ServerLevel w){
-        int x=cx+cursor%9-4,z=cz+cursor/9-4;
+        int x=cx,z=cz;
+        if(regions!=null){
+            int side=2*((NativeCanvas.geometry().radius()+511)/512);
+            int index=regions[cursor/1024];
+            x=(index%side-side/2)*32+cursor%32;
+            z=(index/side-side/2)*32+cursor%1024/32;
+        }else if(limit==81){x+=cursor%9-4;z+=cursor/9-4;}
         cursor++;
         try{
             var area=NativeCanvas.geometry();
@@ -82,6 +140,10 @@ final class WorldHealth {
                 || NativeCanvas.session().restricted(x*16,z*16) || !c.getAllReferences().isEmpty()
                 || !c.getBlockEntities().isEmpty()){
                 skipped++;
+                if(!area.contains(x*16,z*16)||!area.contains(x*16+15,z*16+15))edge++;
+                else if(NativeCanvas.session().restricted(x*16,z*16))protectedCount++;
+                else if(c==null)missing++;
+                else occupied++;
             }else{
                 var region=new RegionJob.Region(x>>5,z>>5);
                 checked++;
@@ -108,12 +170,12 @@ final class WorldHealth {
                     }
                 }
             }
-            state="Scan "+cursor+"/81";
-            if(cursor==81){
+            state="Scan "+cursor+"/"+limit;
+            if(cursor==limit){
                 state=checked==0?"No coverage":"Scan complete";
                 if(checked>0){history.addLast(issues);if(history.size()>4)history.removeFirst();}
             }
-        }catch(RuntimeException ex){cursor=81;state="Scan interrupted";}
+        }catch(RuntimeException ex){cursor=limit;state="Scan interrupted";}
     }
 
     private OceanCanvasDeepHealthService.Report ledger(ServerLevel w){
@@ -146,6 +208,7 @@ final class WorldHealth {
                 if(Files.isSymbolicLink(dir))return "Report directory refused";
                 String report="OceanCanvas "+net.oceancanvas.mod.OceanCanvas.VERSION+" "+Instant.now()
                     +"\n"+session.status()+"\n"+mode+" freeMB="+free+"\n"+state+" centerChunk="+cx+","+cz
+                    +" scope="+scope+" unloaded="+missing+" restricted="+protectedCount+" boundary="+edge+" occupied="+occupied
                     +" checked="+checked+" skipped="+skipped+" columns="+columns+" flagged="+issues
                     +"\nRecent flagged counts "+history+" missingSeals="+seals+" last="+last
                     +"\nFirst 256 differences\n"+String.join("\n",details);
@@ -155,12 +218,14 @@ final class WorldHealth {
             }
             if(!session.status().startsWith("COMPLETE"))return "Wait for a completed canvas";
             if(args[0].equals("scan")){
-                if(cursor<81)return "Scan already running";
-                if(src.getLevel()!=w)return "Visit the Overworld first";
-                ledger(w);
-                cx=src.getPlayer().getBlockX()>>4;cz=src.getPlayer().getBlockZ()>>4;
-                heat.clear();details.clear();first="";cursor=checked=skipped=issues=columns=0;
-                state="Scan queued";return "Checking loaded chunks near you";
+                String target=args.length>1?args[1]:"nearby";
+                if(target.equals("all")){
+                    int side=2*((NativeCanvas.geometry().radius()+511)/512);
+                    return beginScan(src,"all",java.util.stream.IntStream.range(0,side*side).toArray());
+                }
+                if(target.equals("cancel")){cursor=limit;state="Scan cancelled";return state;}
+                if(!Set.of("chunk","nearby").contains(target))return "Use scan nearby, chunk, all or cancel";
+                return beginScan(src,target,null);
             }
             if(!safe)return "Read only. Check storage and region records";
             session.completedIdentity();

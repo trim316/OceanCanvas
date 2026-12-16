@@ -20,10 +20,30 @@ radius=(size+31)//32
 root=Path(sys.argv[1])/'dimensions/minecraft/overworld/region'
 log=Path(sys.argv[3]).read_text(errors='replace')
 expected=(2*radius)**2
+mask=None
+if len(sys.argv)>4:
+    # Audit an expansion against its own durable target set. Parent terrain has
+    # its own evidence and may intentionally include saved vanilla or player edits.
+    import hashlib,uuid
+    directory=Path(sys.argv[1])/'oceancanvas-native'/('expansion-'+str(int(sys.argv[4])))
+    receipt=(directory/'creation.saved').read_bytes()
+    assert receipt==(directory/'creation.intent').read_bytes()
+    assert str(uuid.UUID(bytes=receipt[4:20])) in log
+    mask=(directory/'targets.bin').read_bytes()
+    digest=hashlib.md5(mask).digest()
+    assert str(uuid.UUID(bytes=digest,version=3))==(directory/'targets.id').read_text()
+    expected=sum(byte.bit_count() for byte in mask)
+    assert size%32==0 and expected>0
+    print("Expansion targets",expected,"SHA256",hashlib.sha256(mask).hexdigest())
+def included(x,z):
+    if mask is None:return True
+    key=(z+625)*1250+x+625
+    return key//8<len(mask) and bool(mask[key//8] & (1<<(key%8)))
+
 assert f'OC finished COMPLETE {expected}/{expected} queued=0' in log
 spawners={(int(x)//16,int(z)//16) for x,y,z in re.findall(r'Failed to fetch mob spawner entity at \((-?\d+), (-?\d+), (-?\d+)\)',log)}
 reads={(int(x),int(z)) for x,z in re.findall(r'(?:reading from|generating) chunk \[(-?\d+), (-?\d+)\]',log)}
-warnings={p for p in reads|spawners if min(p)>=-radius and max(p)<radius}
+warnings={p for p in reads|spawners if min(p)>=-radius and max(p)<radius and included(*p)}
 print('Checking worldgen diagnostics',len(warnings),'inside',len((reads|spawners)-warnings),'outside',flush=True)
 touched=set()
 ocean=b'biomes\t\x00\x07palette\x08\x00\x00\x00\x01\x00\x0fminecraft:ocean\x00'
@@ -126,6 +146,7 @@ for rz in range(-radius//32, (radius-1)//32+1):
    x=rx*32+k%32
    z=rz*32+k//32
    if min(x,z)<-radius or max(x,z)>=radius:continue
+   if not included(x,z):continue
    off=int.from_bytes(blob[k*4:k*4+3],'big')*4096
    assert off>=8192,(x,z,off)
    length,kind=struct.unpack_from('>IB',blob,off)
@@ -165,8 +186,8 @@ for rz in range(-radius//32, (radius-1)//32+1):
      assert int(section['SkyLight'][15*128+68])&15==15 and int(section['SkyLight'][2*128+68])&15<15,(x,z,'skylight')
      sample+=1
  if rz%8==0: print('Checked', count,flush=True)
-assert count==4*radius*radius and warnings==touched
-assert covered==size*size
+assert count==expected and warnings==touched
+assert covered==(size*size if mask is None else expected*256)
 print('PASS',count,'FULL, lit, coordinates, ocean cells and 4 heightmaps;',partial,'masked chunks;',covered,'columns')
 print('Open-water sky profiles checked',covered-shadowed,'structure or obstructed columns excluded',shadowed,'uniform chunks',direct,'decoded chunks',fallback)
 print('Sky samples',sample,'worldgen diagnostic chunks cleared',sorted(touched))

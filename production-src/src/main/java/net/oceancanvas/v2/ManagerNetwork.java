@@ -18,7 +18,7 @@ import net.minecraft.resources.Identifier;
 /** Only the server sends map data. Operator actions use permission-checked Brigadier commands. */
 public record ManagerNetwork(int width, UUID revision, String grid, String zones, String health, String status, String message,
                              boolean operator, boolean open) implements CustomPacketPayload {
-    public static final Type<ManagerNetwork> TYPE=new Type<>(Identifier.fromNamespaceAndPath("oceancanvas","manager_v3"));
+    public static final Type<ManagerNetwork> TYPE=new Type<>(Identifier.fromNamespaceAndPath("oceancanvas","manager_v4"));
     public static final StreamCodec<RegistryFriendlyByteBuf,ManagerNetwork> CODEC=StreamCodec.of(
         (buf,p)->{
             buf.writeInt(p.width); buf.writeUUID(p.revision); buf.writeUtf(p.grid,1600); buf.writeUtf(p.zones,27200); buf.writeUtf(p.health,4096);
@@ -43,6 +43,10 @@ public record ManagerNetwork(int width, UUID revision, String grid, String zones
         int side=2*((area.radius()+511)/512);
         var bits=java.util.BitSet.valueOf(change.mask);
         if(bits.length()>side*side || bits.isEmpty()){reply(src,false,"Invalid selection",false);return;}
+        if(change.action.equals("scan")){
+            reply(src,false,WorldHealth.get().selected(src,bits),true);
+            return;
+        }
         var targets=new java.util.HashSet<RegionJob.Region>();
         bits.stream().forEach(i->targets.add(new RegionJob.Region(i%side-side/2,i/side-side/2)));
         try{

@@ -23,13 +23,17 @@ public final class ProjectScreen extends Screen {
     private EditBox growth;
     private String preview="",incoming="",armed="";
     private int incomingCount;
-    private boolean waiting,edit,plain,hidden,confirm,local;
+    private Path incomingFile;
+    private boolean busy;
+    private int visibility;
+    private boolean waiting,edit,plain,hidden,confirm;
     private int tab,id,offset;
     private Kind kind=Kind.PROJECT;
     private RegionStage stage=RegionStage.RESERVED;
     private String message="Connecting";
     ProjectScreen(Screen parent){super(Component.literal("OceanCanvas Projects"));this.parent=parent;}
     static void register(){
+        AtlasJournal.register();
         ClientPlayNetworking.registerGlobalReceiver(Snapshot.TYPE,(p,c)->c.client().execute(()->{
             if(c.client().gui.screen() instanceof ProjectScreen s)s.receive(p);
         }));
@@ -51,7 +55,7 @@ public final class ProjectScreen extends Screen {
     private void read(int i){send("read",""+i);}
     private void send(String action,String body){
         if(waiting)return;
-        if(!ClientPlayNetworking.canSend(Request.TYPE)){message="Requires V1.5 server";return;}
+        if(!ClientPlayNetworking.canSend(Request.TYPE)){message="Requires V1.6 server";return;}
         waiting=true;confirm=false;armed="";
         ClientPlayNetworking.send(new Request(action,view==null?"":""+view.sequence(),body));
     }
@@ -62,6 +66,7 @@ public final class ProjectScreen extends Screen {
         view=Projects.JSON.fromJson(p.body(),View.class);
         if(!message.startsWith("Preview"))preview="";
         if(message.equals("Saved"))incoming="";
+        AtlasJournal.open(minecraft,view.world());
         var list=view.frame().items();
         select(list.stream().filter(i->i.id()==id).findFirst().orElse(list.isEmpty()?null:list.getLast()));
         offset=0;
@@ -102,7 +107,7 @@ public final class ProjectScreen extends Screen {
     @Override public boolean mouseClicked(MouseButtonEvent e,boolean twice){
         if(e.button()==0)for(Button b:buttons)
             if(e.x()>=b.x && e.x()<b.x+b.w && e.y()>=b.y && e.y()<b.y+15){
-                if(!waiting)b.action.run();return true;
+                if(!busy&&!waiting)b.action.run();return true;
             }
         return super.mouseClicked(e,twice);
     }
@@ -116,9 +121,9 @@ public final class ProjectScreen extends Screen {
         button(g,74,4,52,"Atlas",()->switchTab(1));
         button(g,127,4,64,"Timeline",()->switchTab(2));
         button(g,192,4,47,"Reload",()->read(0));
-        button(g,240,4,Math.min(76,width-283),"Grow / files",()->switchTab(3));
+        button(g,240,4,Math.min(76,width-283),width<354?"Grow":"Grow / files",()->switchTab(3));
         button(g,width-42,4,40,"Back",this::onClose);
-        label(g,waiting?"Loading...":message,6,height-12,width-10,MINT);
+        label(g,busy?"Checking local package...":waiting?"Loading...":message,6,height-12,width-10,MINT);
         if(view==null)return;
         var f=view.frame();
         int x=split()+10,w=width-x-5,h=w/2;
@@ -145,10 +150,14 @@ public final class ProjectScreen extends Screen {
                 button(g,x,194,w,"Snapshot using title",()->send("snapshot",fields[0].getValue()));
             }
             if(height>=250)label(g,stats(f),x,216,w,MINT);
-            if(height>=272)button(g,x,232,w,"Capture view",()->{
-                minecraft.gui.setScreen(null);
-                net.minecraft.client.Screenshot.grab(minecraft,true);
-            });
+            if(height>=272){
+                button(g,x,232,h,"Capture",()->{
+                    if(id>=view.next()){message="Save this entry before capturing";return;}
+                    if(AtlasJournal.capture(id))minecraft.gui.setScreen(null);
+                    else message="Journal storage unavailable";
+                });
+                button(g,x+h,232,h,"Gallery",this::gallery);
+            }
         }else if(tab==3)growth(g,x,w,write);else map(g,f);
     }
     private boolean blocked(Item i,Frame f){
@@ -185,7 +194,11 @@ public final class ProjectScreen extends Screen {
             button(g,x,87,w,plain?"Show zone colors":"Show land status",()->plain=!plain);
             button(g,x,105,w,hidden?"Show labels":"Hide labels",()->hidden=!hidden);
             button(g,x,123,w,"Export SVG + JSON",()->export(f,side,zones));
-            button(g,x,141,w,local?"All pin labels":"Loaded labels only",()->local=!local);
+            button(g,x,141,w,switch(visibility){
+                case 1 -> "Labels: loaded";
+                case 2 -> "Labels: visited";
+                default -> "Labels: all";
+            },()->visibility=(visibility+1)%3);
             label(g,"Click a pin to inspect",x,162,w,WHITE);
             label(g,"Zones: "+Arrays.stream(zones).filter(z->!z.isBlank()).distinct().count(),x,176,w,MINT);
             label(g,"Locked cells: "+f.grid().chars().filter(c->c=='L').count(),x,190,w,MINT);
@@ -206,7 +219,18 @@ public final class ProjectScreen extends Screen {
         }
     }
     private boolean known(Item item){
-        return !local||minecraft.level.hasChunk(item.x()>>4,item.z()>>4);
+        return visibility==0|| (visibility==1?minecraft.level.hasChunk(item.x()>>4,item.z()>>4):AtlasJournal.known(item.x(),item.z()));
+    }
+    private void gallery(){
+        var pictures=AtlasJournal.pictures(id);
+        if(pictures.isEmpty()){message="No photos for this entry yet";return;}
+        try{
+            var page=new StringBuilder("<!doctype html><meta charset=utf-8><title>OceanCanvas gallery</title><style>body{background:#091c2b;color:white;font:18px system-ui;margin:4%}img{max-width:100%;margin-bottom:12px}</style><h1>Entry #"+id+"</h1>");
+            for(Path image:pictures)page.append("<img alt='Minecraft capture' src='"+image.getFileName()+"'>");
+            var path=pictures.getFirst().resolveSibling("gallery-"+id+".html");
+            Files.writeString(path,page,StandardOpenOption.CREATE,StandardOpenOption.TRUNCATE_EXISTING,LinkOption.NOFOLLOW_LINKS);
+            message="Journal / "+path.getParent().getParent().getFileName()+"/screenshots/"+path.getFileName();
+        }catch(Exception e){message="Gallery unavailable";}
     }
     private void export(Frame f,int side,String[] zones){
         try{
@@ -219,6 +243,13 @@ public final class ProjectScreen extends Screen {
                 svg.append(String.format(Locale.ROOT,"<rect x='%d' y='%d' width='%d' height='%d' fill='#%06x'/>",a,b,4096/side+1,4096/side+1,color(f.grid().charAt(i),zones[i])&0xffffff));
                 if(!hidden)text(svg,a+5,b+34,zones[i]);
             }
+            if(view.index()==0&&view.sheet()!=null)for(var plan:view.sheet().paths()){
+                if(!plan.visible())continue;
+                String tag=net.oceancanvas.mod.planning.OceanCanvasBlueprintOverlay.isClosed(plan.type())?"polygon":"polyline";
+                svg.append("<"+tag+" fill='none' stroke='#"+String.format(Locale.ROOT,"%06x",plan.strokeArgb()&0xffffff)+"' stroke-width='5' points='");
+                for(var point:plan.points())svg.append(coord(point.x(),side,4096)+","+coord(point.z(),side,4096)+" ");
+                svg.append("'/>");
+            }
             for(Item item:f.items()){
                 int x=coord(item.x(),side,4096),y=coord(item.z(),side,4096);
                 svg.append("<circle cx='"+x+"' cy='"+y+"' r='14' fill='orange'/>");
@@ -226,6 +257,7 @@ public final class ProjectScreen extends Screen {
             }
             Files.writeString(dir.resolve("atlas.svg"),svg.append("</svg>"));
             Files.writeString(dir.resolve("projects.json"),Projects.JSON.toJson(f));
+            Files.writeString(dir.resolve("index.html"),"<!doctype html><meta charset=utf-8><title>OceanCanvas Atlas</title><style>body{margin:0;background:#091c2b;color:white;font:16px system-ui}header{padding:1em}svg{display:block;margin:auto;width:min(100vw,90vh)}</style><header>OceanCanvas Atlas | North up | 512 blocks per cell | "+stats(f)+"</header>"+svg);
             message="Exported to oceancanvas/atlas/"+dir.getFileName();
         }catch(Exception e){message="Export failed. Check client storage.";}
     }
@@ -275,38 +307,60 @@ public final class ProjectScreen extends Screen {
             label(g,stats[5]==0?"ETA unavailable":"~"+(1+stats[0]/stats[5])+" s at "+stats[5]+" chunks/s",x,130,w,MINT);
         }else label(g,write?"Blue existing / green proposed":"Read only",x,101,w,MINT);
         label(g,view.sheet()==null?"RECORDS ONLY":"PROJECT + PLAN",x,150,w,MINT);
-        button(g,x,163,w,"Export .oceanproject",this::pack);
+        button(g,x,163,w/2,"Export",()->pack(false));
+        button(g,x+w/2,163,w/2,"+ Images",()->pack(true));
         if(write&&!incoming.isEmpty())button(g,x,181,w,armed.equals("import")?"Confirm merge":"Merge "+incomingCount+" records",()->{
-            if(armed.equals("import"))send("import",incoming);
+            if(armed.equals("import"))install();
             else{armed="import";message="Append as new records with remapped links?";}
         });
         else label(g,"Drop a package here to import",x,184,w,WHITE);
     }
     private boolean validInput(String value){return value.matches("[0-9 ]{7,32}");}
-    private void pack(){
-        try{
-            var f=view.frame();
-            String body=Projects.JSON.toJson(new Projects.Package("OceanCanvas/1",f.items(),f.active(),view.sheet()));
-            Projects.unpack(body);
-            var dir=minecraft.gameDirectory.toPath().resolve("oceancanvas/packages");
-            Files.createDirectories(dir);
-            var path=Files.createTempFile(dir,"project-",".oceanproject");
-            Files.writeString(path,body);
-            message="oceancanvas/packages/"+path.getFileName();
-        }catch(Exception ex){message="Export failed. Check package size, records and disk.";}
+    private <T> void transfer(java.util.concurrent.Callable<T> task,java.util.function.Consumer<T> success){
+        if(busy||waiting)return;
+        busy=true;
+        java.util.concurrent.CompletableFuture.supplyAsync(()->{
+            try{return task.call();}catch(Exception e){throw new java.util.concurrent.CompletionException(e);}
+        }).whenComplete((result,error)->minecraft.execute(()->{
+            busy=false;
+            if(minecraft.gui.screen()!=this)return;
+            if(error!=null){message="Transfer failed. Check file, size and original images.";return;}
+            success.accept(result);
+        }));
+    }
+    private void pack(boolean images){
+        var f=view.frame();
+        String body=Projects.JSON.toJson(new Projects.Package("OceanCanvas/1",f.items(),f.active(),view.sheet()));
+        var dir=minecraft.gameDirectory.toPath().resolve("oceancanvas/packages");
+        transfer(()->PortableAssets.write(dir,body,images),path->message="oceancanvas/packages/"+path.getFileName());
+    }
+    private void install(){
+        var selected=incomingFile;
+        String approved=incoming;
+        transfer(()->PortableAssets.read(selected,true,approved),body->{
+            if(body.length()<=15000){send("import",body);return;}
+            String revision=""+view.sequence();
+            for(int start=0;start<body.length();){
+                int end=Math.min(body.length(),start+15000);
+                if(Character.isHighSurrogate(body.charAt(end-1)))end--;
+                String action=start==0?"begin":end==body.length()?"finish":"part";
+                ClientPlayNetworking.send(new Request(action,revision,body.substring(start,end)));
+                start=end;
+            }
+            waiting=true;armed="";
+        });
     }
     @Override public void onFilesDrop(List<Path> paths){
-        if(tab!=3||!edit||view==null||view.index()!=0)return;
+        if(tab!=3||!edit||view==null||view.index()!=0||busy||waiting)return;
         incoming="";armed="";
-        try{
-            Path p=paths.getFirst();
-            if(paths.size()!=1||!p.toString().endsWith(".oceanproject")||!Files.isRegularFile(p,LinkOption.NOFOLLOW_LINKS)||Files.size(p)>60000)
-                throw new IllegalArgumentException();
-            String raw=Files.readString(p);
+        if(paths.size()!=1){message="Drop one .oceanproject";return;}
+        Path file=paths.getFirst();
+        transfer(()->PortableAssets.read(file,false,""),raw->{
             var pack=Projects.unpack(raw);
             incomingCount=pack.items().size();
+            incomingFile=file;
             incoming=raw;
             message="Review merge: "+incomingCount+" records"+(pack.plans()==null?"":", "+pack.plans().paths().size()+" paths, "+pack.plans().images().size()+" image links");
-        }catch(Exception ex){message="Invalid or oversized project package";}
+        });
     }
 }

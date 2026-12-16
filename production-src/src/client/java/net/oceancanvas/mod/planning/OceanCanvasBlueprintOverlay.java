@@ -254,7 +254,7 @@ public final class OceanCanvasBlueprintOverlay {
         if(registration.size()>=2){
             var transform=OceanCanvasReferenceRegistration.solve(registration);
             var asset=OceanCanvasReferenceAssetStore.assetInfo(ref.assetId());
-            return OceanCanvasReferenceRegistration.worldBounds(transform,asset.width(),asset.height());
+            return OceanCanvasReferenceRegistration.bounds(registration,transform,asset.width(),asset.height());
         }
         double minX=Math.min(ref.minX(),ref.maxX()),maxX=Math.max(ref.minX(),ref.maxX());
         double minZ=Math.min(ref.minZ(),ref.maxZ()),maxZ=Math.max(ref.minZ(),ref.maxZ());

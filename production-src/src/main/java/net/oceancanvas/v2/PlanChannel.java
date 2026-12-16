@@ -69,6 +69,10 @@ public final class PlanChannel {
         require(o.parentId().isEmpty()||o.parentId().matches("v_[a-f0-9]{32}"));
         for(String instruction:o.guideData().split(";")){
             if(instruction.equals("SMOOTH")||instruction.isEmpty())continue;
+            if(instruction.matches("(START|END)=[a-zA-Z0-9_-]{1,24}")){
+                require(o.points().size()>=2);
+                continue;
+            }
             if(instruction.startsWith("BEZIER=")){
                 for(String handle:instruction.substring(7).split("/")){
                     var f=handle.split(",");
@@ -95,8 +99,45 @@ public final class PlanChannel {
         require(r.id().matches("r_[a-f0-9]{32}") && r.assetId().matches("[a-f0-9]{64}") && r.name().length()<=48);
         require(inside(r.minX(),r.minZ())&&inside(r.maxX(),r.maxZ())&&r.minX()<r.maxX()&&r.minZ()<r.maxZ());
         require(Double.isFinite(r.opacity()) && Double.isFinite(r.rotationDegrees()) && Math.abs(r.rotationDegrees())<=360);
-        require(r.registrationPoints().size()!=1 && r.registrationPoints().size()<=3);
+        require(r.registrationPoints().size()!=1 && r.registrationPoints().size()<=4);
         for(var p:r.registrationPoints())require(inside(p.worldX(),p.worldZ()) && p.imageX()>=0 && p.imageX()<=32768 && p.imageY()>=0 && p.imageY()<=32768);
+    }
+    private static String joint(PlanningObject v,String key){
+        if(v==null)return "";
+        String result="";
+        for(String entry:v.guideData().split(";"))if(entry.startsWith(key+"=")){
+            require(result.isEmpty());result=entry.substring(key.length()+1);
+        }
+        return result;
+    }
+    private static Point tip(PlanningObject v,String key){
+        return key.equals("START")?v.points().getFirst():v.points().getLast();
+    }
+    static Map<String,Point> joints(List<PlanningObject> paths){
+        Map<String,Point> anchors=new HashMap<>();
+        for(var v:paths)for(String key:List.of("START","END")){
+            String tag=joint(v,key);
+            if(!tag.isEmpty()){
+                var pt=tip(v,key);
+                var prior=anchors.putIfAbsent(tag,pt);
+                require(prior==null||prior.equals(pt));
+            }
+        }
+        return anchors;
+    }
+    private static PlanningObject snap(PlanningObject v,Map<String,Point> anchors){
+        var pts=new ArrayList<>(v.points());
+        for(String key:List.of("START","END")){
+            Point pt=anchors.get(joint(v,key));
+            if(pt!=null)pts.set(key.equals("START")?0:pts.size()-1,pt);
+        }
+        if(pts.equals(v.points()))return v;
+        require(!v.locked());
+        var json=JSON.toJsonTree(v).getAsJsonObject();
+        json.add("points",JSON.toJsonTree(pts));
+        var result=JSON.fromJson(json,PlanningObject.class);
+        validate(result);
+        return result;
     }
     private static boolean unlockOnly(Object old,Object next){
         var item=JSON.toJsonTree(old).getAsJsonObject();
@@ -115,8 +156,17 @@ public final class PlanChannel {
                 var old=data.object(v.id());
                 if(old!=null && old.locked())require(!remove && !v.locked() && unlockOnly(old,v));
                 paths.remove(old);
-                if(!remove)paths.add(v);
-                commit=()->{if(remove)data.removeObject(v.id());else data.putObject(v);};
+                if(!remove){
+                    var anchors=joints(paths);
+                    for(String key:List.of("START","END")){
+                        String tag=joint(v,key);
+                        if(!tag.isEmpty()&&tag.equals(joint(old,key)))anchors.put(tag,tip(v,key));
+                    }
+                    paths.replaceAll(other->snap(other,anchors));
+                    paths.add(snap(v,anchors));
+                    joints(paths);
+                }
+                commit=()->data.replaceObjects(paths);
             }
             case "image","dropImage" -> {
                 var r=JSON.fromJson(q.body,ReferenceLayer.class);

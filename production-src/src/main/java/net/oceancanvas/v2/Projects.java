@@ -19,24 +19,36 @@ public final class Projects {
     public record Item(int id,Kind kind,String title,String note,int x,int y,int z,int parent,int needs,RegionStage stage){}
     public record Frame(String event,long time,List<Item> items,int active,String grid,String zones){}
     public record Book(int schema,int sequence,int next,List<Frame> history){}
-    public record View(int sequence,int next,int index,int count,Frame frame,Frame current,String bounds,String forecast,PlanChannel.Sheet sheet){}
+    public record View(int sequence,int next,int index,int count,Frame frame,Frame current,String bounds,String forecast,PlanChannel.Sheet sheet,String world){}
     public static final Gson JSON=new Gson();
     public record Request(String action,String revision,String body) implements CustomPacketPayload {
-        public static final Type<Request> TYPE=new Type<>(Identifier.fromNamespaceAndPath("oceancanvas","project_request_15"));
+        public static final Type<Request> TYPE=new Type<>(Identifier.fromNamespaceAndPath("oceancanvas","project_request_16"));
         public Type<Request> type(){return TYPE;}
     }
     public record Snapshot(boolean edit,String message,String body) implements CustomPacketPayload {
-        public static final Type<Snapshot> TYPE=new Type<>(Identifier.fromNamespaceAndPath("oceancanvas","project_state_15"));
+        public static final Type<Snapshot> TYPE=new Type<>(Identifier.fromNamespaceAndPath("oceancanvas","project_state_16"));
         public Type<Snapshot> type(){return TYPE;}
 
+    }
+    private record Upload(String revision,StringBuilder text,long deadline){}
+    private static final Map<Object,Upload> uploads=new WeakHashMap<>();
+    static String append(Object connection,Request request){
+        long now=System.nanoTime();
+        var upload=request.action.equals("begin")?new Upload(request.revision,new StringBuilder(),now+60_000_000_000L):uploads.remove(connection);
+        require(upload!=null && upload.deadline>now && upload.revision.equals(request.revision));
+        require(!request.body.isEmpty() && upload.text.length()+request.body.length()<=150000);
+        upload.text.append(request.body);
+        if(request.action.equals("finish"))return upload.text.toString();
+        uploads.put(connection,upload);
+        return null;
     }
     public static void register(){
         PayloadTypeRegistry.serverboundPlay().register(Request.TYPE,StreamCodec.<RegistryFriendlyByteBuf,Request>of(
             (b,r)->{b.writeUtf(r.action,12);b.writeUtf(r.revision,36);b.writeUtf(r.body,30000);},
             b->new Request(b.readUtf(12),b.readUtf(36),b.readUtf(30000))));
         PayloadTypeRegistry.clientboundPlay().register(Snapshot.TYPE,StreamCodec.<RegistryFriendlyByteBuf,Snapshot>of(
-            (b,r)->{b.writeBoolean(r.edit);b.writeUtf(r.message,150);b.writeUtf(r.body,155000);},
-            b->new Snapshot(b.readBoolean(),b.readUtf(150),b.readUtf(155000))));
+            (b,r)->{b.writeBoolean(r.edit);b.writeUtf(r.message,150);b.writeUtf(r.body,250000);},
+            b->new Snapshot(b.readBoolean(),b.readUtf(150),b.readUtf(250000))));
         if(!NativeCanvas.enabled())return;
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server->{
             if(server.getTickCount()%6000!=0)return;
@@ -59,6 +71,18 @@ public final class Projects {
             var player=c.player();
             if(player.hasDisconnected() || !ServerPlayNetworking.canSend(player,Snapshot.TYPE))return;
             var src=player.createCommandSourceStack();
+            Request operation=q;
+            if(Set.of("begin","part","finish").contains(q.action)){
+                if(!NativeCanvas.admin(src))return;
+                try{
+                    var body=append(player,q);
+                    if(body==null)return;
+                    operation=new Request("import",q.revision,body);
+                }catch(IllegalArgumentException ex){
+                    ServerPlayNetworking.send(player,new Snapshot(false,"Transfer expired. Reload.",""));
+                    return;
+                }
+            }
             try{
                 var file=c.server().getWorldPath(LevelResource.ROOT).resolve("oceancanvas-native/projects-v1.json");
                 var s=NativeCanvas.session();
@@ -88,9 +112,9 @@ public final class Projects {
                 }
                 else{
                     try{
-                        var updated=change(book,q,player.getName().getString(),grid,zones);
+                        var updated=change(book,operation,player.getName().getString(),grid,zones);
                         Runnable apply=()->{};
-                        if(q.action.equals("import"))apply=prepare(plans,unpack(q.body).plans);
+                        if(operation.action.equals("import"))apply=prepare(plans,unpack(operation.body).plans);
                         store(file,updated);
                         apply.run();
                         book=updated;
@@ -100,10 +124,14 @@ public final class Projects {
                 var head=book.history.getFirst();
                 var live=new Frame(head.event,head.time,head.items,head.active,grid,zones);
                 var sheet=new PlanChannel.Sheet(plans.objects(),plans.referenceLayers());
-                if(plans.schema()!=OceanCanvasPlanningData.CURRENT_SCHEMA||JSON.toJson(sheet).length()>30000)sheet=null;
-                var view=new View(book.sequence,book.next,index,book.history.size(),index==0?live:book.history.get(index),live,Expansion.bounds(area),forecast,sheet);
+                if(plans.schema()!=OceanCanvasPlanningData.CURRENT_SCHEMA||JSON.toJson(sheet).length()>120000)sheet=null;
+                String worldId;
+                try(var input=new java.io.DataInputStream(Files.newInputStream(file.resolveSibling("creation.intent")))){
+                    input.readInt();worldId=new UUID(input.readLong(),input.readLong()).toString();
+                }
+                var view=new View(book.sequence,book.next,index,book.history.size(),index==0?live:book.history.get(index),live,Expansion.bounds(area),forecast,sheet,worldId);
                 String body=JSON.toJson(view);
-                require(body.length()<=155000);
+                require(body.length()<=250000);
                 ServerPlayNetworking.send(player,new Snapshot(edit,message,body));
             }catch(Exception ex){
                 ServerPlayNetworking.send(player,new Snapshot(false,"Cannot access project data. Check storage and format.",""));
@@ -174,6 +202,7 @@ public final class Projects {
             if(old==null)images.add(item);
             else require(old.equals(item));
         }
+        PlanChannel.joints(paths);
         require(paths.size()<=128 && images.size()<=16 && JSON.toJson(new PlanChannel.Sheet(paths,images)).length()<=120000);
         return ()->{
             for(var item:incoming.paths())if(data.object(item.id())==null)data.putObject(item);
@@ -201,7 +230,7 @@ public final class Projects {
         }
     }
     public static Package unpack(String json){
-        require(json.length()<=30000 && json.getBytes(java.nio.charset.StandardCharsets.UTF_8).length<=60000);
+        require(json.length()<=150000 && json.getBytes(java.nio.charset.StandardCharsets.UTF_8).length<=480000);
         var pack=JSON.fromJson(json,Package.class);
         require(pack!=null && "OceanCanvas/1".equals(pack.format) && pack.items!=null);
         validate(pack.items);

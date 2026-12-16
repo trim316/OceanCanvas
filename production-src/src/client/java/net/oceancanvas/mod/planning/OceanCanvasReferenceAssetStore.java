@@ -177,7 +177,7 @@ public final class OceanCanvasReferenceAssetStore {
         if(pts.size()<2) return rotatedAsset(assetId,0.0D);
         var t=OceanCanvasReferenceRegistration.solve(pts);
         ImportedAsset info=assetInfo(assetId);
-        double[] bb=OceanCanvasReferenceRegistration.worldBounds(t,info.width(),info.height());
+        double[] bb=OceanCanvasReferenceRegistration.bounds(pts,t,info.width(),info.height());
         double worldW=Math.max(1e-9,bb[2]-bb[0]), worldH=Math.max(1e-9,bb[3]-bb[1]);
         double nominal=Math.sqrt(Math.abs(t.determinant()));
         if(!(nominal>1e-9) || !Double.isFinite(nominal)) throw new IOException("Affine registration has invalid scale");
@@ -190,8 +190,22 @@ public final class OceanCanvasReferenceAssetStore {
         Path sourceFile=sourcePath(assetId);validateDecodeDimensions(sourceFile);BufferedImage source=ImageIO.read(sourceFile.toFile());if(source==null)throw new IOException("Reference source image is unreadable");
         BufferedImage out=new BufferedImage(outW,outH,BufferedImage.TYPE_INT_ARGB);Graphics2D g=out.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        AffineTransform tx=new AffineTransform(t.a()/nominal,t.c()/nominal,t.b()/nominal,t.d()/nominal,(t.tx()-bb[0])/nominal,(t.tz()-bb[1])/nominal);
-        g.drawImage(ensureArgb(source),tx,null);g.dispose();Files.createDirectories(dir);int levels=writePyramid(dir,cacheId,out);
+        var pixels=ensureArgb(source);
+        for(int index:pts.size()==4?new int[]{1,3}:new int[]{1}){
+            var patch=index==1?t:OceanCanvasReferenceRegistration.second(pts,t);
+            AffineTransform tx=new AffineTransform(patch.a()/nominal,patch.c()/nominal,patch.b()/nominal,patch.d()/nominal,
+                (patch.tx()-bb[0])/nominal,(patch.tz()-bb[1])/nominal);
+            if(pts.size()==4){
+                var clip=new java.awt.geom.Path2D.Double();
+                for(var point:OceanCanvasReferenceRegistration.patch(pts,info.width(),info.height(),index)){
+                    if(clip.getCurrentPoint()==null)clip.moveTo(point[0],point[1]);else clip.lineTo(point[0],point[1]);
+                }
+                clip.closePath();
+                g.setClip(tx.createTransformedShape(clip));
+            }
+            g.drawImage(pixels,tx,null);
+        }
+        g.dispose();Files.createDirectories(dir);int levels=writePyramid(dir,cacheId,out);
         return new RotatedAsset(cacheId,outW,outH,levels,0.0D);
     }
 
