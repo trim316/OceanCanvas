@@ -1,0 +1,12 @@
+[21:58:24] [Render thread/INFO]: [STDOUT]: PROBE step=1 operator=false grid=EEEE
+[21:58:25] [Render thread/INFO]: [STDOUT]: PROBE step=2 operator=false grid=EEEE
+[21:58:26] [Render thread/INFO]: [STDOUT]: PROBE step=2 operator=false grid=EEEE
+[21:58:28] [Render thread/INFO]: [STDOUT]: PROBE step=2 operator=true grid=EEEE
+[21:58:29] [Render thread/INFO]: [STDOUT]: PROBE step=3 operator=true grid=EEEE
+[21:58:30] [Render thread/INFO]: [STDOUT]: PROBE step=4 operator=true grid=EEEL Region 0 0 protected
+[21:58:31] [Render thread/INFO]: [STDOUT]: PROBE step=5 operator=true grid=EEEL
+[21:58:32] [Render thread/INFO]: [STDOUT]: PROBE step=6 operator=true grid=EEEL
+[21:58:32] [Render thread/INFO]: [STDOUT]: PROBE scale 480 to 960
+[21:58:33] [Render thread/INFO]: [STDOUT]: PROBE step=7 operator=true grid=EEEL
+[21:58:33] [Render thread/INFO]: [STDOUT]: PROBE PASS live operator and read-only map, stale revision refused, scale and focus
+BUILD SUCCESSFUL in 36s

@@ -25,7 +25,7 @@ A separate Minecraft 26.2 client joined a local server on a 500-block copy. The 
 
 On a disposable vegetated world, lock changes invalidated repair authorization. Shipwreck treasure, an edited chest with seven diamonds and monument repairs persisted through restart. A test player probe observed a new guardian in five ticks. A 4k archive from the earlier native release exercised migration and copy-only regeneration. Restore and Rewipe took 36.504 and 16.207 seconds excluding offline copying. All 132 adjacent chunks matched in compared fields. Inside, 242 chunks differed in water and aquatic plant placement. Structure data, block entities and heightmaps matched. This comparison does not cover every entity, light array or scheduled tick.
 
-The project audit ran using a test-only server entrypoint on the restarted overnight copy. It reported OC-R005 and OC-R010 blocked and eight gates requiring runtime records. This build has no verified Gaea and WorldPainter deployment. The evidence does not authorize a project-wide V1.0 certification.
+The [subsequent audit](certification) passed after deployment and recovery tests. The initial project audit ran using a test-only server entrypoint on the restarted overnight copy. It reported OC-R005 and OC-R010 blocked and eight gates requiring runtime records. That first copy had no verified Gaea and WorldPainter deployment. That initial audit alone did not authorize a project-wide V1.0 certification.
 
 ## Reproduction
 

@@ -16,6 +16,7 @@ on:
       - 'release/v1.0/**'
       - 'release-evidence/v1.0.properties'
       - '.github/workflows/production-scale-release-gate.yml'
+  workflow_call:
   workflow_dispatch:
 
 permissions:

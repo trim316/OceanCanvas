@@ -7,7 +7,7 @@ import net.oceancanvas.mod.gui.NativeManagerScreen;
 import net.oceancanvas.v2.ManagerNetwork;
 
 public class MapTest implements ClientModInitializer {
-    int phase, tick;
+    int phase, tick, oldWidth;
     java.util.UUID before;
     void click(NativeManagerScreen screen,int x,int y){
         screen.mouseClicked(new MouseButtonEvent(x,y,new MouseButtonInfo(0,0)),false);
@@ -47,7 +47,22 @@ public class MapTest implements ClientModInitializer {
                     // Check what remains visible on the screen.
                     var note=s.getClass().getDeclaredField("note");note.setAccessible(true);
                     if(note.get(s).toString().contains("Stale")){
-                        System.out.println("PROBE PASS live operator and read-only map, stale revision refused"); mc.stop();
+                        oldWidth=s.width;
+                        mc.options.guiScale().set(1);
+                        mc.resizeGui();
+                        phase++;
+                    }
+                }else if(phase==6){
+                    if(s.width<=oldWidth)throw new AssertionError("scale");
+                    System.out.println("PROBE scale "+oldWidth+" to "+s.width);
+                    s.onClose();
+                    if(mc.gui.screen()!=null || !mc.mouseHandler.isMouseGrabbed())throw new AssertionError("focus");
+                    mc.getConnection().sendCommand("oceancanvas manager");
+                    phase++;
+                }else if(phase==7){
+                    if(mc.mouseHandler.isMouseGrabbed())throw new AssertionError("screen focus");
+                    if(d.grid().equals("EEEL")){
+                        System.out.println("PROBE PASS live operator and read-only map, stale revision refused, scale and focus"); mc.stop();
                     }
                 }
             }catch(Exception exc){throw new RuntimeException(exc);}

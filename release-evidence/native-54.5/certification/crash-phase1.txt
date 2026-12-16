@@ -1,0 +1,5 @@
+[21:58:50] [Server thread/INFO]: (Ocean Canvas) PREGEN-ACCEPTANCE-START build=v253.125.54.5 worldUuid=563ad441-7460-4632-9eea-ee66d0e62fb2 chunks=1024 widthBlocks=500 centerX=0 centerZ=0 heightBlocks=500
+[21:58:53] [Server thread/INFO]: OC PAUSED 1/1024 queued=18 rules=1 limit=128 rate=128 limiter=IO
+[21:58:59] [Server thread/INFO]: PAUSED 19/1024 queued=0 rules=1 limit=128 rate=128 limiter=IO
+[21:58:59] [Server thread/INFO]: OC RUNNING 19/1024 queued=0 rules=1 limit=128 rate=128 limiter=IO
+BUILD FAILED in 40s

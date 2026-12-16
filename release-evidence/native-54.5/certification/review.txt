@@ -1,0 +1,7 @@
+OC-R001 Same seed interior 96 wrecks and 58 monuments identical piece bounds, 4000 starts in 20k, both locate hits, guardian tick and loot reload in native-54.5.
+OC-R002 Restored 20k 100 chunks 9830400 block and fluid checks with no block entities. All 1562500 saved chunks audited separately.
+OC-R003 Pause drain resume then stop and reopen, forced termination job 563ad441 completed 1024/1024. Restore and rewipe 132 unchanged neighbors each in gameplay.txt.
+OC-R006 Gravel fault 256 40 384 detected and manually restored. Missing processed seal chunk 15 23 repaired by DeepHealthService. Restart clean.
+OC-R007 4826 files byte matched backup 61e9a841. Backup role and reserve blocked. Same-version staging rehearsal rejected early commit and committed after verification.
+OC-R008 Fabric client 480 to 960 width, mouse capture on close and release on reopen, lock permissions and stale selection in gui/client.log.
+OC-R009 Forced crash of disposable Java process and resumed identical receipt. Truncated receipt rejected and trusted original reopened COMPLETE. Fabric API and client test mods loaded.

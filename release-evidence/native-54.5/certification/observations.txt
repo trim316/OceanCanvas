@@ -1,0 +1,12 @@
+WorldArchive baseline.zip 1665518827 bytes SHA256 61e9a841976e71d69326b6a877200d71460f445f9103a88d21b90b89000f7f0e
+byte matched 4826
+WorldPainter scripting host version 2.27.0.
+OC_WP_EXPORT_OK
+(512, 512) 0 57976
+height range 41 98
+height correlation 0.9990373908278294
+4000 Counter({'minecraft:shipwreck': 96, 'minecraft:monument': 58})
+5000 Counter({'minecraft:shipwreck': 96, 'minecraft:monument': 58})
+PASS identical starts and piece bounds
+PASS interruption phase 1
+PASS interruption phase 2

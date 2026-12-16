@@ -4,6 +4,9 @@ repo=Path(__file__).resolve().parents[2]
 runtime=repo/'runtime-src'
 lab=Path(sys.argv[1]).absolute()
 width=int(sys.argv[2])
+import uuid
+crash='--crash' in sys.argv[5:]
+tag='-Doc.disposable='+uuid.uuid4().hex
 native='--native' in sys.argv[5:]
 jar=Path(sys.argv[3]).resolve()
 base=Path(sys.argv[4]).resolve()
@@ -25,7 +28,9 @@ init.write_text(("""allprojects { afterEvaluate {
   jvmArgs "-Doceancanvas.production=true","-XX:ActiveProcessorCount=10","-XX:G1PeriodicGCInterval=3000"
  }
 } }""").replace('"-Doceancanvas.production=true"',f'"-Doceancanvas.newSize={width}","-Doceancanvas.profile=overnight","-Doceancanvas.vegetation=true"' if native else '"-Doceancanvas.production=true"'))
-log=lab/'console.log'
+if crash:
+ init.write_text(init.read_text().replace('jvmArgs ',f'jvmArgs "{tag}",'))
+
 print('Candidate',jar.name,hashlib.sha256(jar.read_bytes()).hexdigest(),flush=True)
 for phase in (1,2):
  log=lab/f'phase{phase}.log'
@@ -63,10 +68,16 @@ for phase in (1,2):
   else:
    wait('PREGEN-ACCEPTANCE-DONE',300)
  finally:
-  if p.poll() is None:send('stop')
+  if crash and phase==1 and p.poll() is None:
+   # Only terminate the tagged Java process running our disposable world.
+   command=f'''$target=@(Get-CimInstance Win32_Process -Filter "name='java.exe'" | Where-Object {{$_.CommandLine.Contains('{tag}') -and $_.CommandLine.Contains('KnotServer')}})
+if ($target.Count -ne 1) {{exit 1}}
+Stop-Process -Id $target[0].ProcessId -Force -ErrorAction Stop'''
+   subprocess.run(['powershell','-NoProfile','-Command',command],check=True)
+  elif p.poll() is None:send('stop')
   p.wait(timeout=180)
   t.join()
- assert p.returncode==0
+ assert (p.returncode!=0)==(crash and phase==1)
  receipt=lab/'world/oceancanvas-native/creation.saved'
  intent=receipt.with_name('creation.intent')
  if phase==1:

@@ -1,0 +1,3 @@
+java.lang.IllegalStateException: Native canvas admission refused
+Caused by: java.io.IOException: Save receipt does not match creation intent
+BUILD SUCCESSFUL in 10s

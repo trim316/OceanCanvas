@@ -1,0 +1,8 @@
+[21:58:28] [Server thread/INFO]: [STDOUT]: OCQA 9830400 cells mismatches=0
+[21:58:28] [Server thread/INFO]: [STDOUT]: OCQA 256 40 384 Block{minecraft:gravel}
+[21:58:28] [Server thread/INFO]: [STDOUT]: OCQA 9830400 cells mismatches=1
+[21:58:28] [Server thread/INFO]: [STDOUT]: OCQA 9830400 cells mismatches=0
+[21:58:28] [Server thread/INFO]: [STDOUT]: OCQA Report[explicitStates=1, healthyExplicit=0, mismatches=1, legacyUnverified=0, findings=[Finding[chunkKey=98784247823, chunkX=15, chunkZ=23, classification=STATE_MISMATCH, terrainState=CANVAS, processed=false, detail=Explicit CANVAS terrain is missing its processed seal; ordinary chunk-load processing could touch it again., repairable=true]], truncated=false]
+[21:58:28] [Server thread/INFO]: [STDOUT]: OCQA RepairResult[repaired=1, skipped=0, detail=Repaired only processed-seal metadata for chunks with an explicit intended terrain state; no blocks were modified.]
+[21:58:28] [Server thread/INFO]: [STDOUT]: OCQA OK damage
+BUILD SUCCESSFUL in 14s

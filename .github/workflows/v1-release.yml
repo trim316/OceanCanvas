@@ -1,0 +1,35 @@
+name: OceanCanvas V1.0
+on:
+  push:
+    branches: [main]
+    paths: ['release/v1.0/READY', '.github/workflows/v1-release.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scale:
+    uses: ./.github/workflows/production-scale-release-gate.yml
+  publish:
+    needs: scale
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate the certified binary and release evidence
+        run: |
+          set -euo pipefail
+          test -s release/v1.0/READY
+          python3 scripts/native/native_diagnostics.py --integrated
+          (cd release/26.2-v253.125.54.5 && sha256sum --check ../v1.0/JAR-SHA256.txt)
+          git archive -o OceanCanvas-evidence.zip HEAD release-evidence/native-54.5 release-evidence/v1.0.properties release/v1.0
+      - name: Publish exact measured JAR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create v1.0 release/26.2-v253.125.54.5/oceancanvas-26.2-v253.125.54.5.jar \
+            release/v1.0/README.md release/v1.0/JAR-SHA256.txt OceanCanvas-evidence.zip \
+            --target "$GITHUB_SHA" --title "OceanCanvas V1.0 for Minecraft 26.2" \
+            --latest --notes-file release/v1.0/README.md

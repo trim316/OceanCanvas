@@ -6,7 +6,7 @@
 
 Build 26.2-v253.125.54.5 integrates the World Manager into the multiplayer client. Press M or use /ocmap. Operators can protect or unlock a region, pause and resume. Backup, multi-selection and copy-only regeneration use the same JAR with Minecraft stopped. Native generation runs through PregenManager.NativeJob. Leave the separate legacy postprocessor disabled.
 
-The four fresh-world stages, disk checks, restart and client tests passed. The [project readiness audit](../release-evidence/native-54.5/project-audit.txt) on an overnight copy reports OC-R005 and OC-R010 blocked. No full V1.0 tag has been issued.
+The four fresh-world stages, disk checks, restart and client tests passed. The [V1.0 audit](../release-evidence/native-54.5/certification) passed all ten gates on the restored overnight copy. External tools and test harnesses were used for deployment and health checks.
 
 ## V1.0 feature inventory
 
@@ -29,11 +29,11 @@ Validated means implemented and validated in the stated scope. Unverified means 
 | Preview and confirmation | Validated | Region tool binds operation, coordinates and snapshot to confirmation. Partial and protected targets and stale token rejected. Original archive unchanged. |
 | Adaptive Pregen, watchdogs | Partial | Ticket, age, heap, tick, storage and progress limits active. Four profile ceilings, pressure and recovery tests. Lacks durable learned rates, exact-mask queue and automation. |
 | Quiet and custom live profile behavior | Unverified | Unit coverage for admission. Overnight and balanced used in live jobs. |
-| Pause, resume, interrupted recovery | Partial | Paused, drained, resumed, stopped and recovered the same 500-block job. Save audit passed. Hard power loss remains untested. |
+| Pause, resume, interrupted recovery | Partial | Paused, drained, resumed, stopped and recovered the same 500-block job. Save audit passed. Forced JVM termination and restart passed. Hardware power loss remains untested. |
 | Optional visualization independence | Validated | Dedicated server ran with Fabric API and OceanCanvas only. No dependency on the historical map UI. |
-| Migration and compatibility | Partial | Older default checkpoint bytes preserved. Changed settings rejected. No schema 2 to 3 project import or integrated client test. Archive tools require trusted input. |
+| Migration and compatibility | Partial | Older default checkpoint bytes preserved. Changed settings rejected. No schema 2 to 3 project import. Archive tools require trusted input. |
 | Installable binary and commands | Validated | Tested local JAR and server guide linked above. |
-| Production diagnostic receipt | Partial | Native receipts and logs are published for all four worlds. Full historical OC-R010 remains open. |
+| Production diagnostic receipt | Partial | Native receipts and logs are published for all four worlds. OC-R010 passed on restart. |
 
 ## Later releases and disconnected work
 

@@ -11,7 +11,7 @@ from candidate_verifier import verify_candidate
 if not __debug__:
     raise RuntimeError("Run without -O")
 
-release = Path('release/v1.0')
+release = Path('release/archive-54.3')
 evidence = Path('release-evidence/native-54.3')
 build = 'v253.125.54.3'
 source = 'd6b1b4f55ed903d8761584b101500471690bfc99'
@@ -46,10 +46,12 @@ if integrated:
     for mark in ('PROBE PASS live operator','Protected or restored region','PASS repair phase 2',
                  'shipwreck_treasure','minecraft:diamond','PASS vanilla','PASS rewipe','new_guardians=1'):
         assert mark in game,mark
-    project=(evidence/'project-audit.txt').read_text()
+    project=(evidence/'certification/final.txt').read_text()
     assert project.count('OC_PROJECT_GATE ') == 10
     verdict = re.search(r'OC_PROJECT_READY (true|false)',project)
-    assert verdict
+    assert verdict and verdict[1]=='true'
+    for i in range(1,11):
+        assert project.count(f'OC_PROJECT_GATE OC-R{i:03} PASS ')==1
     print('Integrated gameplay evidence checked. Project readiness:',verdict[1])
 
 seen = set()
