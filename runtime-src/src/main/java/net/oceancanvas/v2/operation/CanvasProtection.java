@@ -2,6 +2,8 @@ package net.oceancanvas.v2.operation;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +30,27 @@ public final class CanvasProtection {
         for (var entry : entries.entrySet()) {
             CanvasCreationCheckpoint.requireSaved(entry.getKey(), entry.getValue());
             verified.add(entry.getValue());
+        }
+        return new CanvasProtection(verified);
+    }
+
+    /** Discover a dedicated checkpoint root. Caller must hold world-wide admission
+     * exclusion across discovery and operation admission. Every child must be a
+     * completed checkpoint directory; unknown entries fail closed. */
+    public static CanvasProtection discover(Path root, long seed, String version) throws IOException {
+        if (!Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)) {
+            throw new IOException("Missing or invalid checkpoint root");
+        }
+        var verified = new ArrayList<CanvasCreationCheckpoint.Spec>();
+        try (var entries = Files.newDirectoryStream(root)) {
+            for (var entry : entries) {
+                if (!Files.isDirectory(entry, LinkOption.NOFOLLOW_LINKS)) {
+                    throw new IOException("Unexpected checkpoint inventory entry: " + entry);
+                }
+                verified.add(CanvasCreationCheckpoint.readSaved(entry, seed, version));
+            }
+        } catch (java.nio.file.DirectoryIteratorException e) {
+            throw e.getCause();
         }
         return new CanvasProtection(verified);
     }
