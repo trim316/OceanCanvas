@@ -1,0 +1,5 @@
+Interior starts [(-6, 0, 'minecraft:ocean_ruin_cold')]
+fresh 7 full lit chunks including adjacent control and expected palettes
+mixed 7 full lit chunks including adjacent control and expected palettes
+back 7 full lit chunks including adjacent control and expected palettes
+AUDIT PASS

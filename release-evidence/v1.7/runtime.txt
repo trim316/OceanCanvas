@@ -1,0 +1,30 @@
+fresh [17:50:46] [main/INFO]: Loading Minecraft 26.2 with Fabric Loader 0.19.3
+fresh [17:50:54] [Server thread/INFO]: OC native READY 0/1024 queued=0 rules=1 limit=128 rate=16 limiter=NONE
+fresh [17:50:54] [Server thread/INFO]: Starting minecraft server version 26.2
+fresh [17:51:19] [Server thread/INFO]: OC edge light verification checked=540 rechecks=4064 outstanding=0
+fresh [17:51:19] [Server thread/INFO]: OC finished COMPLETE 1024/1024 queued=0 rules=1 limit=128 rate=128 limiter=IO elapsedMs=19997
+mixed [17:51:31] [main/INFO]: Loading Minecraft 26.2 with Fabric Loader 0.19.3
+mixed [17:51:42] [Server thread/INFO]: OC native READY 0/6 queued=0 rules=1 limit=128 rate=16 limiter=NONE
+mixed [17:51:42] [Server thread/INFO]: Starting minecraft server version 26.2
+mixed [17:51:46] [Server thread/INFO]: OC edge light verification checked=0 rechecks=0 outstanding=0
+mixed [17:51:46] [Server thread/INFO]: OC finished COMPLETE 6/6 queued=0 rules=1 limit=128 rate=104 limiter=IO elapsedMs=2860
+back [17:51:53] [main/INFO]: Loading Minecraft 26.2 with Fabric Loader 0.19.3
+back [17:52:02] [Server thread/INFO]: OC native READY 0/4 queued=0 rules=1 limit=128 rate=16 limiter=NONE
+back [17:52:02] [Server thread/INFO]: Starting minecraft server version 26.2
+back [17:52:04] [Server thread/INFO]: OC edge light verification checked=0 rechecks=0 outstanding=0
+back [17:52:04] [Server thread/INFO]: OC finished COMPLETE 4/4 queued=0 rules=1 limit=128 rate=48 limiter=IO elapsedMs=1351
+[17:51:46] [Render thread/INFO]: [STDOUT]: PLAN step=8 op=true paths=1 refs=0 Saved
+[17:51:54] [Render thread/INFO]: [STDOUT]: PLAN world lines=41 tiles=0
+[17:51:54] [Render thread/INFO]: [STDOUT]: SOLID faces=10
+[17:51:55] [Render thread/INFO]: [STDOUT]: PLAN PASS edit
+PASS 2f721f0458ef3a291d3ffacca8d90c7bbf9b5a8b880b861b17b4f0399d2759ce
+Exception in thread "main" java.io.IOException: Protected or outside 3,3
+Copy loses edits, loot, POIs and entities in 6 chunks, vanilla=4
+Exception in thread "main" java.io.IOException: Stale confirmation
+Copy loses edits, loot, POIs and entities in 6 chunks, vanilla=4
+PASS 2f721f0458ef3a291d3ffacca8d90c7bbf9b5a8b880b861b17b4f0399d2759ce
+Copy loses edits, loot, POIs and entities in 4 chunks, vanilla=0
+Exception in thread "main" java.io.IOException: Stale confirmation
+Copy loses edits, loot, POIs and entities in 4 chunks, vanilla=0
+PASS 2f721f0458ef3a291d3ffacca8d90c7bbf9b5a8b880b861b17b4f0399d2759ce
+CHAIN PASS

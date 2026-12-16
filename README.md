@@ -4,6 +4,21 @@
 
 Ocean Canvas is a Fabric mod for Minecraft 26.2 that creates a configurable, expandable ocean build region while preserving vanilla world data, retaining restore provenance, and avoiding save lock-in.
 
+## V1.7 for Minecraft Java 26.2
+
+[Download the JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.7/oceancanvas-26.2-v253.125.61.0.jar) | [Install and upgrade](release/v1.7/README.md) | [Minecraft tests](release-evidence/v1.7)
+
+Source a837d06adcc8a5f045e1425788288607394974cf. Install the same version on client and server. Back up the stopped server before upgrading. Keep all native metadata and avoid downgrading.
+
+| Scope | Latest evidence | Limits |
+|---|---|---|
+| Structure rules | Five ocean types with per-zone chance, spacing, separation, salt, exclusion and priority. Cold ruin observed in the permitted zone. | Warm ruins and ocean portals need dedicated validation. No arbitrary registry list. |
+| Recovery and automation | Confirmed copy with disjoint rectangles, expansion mask checks and automatic pregen, verification, save and report. Vanilla and rewipe passed independent disk checks. | Complete chunks with readable surrounding data only. No live replacement, general scheduling or crash certification for new workflows. |
+| Blueprint | In-game island with ten solid faces. Closed-area polygon operations compiled. | Simple contours. Boolean editing awaits interaction testing. |
+| Scale and earlier features | Retain the previous measurements and limitations below where unaffected. | No scale claim for custom grids. Historical database migration, exhaustive feature catalog, full hydrology and multiple dimensions remain open. |
+
+### Historical V1.6 evidence
+
 ## V1.6 for Minecraft Java 26.2
 
 [Download the JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.6/oceancanvas-26.2-v253.125.60.0.jar) | [Install and upgrade](release/v1.6/README.md) | [Maximum expansion audit](release-evidence/v1.6) | [Feature status](docs/roadmap.md)

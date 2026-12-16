@@ -1,12 +1,27 @@
 # Release reconciliation for Minecraft Java 26.2
 
+## V1.7 for Minecraft Java 26.2
+
+[Download the JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.7/oceancanvas-26.2-v253.125.61.0.jar) | [Install and upgrade](../release/v1.7/README.md) | [Minecraft tests](../release-evidence/v1.7)
+
+Source a837d06adcc8a5f045e1425788288607394974cf. Install the same version on client and server. Back up the stopped server before upgrading. Keep all native metadata and avoid downgrading.
+
+| Scope | Latest evidence | Limits |
+|---|---|---|
+| Structure rules | Five ocean types with per-zone chance, spacing, separation, salt, exclusion and priority. Cold ruin observed in the permitted zone. | Warm ruins and ocean portals need dedicated validation. No arbitrary registry list. |
+| Recovery and automation | Confirmed copy with disjoint rectangles, expansion mask checks and automatic pregen, verification, save and report. Vanilla and rewipe passed independent disk checks. | Complete chunks with readable surrounding data only. No live replacement, general scheduling or crash certification for new workflows. |
+| Blueprint | In-game island with ten solid faces. Closed-area polygon operations compiled. | Simple contours. Boolean editing awaits interaction testing. |
+| Scale and earlier features | Retain the previous measurements and limitations below where unaffected. | No scale claim for custom grids. Historical database migration, exhaustive feature catalog, full hydrology and multiple dimensions remain open. |
+
+### Historical V1.6 evidence
+
 ## V1.6 reconciliation against the original roadmap
 
 [Install build 26.2-v253.125.60.0](../release/v1.6/README.md) | [Minecraft evidence and limitations](../release-evidence/v1.6) | [Published assets](https://github.com/trim316/OceanCanvas/releases/tag/v1.6)
 
 Source f9ce775ed2b92578e11158a4650cf55fb386af1c. All 48 automated tests passed. A forced JVM stop during the second expansion recovered at the same operation ID. The run reached 20,000 by 20,000 and verified all 1,557,868 newly eligible chunks in 4,281.264 seconds after restart. A subsequent independent disk audit passed. The final JAR reopened the completed save. The evidence distinguishes the scale build from the later client and archive changes.
 
-The following table supersedes historical milestone status below. Original feature descriptions remain for traceability.
+This historical table describes V1.6. See V1.7 above for changes. Original feature descriptions remain for traceability.
 
 | Original scope | Current delivery and evidence | Remaining scope |
 |---|---|---|
