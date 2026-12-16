@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - 'release/v1.0/**'
+      - 'release/archive-54.3/**'
+      - 'release/26.2-v253.125.54.5/**'
+      - 'release-evidence/native-54.5/**'
       - 'release-evidence/native-54.3/**'
       - 'scripts/native/**'
       - '.github/workflows/native-evidence.yml'
@@ -17,11 +20,14 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check binary and native stage receipts
         run: |
-          (cd release/v1.0 && sha256sum --check JAR-SHA256.txt)
+          (cd release/archive-54.3 && sha256sum --check JAR-SHA256.txt)
+          (cd release/26.2-v253.125.54.5 && sha256sum --check ../v1.0/JAR-SHA256.txt)
+          python3 scripts/native/native_diagnostics.py --integrated
           python3 scripts/native/native_diagnostics.py
       - uses: actions/upload-artifact@v4
         with:
-          name: OceanCanvas-26.2-v253.125.54.3
+          name: OceanCanvas-26.2-v253.125.54.5
           path: |
             release/v1.0/
-            release-evidence/native-54.3/
+            release/26.2-v253.125.54.5/*.jar
+            release-evidence/native-54.5/
