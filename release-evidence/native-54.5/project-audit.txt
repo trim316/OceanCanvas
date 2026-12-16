@@ -1,0 +1,11 @@
+[20:04:48] [Server thread/INFO]: [STDOUT]: OC_PROJECT_GATE OC-R001 RUNTIME_REQUIRED Structures Source verifier is clean for available evidence; /locate, save/reload, loot, guardians, determinism and large-area statistics still require runtime proof.
+[20:04:48] [Server thread/INFO]: [STDOUT]: OC_PROJECT_GATE OC-R002 RUNTIME_REQUIRED Physical Canvas Block/fluid/entity/floor correctness requires completed representative Physical Health scans.
+[20:04:48] [Server thread/INFO]: [STDOUT]: OC_PROJECT_GATE OC-R003 RUNTIME_REQUIRED Pregen/Rewipe/Restore Scheduler source baseline is preserved; cancel/resume/save/restart/tail-drain remains a runtime gate.
+[20:04:48] [Server thread/INFO]: [STDOUT]: OC_PROJECT_GATE OC-R004 RUNTIME_REQUIRED Design -> Commit -> Reality Deployment bridge is source-complete; create/import a Terrain Asset to exercise it.
+[20:04:48] [Server thread/INFO]: [STDOUT]: OC_PROJECT_GATE OC-R005 BLOCKED Gaea -> WorldPainter -> Minecraft No Terrain Asset currently has complete approved Gaea + WorldPainter + placement lineage.
+[20:04:48] [Server thread/INFO]: [STDOUT]: OC_PROJECT_GATE OC-R006 RUNTIME_REQUIRED Physical Health Health services are source-complete; representative physical scan/repair verification remains runtime work.
+[20:04:48] [Server thread/INFO]: [STDOUT]: OC_PROJECT_GATE OC-R007 RUNTIME_REQUIRED Forever World Forever World state=RECOVERY_READY; copy/role/reserve/rehearsal/recovery behavior still requires real save lifecycle exercises.
+[20:04:48] [Server thread/INFO]: [STDOUT]: OC_PROJECT_GATE OC-R008 RUNTIME_REQUIRED UX real-client QA Minecraft rendering, focus, scaling and interaction require a client playthrough.
+[20:04:48] [Server thread/INFO]: [STDOUT]: OC_PROJECT_GATE OC-R009 RUNTIME_REQUIRED Release hardening Crash/interruption/malformed-metadata/mod-compatibility recovery matrix has not been runtime-certified.
+[20:04:48] [Server thread/INFO]: [STDOUT]: OC_PROJECT_GATE OC-R010 BLOCKED 1.0 packaging Source-side packaging is complete, but 1.0 cannot be finalized until OC-R001..OC-R009 all PASS.
+[20:04:48] [Server thread/INFO]: [STDOUT]: OC_PROJECT_READY false

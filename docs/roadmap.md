@@ -2,17 +2,11 @@
 
 ## Integrated engine status
 
-[World Manager 1.0](../release/manager-1.0/README.md) provides an offline region map, multi-selection, lock editing, backup and preview for copy-only Restore and Rewipe. Run it separately with Java 25. It uses the existing archive and boundary checks.
+[Integrated Fabric mod and guide](../release/26.2-v253.125.54.5/README.md) | [Measured diagnostics](../release-evidence/native-54.5/README.md)
 
-The production build in production-src now runs native generation through
-PregenManager.NativeJob and the historical adaptive pacer. Postprocessing and
-native generation have separate admission paths so they cannot write together.
-The standalone legacy postprocessor stalled during its 500-block lighting test.
-Use the native path for certification. The published beta remains separate.
+Build 26.2-v253.125.54.5 integrates the World Manager into the multiplayer client. Press M or use /ocmap. Operators can protect or unlock a region, pause and resume. Backup, multi-selection and copy-only regeneration use the same JAR with Minecraft stopped. Native generation runs through PregenManager.NativeJob. Leave the separate legacy postprocessor disabled.
 
-[Installable server JAR and guide](../release/v1.0/README.md) | [Diagnostics and measured results](../release-evidence/native-54.3/README.md)
-
-Build 26.2-v253.125.54.3 passed the native server scale tests and a restart of a copy of the fresh overnight world. The historical project packaging gate remains open. Both server and client project readiness still need formal certification.
+The four fresh-world stages, disk checks, restart and client tests passed. The [project readiness audit](../release-evidence/native-54.5/project-audit.txt) on an overnight copy reports OC-R005 and OC-R010 blocked. No full V1.0 tag has been issued.
 
 ## V1.0 feature inventory
 
@@ -21,16 +15,16 @@ Validated means implemented and validated in the stated scope. Unverified means 
 | Capability | Status | Evidence and gap |
 | --- | --- | --- |
 | Configurable generation | Partial | Validated for even centered widths 32 through 20000. Fixed floor and sea level. Mixed edge chunks tested at 500 and 5000. |
-| 4k under ten minutes | Validated | 62,500 chunks in 372.447 seconds including save. |
-| 20k under eight hours | Validated | 1,562,500 chunks in 4501.998 seconds including save. Fresh overnight run and independent save audit passed. |
+| 4k under ten minutes | Validated | 62,500 chunks in 222.127 seconds including save. |
+| 20k under eight hours | Validated | 1,562,500 chunks in 4148.236 seconds including save. Fresh overnight run and independent save audit passed. |
 | Vanilla exterior | Partial | All 4,663,296 exterior blocks and 96,768 biome samples in the instrumented mixed chunks were unchanged by the mask. Independent generation runs varied in decoration. |
 | Terrain, ocean biomes, heightmaps, light and storage | Partial | All four stages passed disk checks. Open-water profiles exclude obstructed columns. Restart of a copy of the 20k world passed. |
 | Natural vegetation | Validated | Opt-in vanilla seagrass, tall seagrass and kelp observed in the saved interior. Blank default retained. |
 | Seed grids and per-type structure switches | Partial | Shipwrecks and monuments use vanilla grids. Disabled-monument test yielded zero monuments and four ships. Other ocean structures, per-zone rules and distribution controls remain missing. |
-| Structure integrity, loot and guardians | Partial | Tested on a vegetated copy. Shipwreck treasure, seven player diamonds and monument repair survived restart. One new guardian spawned in three ticks. Border structures remain a limitation. |
+| Structure integrity, loot and guardians | Partial | Tested on a vegetated copy. Shipwreck treasure, seven player diamonds and monument repair survived restart. One new guardian spawned in five ticks. Border structures remain a limitation. |
 | Protection of pregenerated chunks | Partial | Admission refuses unrelated saves. Resume rechecks existing FULL chunks. Existing-world conversion and arbitrary archived project masks are unsupported. |
 | Region protection | Partial | protected.regions in the snapshot blocks both region jobs. Live structure repair checks loaded locks. No historical project lock migration. |
-| Restore to Vanilla | Partial | Copy-only seed regeneration of a full region produced 14 biomes. All 1,024 FULL chunks lit with heightmaps. Retained neighbor decoration, structure and POI seams remain unproven. |
+| Restore to Vanilla | Partial | Copy-only seed regeneration of a full region produced eight biomes. All 1,024 FULL chunks lit with heightmaps. Retained neighbor decoration, structure and POI seams remain unproven. |
 | Rewipe to Canvas | Partial | Same restored region generated again with ocean palettes, FULL, lighting and heightmaps. No arbitrary selection or in-place support. |
 | Preview and confirmation | Validated | Region tool binds operation, coordinates and snapshot to confirmation. Partial and protected targets and stale token rejected. Original archive unchanged. |
 | Adaptive Pregen, watchdogs | Partial | Ticket, age, heap, tick, storage and progress limits active. Four profile ceilings, pressure and recovery tests. Lacks durable learned rates, exact-mask queue and automation. |
@@ -45,7 +39,7 @@ Validated means implemented and validated in the stated scope. Unverified means 
 
 | Release | Status | Historical functionality to reconnect and remaining work |
 | --- | --- | --- |
-| V1.1 | Partial | Desktop region management shipped separately. In-game screens, Mod Menu routing, exact selection, Inspector, zones, region rules and live synchronization remain open. |
+| V1.1 | Partial | In-game map and live lock management tested with a remote client. Multi-selection is offline. Mod Menu routing, exact selection, Inspector, zones, region rules and live synchronization remain open. |
 | V1.2 | Deferred | DeepHealthService, metadata seal repair and diagnostic watchdogs. Add physical scans, heatmaps, recovery dashboard, failure trends, read-only fallback and repair previews. |
 | V1.3 | Deferred | Planning vectors, geometry editor and snapping, tiled assets, registration, Blueprint overlay, projection and analysis. Complete missing-asset recovery, projection, advanced geometry and analysis listed below. |
 | V1.4 | Deferred | ProjectData, notes, scenarios and stages. Add hierarchy, dependencies, changelog, snapshot comparisons, Atlas, Timeline and export. |

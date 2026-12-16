@@ -1,0 +1,59 @@
+{
+  "auditSha256": "0360ed8b445977f6f3dfbd5c1dd27c29d9187e36ec0144e733d94e57ac02c3b1",
+  "elapsedThroughReceiptMs": 26476,
+  "generationLogSha256": "3a116e4d034881913786924e37bb798ea79ac2703d40797b73bd2f736057981f",
+  "observationsSha256": "b19bf6d448c17a072f194954828e40209b7a8076bb2a11562ef63fe607dbf0f8",
+  "properties": {
+    "build": "v253.125.54.5",
+    "creationSha256": "1b140989f79a3903ba29672fb0873004d26acfd47d6e44db458a0acce40bb295",
+    "elapsedMillis": "26278",
+    "jarSha256": "6159b124f66067ecd6a60b5d94bf7e4a396820b53bd407e590307dfd1070d200",
+    "outstandingChunks": "0",
+    "outstandingTickets": "0",
+    "path": "PregenManager.NativeJob",
+    "verifiedFullAndLit": "1024",
+    "widthBlocks": "500",
+    "worldUuid": "ea06d8d6-845f-40b3-a2cd-ff914ee4b4e3"
+  },
+  "telemetry": {
+    "adaptive_completed_cps_mean": null,
+    "adaptive_completed_cps_median": null,
+    "adaptive_forward_cps_mean": null,
+    "adaptive_samples": 0,
+    "authoritative_completion_chunks": 1024,
+    "backlog_regressions": 0,
+    "builds_seen": [
+      "v253.125.54.5"
+    ],
+    "duration_hours": 0.0075,
+    "expected_build": "v253.125.54.5",
+    "failures": [],
+    "light_diagnostic_summaries": 0,
+    "log_sha256": "3a116e4d034881913786924e37bb798ea79ac2703d40797b73bd2f736057981f",
+    "max_hours": null,
+    "ocean_canvas_errors": 0,
+    "ocean_canvas_lines": 5,
+    "passed": true,
+    "post_job_integrity_summaries": 1,
+    "save_quit_ticket_failures": 0,
+    "schema": 2,
+    "scope_latest_run": true,
+    "scope_start_line": null,
+    "start_center_blocks": [
+      0,
+      0
+    ],
+    "start_chunks": 1024,
+    "start_size_blocks": [
+      500,
+      500
+    ],
+    "structured_done_seen": true,
+    "structured_start_seen": true,
+    "throughput_risk_alarms": 0,
+    "warnings": [
+      "no LIGHT-DIAG SUMMARY found; rely on post-job integrity plus in-game inspection"
+    ],
+    "world_uuid": "ea06d8d6-845f-40b3-a2cd-ff914ee4b4e3"
+  }
+}

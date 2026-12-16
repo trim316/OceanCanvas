@@ -1,0 +1,59 @@
+{
+  "auditSha256": "984261c4ca97ebe20a27ace3bbd5bc41e204f70ce2317095306e46c32ae7f4aa",
+  "elapsedThroughReceiptMs": 448662,
+  "generationLogSha256": "c1e49b6d01a279d7efd41a9d12a6e8d2147d2ab16cd30542519bb620ac608992",
+  "observationsSha256": "554a6a2c1bf49e579e76e0e782a24b59891f9a1f701b25d3b37b08c841bc723c",
+  "properties": {
+    "build": "v253.125.54.5",
+    "creationSha256": "e2493e23b8828564529cd6284244a776c29a4941bfa485770764e4bb55074bb6",
+    "elapsedMillis": "448510",
+    "jarSha256": "6159b124f66067ecd6a60b5d94bf7e4a396820b53bd407e590307dfd1070d200",
+    "outstandingChunks": "0",
+    "outstandingTickets": "0",
+    "path": "PregenManager.NativeJob",
+    "verifiedFullAndLit": "98596",
+    "widthBlocks": "5000",
+    "worldUuid": "394a6a31-5bd2-4a17-9ce9-542409a377c0"
+  },
+  "telemetry": {
+    "adaptive_completed_cps_mean": null,
+    "adaptive_completed_cps_median": null,
+    "adaptive_forward_cps_mean": null,
+    "adaptive_samples": 0,
+    "authoritative_completion_chunks": 98596,
+    "backlog_regressions": 0,
+    "builds_seen": [
+      "v253.125.54.5"
+    ],
+    "duration_hours": 0.12472222222222222,
+    "expected_build": "v253.125.54.5",
+    "failures": [],
+    "light_diagnostic_summaries": 0,
+    "log_sha256": "c1e49b6d01a279d7efd41a9d12a6e8d2147d2ab16cd30542519bb620ac608992",
+    "max_hours": null,
+    "ocean_canvas_errors": 0,
+    "ocean_canvas_lines": 5,
+    "passed": true,
+    "post_job_integrity_summaries": 1,
+    "save_quit_ticket_failures": 0,
+    "schema": 2,
+    "scope_latest_run": true,
+    "scope_start_line": null,
+    "start_center_blocks": [
+      0,
+      0
+    ],
+    "start_chunks": 98596,
+    "start_size_blocks": [
+      5000,
+      5000
+    ],
+    "structured_done_seen": true,
+    "structured_start_seen": true,
+    "throughput_risk_alarms": 0,
+    "warnings": [
+      "no LIGHT-DIAG SUMMARY found; rely on post-job integrity plus in-game inspection"
+    ],
+    "world_uuid": "394a6a31-5bd2-4a17-9ce9-542409a377c0"
+  }
+}

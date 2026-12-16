@@ -16,6 +16,15 @@ evidence = Path('release-evidence/native-54.3')
 build = 'v253.125.54.3'
 source = 'd6b1b4f55ed903d8761584b101500471690bfc99'
 jar = release / 'OceanCanvas-26.2-1.0.jar'
+restart_sha='b2dd2d235b6ee7663ca203db39fd1c233a683e52c9489187164c0737236b0fc1'
+integrated='--integrated' in sys.argv
+if integrated:
+    release=Path('release/26.2-v253.125.54.5')
+    evidence=Path('release-evidence/native-54.5')
+    build='v253.125.54.5'
+    source='44b756de3ff70fe066c0ec49a409728e7399e79d'
+    jar=release/f'oceancanvas-26.2-{build}.jar'
+    restart_sha='470c57f0a146660648b5f7a01d71998abe3effe42ef30f1ac7343a802b55e3cf'
 def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
@@ -25,6 +34,23 @@ with tempfile.TemporaryDirectory() as tmp:
         (candidate/name).write_bytes((release/name).read_bytes())
     (candidate/f'oceancanvas-26.2-{build}.jar').write_bytes(jar.read_bytes())
     _, sha = verify_candidate(candidate, build, source)
+
+if integrated:
+    assert sha=='6159b124f66067ecd6a60b5d94bf7e4a396820b53bd407e590307dfd1070d200'
+    with zipfile.ZipFile(jar) as z:
+        assert z.testzip() is None
+        for cls in ('mod/gui/NativeManagerScreen','v2/ManagerNetwork','v2/RegionProtection','v2/Manager','v2/WorldArchive','v2/RegionJob'):
+            assert 'net/oceancanvas/'+cls+'.class' in z.namelist()
+        assert not any(n.endswith(('MapTest.class','ProjectAudit.class','ManagerTest.class','GuardianTest.class')) for n in z.namelist())
+    game=(evidence/'gameplay.txt').read_text()
+    for mark in ('PROBE PASS live operator','Protected or restored region','PASS repair phase 2',
+                 'shipwreck_treasure','minecraft:diamond','PASS vanilla','PASS rewipe','new_guardians=1'):
+        assert mark in game,mark
+    project=(evidence/'project-audit.txt').read_text()
+    assert project.count('OC_PROJECT_GATE ') == 10
+    verdict = re.search(r'OC_PROJECT_READY (true|false)',project)
+    assert verdict
+    print('Integrated gameplay evidence checked. Project readiness:',verdict[1])
 
 seen = set()
 for width, count in [(500,1024),(4000,62500),(5000,98596),(20000,1562500)]:
@@ -74,7 +100,11 @@ for width, count in [(500,1024),(4000,62500),(5000,98596),(20000,1562500)]:
         assert z.read('creation.saved') == z.read('creation.intent')
         if width == 20000:
             restart = z.read('restart.log')
-            assert digest(restart) == (z.read('restart.log.sha256').decode() if not original else 'b2dd2d235b6ee7663ca203db39fd1c233a683e52c9489187164c0737236b0fc1')
+            assert digest(restart) == (z.read('restart.log.sha256').decode() if not original else restart_sha)
+            if integrated:
+                for mark in ('nearest minecraft:monument','nearest minecraft:shipwreck','Region -20 -20 protected',
+                             'Stale selection','Region -20 -20 unlocked'):
+                    assert mark.encode() in restart
             assert b'PREGEN-ACCEPTANCE-START' not in restart
             for mark in ['OC native COMPLETE 1562500/1562500 queued=0','OC-WATER-PASS',
                          'OC-FLOOR-PASS','OC-BIOME-PASS','BUILD SUCCESSFUL']:

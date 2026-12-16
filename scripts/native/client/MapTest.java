@@ -42,8 +42,13 @@ public class MapTest implements ClientModInitializer {
                 }else if(phase==4 && d.grid().equals("EEEL")){
                     mc.getConnection().sendCommand("oceancanvas manager unlock 0 0 "+before);
                     phase++;
-                }else if(phase==5 && d.grid().equals("EEEL") && d.message().contains("Stale")){
-                    System.out.println("PROBE PASS live operator and read-only map, stale revision refused"); mc.stop();
+                }else if(phase==5 && d.grid().equals("EEEL")){
+                    // A periodic refresh can supersede the one-shot response between samples.
+                    // Check what remains visible on the screen.
+                    var note=s.getClass().getDeclaredField("note");note.setAccessible(true);
+                    if(note.get(s).toString().contains("Stale")){
+                        System.out.println("PROBE PASS live operator and read-only map, stale revision refused"); mc.stop();
+                    }
                 }
             }catch(Exception exc){throw new RuntimeException(exc);}
         });

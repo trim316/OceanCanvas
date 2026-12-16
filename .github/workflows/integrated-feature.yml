@@ -1,0 +1,30 @@
+name: OceanCanvas integrated Fabric feature release
+on:
+  push:
+    branches: [main]
+    paths: ['release/26.2-v253.125.54.5/oceancanvas-26.2-v253.125.54.5.jar']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the measured package, gameplay evidence and stage receipts
+        run: |
+          set -euo pipefail
+          python3 scripts/native/native_diagnostics.py --integrated
+          (cd release/26.2-v253.125.54.5 && sha256sum --check JAR-SHA256.txt)
+          git archive -o OceanCanvas-evidence.zip HEAD release-evidence/native-54.5
+      - name: Publish the versioned mod and disclose project audit status
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          dir=release/26.2-v253.125.54.5
+          gh release create v253.125.54.5 "$dir"/oceancanvas-26.2-v253.125.54.5.jar \
+            "$dir"/README.md "$dir"/JAR-SHA256.txt OceanCanvas-evidence.zip \
+            --target "$GITHUB_SHA" --title "OceanCanvas 26.2 with in-game World Manager" \
+            --notes-file "$dir/README.md"

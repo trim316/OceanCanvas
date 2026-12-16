@@ -1,0 +1,37 @@
+Installed binary SHA256 6159b124f66067ecd6a60b5d94bf7e4a396820b53bd407e590307dfd1070d200
+[18:35:50] [Render thread/INFO]: [STDOUT]: PROBE step=1 operator=false grid=EEEE
+[18:35:50] [Render thread/INFO]: [System] [CHAT] Incorrect argument for command
+[18:35:51] [Render thread/INFO]: [STDOUT]: PROBE step=2 operator=false grid=EEEE
+[18:35:52] [Render thread/INFO]: [STDOUT]: PROBE step=2 operator=false grid=EEEE
+[18:35:53] [Render thread/INFO]: [STDOUT]: PROBE step=2 operator=true grid=EEEE
+[18:35:54] [Render thread/INFO]: [STDOUT]: PROBE step=3 operator=true grid=EEEE
+[18:35:55] [Render thread/INFO]: [STDOUT]: PROBE step=4 operator=true grid=EEEL Region 0 0 protected
+[18:35:56] [Render thread/INFO]: [STDOUT]: PROBE step=5 operator=true grid=EEEL
+[18:35:56] [Render thread/INFO]: [STDOUT]: PROBE PASS live operator and read-only map, stale revision refused
+[20:04:48] [Server thread/INFO]: OC finished COMPLETE 1024/1024 queued=0 rules=1 limit=96 rate=96 limiter=IO elapsedMs=36504
+vanilla {'minecraft:sulfur_caves', 'minecraft:dripstone_caves', 'minecraft:forest', 'minecraft:flower_forest', 'minecraft:plains', 'minecraft:river', 'minecraft:sunflower_plains', 'minecraft:birch_forest'}
+PASS vanilla
+[20:05:36] [Server thread/INFO]: OC finished COMPLETE 1024/1024 queued=0 rules=1 limit=96 rate=96 limiter=IO elapsedMs=16207
+rewipe {'minecraft:ocean'}
+PASS rewipe
+restore neighbor data differences out of 132 0 []
+rewipe neighbor data differences out of 132 0 []
+Counter({'restore block entities': 259, 'rewipe changed raw payload': 242, 'restore loot': 127, 'original block entities': 6, 'rewipe block entities': 6, 'original loot': 6, 'rewipe loot': 6, 'restore minecraft:mineshaft': 2, 'original minecraft:shipwreck': 2, 'rewipe minecraft:shipwreck': 2, 'original minecraft:monument': 1, 'rewipe minecraft:monument': 1, 'restore minecraft:trial_chambers': 1})
+[20:03:00] [Server thread/INFO]: OceanCanvas repair refused: Backup belongs to another creation or is incomplete.
+[20:03:01] [Server thread/INFO]: OceanCanvas repair refused: Protected or restored region
+[20:03:02] [Server thread/INFO]: OceanCanvas repair refused: Repair changed. Preview again.
+[20:03:03] [Server thread/INFO]: OceanCanvas repaired minecraft:monument blocks=2 chests=0 preserved=1
+[20:03:04] [Server thread/INFO]: OceanCanvas repaired minecraft:shipwreck blocks=6 chests=1 preserved=0
+[20:03:04] [Server thread/INFO]: -238, 45, -126 has the following block data: "minecraft:chests/shipwreck_treasure"
+[20:03:05] [Server thread/INFO]: -237, 43, -120 has the following block data: [{count: 7, Slot: 0b, id: "minecraft:diamond"}]
+PASS repair phase 1
+[20:03:20] [Server thread/INFO]: -238, 45, -126 has the following block data: "minecraft:chests/shipwreck_treasure"
+[20:03:20] [Server thread/INFO]: -237, 43, -120 has the following block data: [{count: 7, Slot: 0b, id: "minecraft:diamond"}]
+PASS repair phase 2
+[20:03:45] [Server thread/INFO]: [STDOUT]: TICK_TEST_RESULT ticks=5 new_guardians=1
+[20:03:41] [Server thread/INFO]: (Ocean Canvas) PREGEN-ACCEPTANCE-START build=v253.125.54.5 worldUuid=5e1c11d0-e02a-4c17-98e5-a4c62ae50459 chunks=1024 widthBlocks=500 centerX=0 centerZ=0 heightBlocks=500
+[20:03:44] [Server thread/INFO]: OC PAUSED 0/1024 queued=19 rules=1 limit=128 rate=127 limiter=IO
+[20:03:50] [Server thread/INFO]: PAUSED 19/1024 queued=0 rules=1 limit=128 rate=127 limiter=IO
+[20:03:50] [Server thread/INFO]: OC RUNNING 19/1024 queued=0 rules=1 limit=128 rate=127 limiter=IO
+[20:04:08] [Server thread/INFO]: (Ocean Canvas) PREGEN-ACCEPTANCE-START build=v253.125.54.5 worldUuid=5e1c11d0-e02a-4c17-98e5-a4c62ae50459 chunks=1024 widthBlocks=500 centerX=0 centerZ=0 heightBlocks=500
+[20:04:37] [Server thread/INFO]: OC finished COMPLETE 1024/1024 queued=0 rules=1 limit=128 rate=128 limiter=IO elapsedMs=28265
