@@ -35,9 +35,11 @@ public final class NativeCanvas {
     final Set<RegionJob.Region> vanilla;
     final RegionProtection protection;
     private final RegionJob.Region job;
-    private int total() { return job!=null?1024:expansion.work!=null?expansion.work.length:expansion.depth==0?side*side:(int)area.intersectingChunks()-expansion.excluded.cardinality(); }
+    private final ChunkJob policy;
+    private final int[] workflow;
+    private int total() { return workflow!=null?workflow.length: job!=null?1024:expansion.work!=null?expansion.work.length:expansion.depth==0?side*side:(int)area.intersectingChunks()-expansion.excluded.cardinality(); }
     boolean restricted(int x,int z) {
-        return expansion.excluded(x>>4,z>>4) || RegionJob.includes(protection.locks(),x,z) || RegionJob.includes(vanilla,x,z);
+        return expansion.excluded(x>>4,z>>4) || RegionJob.includes(protection.locks(),x,z) || policy.vanilla(x>>4,z>>4,vanilla);
     }
     private final Path directory;
     private volatile Throwable storageFailure;
@@ -46,6 +48,7 @@ public final class NativeCanvas {
     private final SaveWindow writes = new SaveWindow(8192);
     private long waitingSince;
     private boolean paused;
+    final List<StructurePolicy.Rule> structures;
     final int rules=rules();
     private static int rules() {
         return (flag("vegetation",false)?1:0) | (flag("monuments",true)?0:2) | (flag("shipwrecks",true)?0:4);
@@ -150,6 +153,9 @@ public final class NativeCanvas {
             throw new java.io.IOException("Healthy completed canvas required");
         if(Files.getFileStore(directory).getUsableSpace()<2_000_000_000L)
             throw new java.io.IOException("Low disk space");
+        var currentPolicy=ChunkJob.load(directory.resolve(ChunkJob.MASK));
+        if(!currentPolicy.selected.equals(policy.selected)||!currentPolicy.natural.equals(policy.natural))
+            throw new java.io.IOException("Chunk policy changed");
         if(!protection.intact() || !vanilla.equals(RegionJob.read(directory.resolve(RegionJob.VANILLA))))
             throw new java.io.IOException("Region records changed. Restart before editing.");
         return checkpoint.savedIdentity();
@@ -175,6 +181,9 @@ public final class NativeCanvas {
         var original=new CanvasGeometry(-size/2,-size/2,size/2,size/2);
         Path root=s.getWorldPath(LevelResource.ROOT), dir=root.resolve("oceancanvas-native");
         directory=dir;
+        policy=ChunkJob.load(dir.resolve(ChunkJob.MASK));
+        var tasks=ChunkJob.load(dir.resolve(ChunkJob.PENDING));
+        workflow=tasks.selected.isEmpty()?null:tasks.selected.stream().toArray();
         vanilla=RegionJob.read(dir.resolve(RegionJob.VANILLA));
         protection=new RegionProtection(dir);
         Path pendingJob=dir.resolve(RegionJob.JOB);
@@ -188,6 +197,7 @@ public final class NativeCanvas {
         var options=s.getWorldGenSettings().options();
         var spec=new CanvasCreationCheckpoint.Spec("minecraft:overworld",options.seed(),"26.2",original,PLAN,options.generateStructures(),rules);
         CanvasCreationCheckpoint initial;
+        structures=StructurePolicy.open(dir);
         if (Files.exists(dir.resolve("creation.intent"))) {
             initial=CanvasCreationCheckpoint.resume(dir,spec);
             if (Files.exists(dir.resolve("creation.saved"))) {
@@ -206,7 +216,16 @@ public final class NativeCanvas {
         checkpoint=expansion.receipt;
         for(var r:vanilla)if(!r.inside(area))throw new IllegalStateException("Invalid vanilla region");
         if(job!=null && (!job.inside(area)||expansion.work!=null))throw new IllegalStateException("Conflicting jobs");
-        if(expansion.work!=null)state="READY";
+        if(workflow!=null){
+            if(job!=null||expansion.work!=null||!Files.exists(dir.resolve("creation.saved")))throw new IllegalStateException("Job conflict");
+            for(int k:workflow){
+                var p=Expansion.pos(k);
+                if(!policy.selected.get(k)||policy.natural.get(k)!=tasks.natural.get(k)||expansion.excluded(p.x(),p.z())||
+                    area.coverage(p.x(),p.z())!=CanvasGeometry.Coverage.FULL||RegionJob.includes(protection.locks(),p.getMinBlockX(),p.getMinBlockZ()))
+                    throw new IllegalStateException("Unsafe workflow");
+            }
+        }
+        if(workflow!=null||expansion.work!=null)state="READY";
         if(state.equals("COMPLETE"))verified=total();
         if(expansion.depth>0)LOG.info("OC expanded bounds {} depth={} retained={}",Expansion.bounds(area),expansion.depth,expansion.excluded.cardinality());
         LOG.info("OC native {}", status());
@@ -242,7 +261,7 @@ public final class NativeCanvas {
     private boolean inside(ServerLevel level, ChunkPos p) {
         return level.getServer()==server && level.dimension()==Level.OVERWORLD &&
             !expansion.excluded(p.x(),p.z()) && area.coverage(p.x(),p.z())!=CanvasGeometry.Coverage.OUTSIDE &&
-            !RegionJob.includes(vanilla,p.getMinBlockX(),p.getMinBlockZ());
+            !policy.vanilla(p.x(),p.z(),vanilla);
     }
     public static boolean inCanvas(ServerLevel level, ChunkPos p) {
         var n=current;
@@ -301,7 +320,7 @@ public final class NativeCanvas {
         if(state.equals("COMPLETE") || state.equals("FAILED")) return;
         try {
             if(start==0) { start=lastProgress=System.nanoTime(); state="RUNNING";
-                if(job==null) scheduler.start(directory,area.maxXExclusive()-area.minX(),total(),checkpoint.operationId());
+                if(job==null&&workflow==null) scheduler.start(directory,area.maxXExclusive()-area.minX(),total(),checkpoint.operationId());
             }
             if(storageFailure!=null) throw new IllegalStateException("Chunk storage failure",storageFailure);
             if(verified>=nextSpaceCheck) {
@@ -346,6 +365,14 @@ public final class NativeCanvas {
                 LOG.info("OC edge light verification checked={} rechecks={} outstanding={}",checkedEdges,relightRequests,lightChecks.size());
                 checkpoint.acknowledgeSave();
                 if(job!=null) Files.delete(directory.resolve(RegionJob.JOB));
+                else if(workflow!=null){
+                    var path=directory.resolve(ChunkJob.PENDING);
+                    var tasks=ChunkJob.load(path);
+                    String report="stages=regenerate,pregen,heightmaps,lighting,save\nverifiedFullAndLit="+verified+
+                        "\nvanilla="+tasks.natural.cardinality()+"\nelapsedMillis="+millis()+"\n"+Files.readString(path);
+                    Expansion.publish(directory.resolve("workflow-"+UUID.randomUUID()+".txt"),report.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    Files.delete(directory.resolve(ChunkJob.PENDING));
+                }
                 else scheduler.finish(diagnosticRoot(),verified,pending.size(),issued.size(),millis());
                 state="COMPLETE";
                 LOG.info("OC finished {} elapsedMs={}",status(),millis());
@@ -382,6 +409,7 @@ public final class NativeCanvas {
     // Visit compact 16-row strips. The final strip may be shorter.
     private ChunkPos position(int i) {
         if(expansion.work!=null)return Expansion.pos(expansion.work[i]);
+        if(workflow!=null)return Expansion.pos(workflow[i]);
         if(job!=null) return new ChunkPos(job.x()*32+i%32,job.z()*32+i/32);
         int startRow=(i/side/16)*16;
         int rows=Math.min(16,side-startRow);
@@ -396,7 +424,7 @@ public final class NativeCanvas {
      * phases and let Minecraft recompute suspect cells before retirement. */
     private boolean edgeLightingReady(LevelChunk chunk) {
         var pos=chunk.getPos();
-        if(job!=null || usesNativeTerrain(server.overworld(),pos)) return true;
+        if(workflow!=null || job!=null || usesNativeTerrain(server.overworld(),pos)) return true;
         var prior=lightChecks.get(pos);
         if(prior!=null) {
             if(!prior.barrier().isDone()) return false;
@@ -447,9 +475,16 @@ public final class NativeCanvas {
     private void verify(ChunkAccess c) {
         if(!c.isLightCorrect() || c.getPersistedStatus()!=ChunkStatus.FULL)
             throw new IllegalStateException("Incomplete "+c.getPos());
-        if(job!=null && vanilla.contains(job)) {
-            for(var type:ChunkStatus.FINAL_HEIGHTMAPS)
-                if(!c.hasPrimedHeightmap(type)) throw new IllegalStateException("Missing "+type);
+        if(policy.vanilla(c.getPos().x(),c.getPos().z(),vanilla)) {
+            var check=new BlockPos.MutableBlockPos();
+            for(var type:ChunkStatus.FINAL_HEIGHTMAPS){
+                if(!c.hasPrimedHeightmap(type))throw new IllegalStateException("Missing "+type);
+                if(workflow!=null)for(int x=0;x<16;x++)for(int z=0;z<16;z++){
+                    int y=c.getMinY()+16*c.getHighestFilledSectionIndex()+15;
+                    while(y>=c.getMinY()&&!type.isOpaque().test(c.getBlockState(check.set(x,y,z))))y--;
+                    if(c.getHeight(type,x,z)!=y)throw new IllegalStateException("Vanilla height mismatch "+c.getPos());
+                }
+            }
             return;
         }
         boolean structure=usesNativeTerrain(server.overworld(),c.getPos()) &&

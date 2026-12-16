@@ -598,6 +598,43 @@ public final class PlanningScreen extends Screen {
         }
         points(pts);
     }
+    private static java.awt.geom.Area polygon(List<Point> points){
+        if(points.size()<3||points.size()>512)throw new IllegalArgumentException();
+        var path=new java.awt.geom.Path2D.Double(java.awt.geom.Path2D.WIND_EVEN_ODD);
+        path.moveTo(points.getFirst().x(),points.getFirst().z());
+        for(int i=1;i<points.size();i++)path.lineTo(points.get(i).x(),points.get(i).z());
+        path.closePath();
+        return new java.awt.geom.Area(path);
+    }
+    private void combinePolygon(){
+        String name=value();
+        var choices=sheet.paths().stream().filter(p->!p.id().equals(vector.id())&&p.name().equalsIgnoreCase(name)).toList();
+        if(choices.size()!=1||!isClosed(vector.type())||!isClosed(choices.getFirst().type())){
+            message="Enter another closed shape name";return;
+        }
+        var shape=polygon(vector.points());
+        var operand=polygon(choices.getFirst().points());
+        switch(combine){
+            case 1 -> shape.add(operand);
+            case 2 -> shape.subtract(operand);
+            case 3 -> shape.intersect(operand);
+            default -> {message="Choose Add, Subtract or Intersect in Tools";return;}
+        }
+        var result=new ArrayList<Point>();
+        var xy=new double[6];
+        for(var iter=shape.getPathIterator(null);!iter.isDone();iter.next()){
+            int type=iter.currentSegment(xy);
+            if(type==java.awt.geom.PathIterator.SEG_CLOSE)continue;
+            if(type==java.awt.geom.PathIterator.SEG_MOVETO&&!result.isEmpty()){
+                message="Result has holes or separate islands";return;
+            }
+            var p=new Point((int)Math.round(xy[0]),(int)Math.round(xy[1]));
+            if(result.isEmpty()||!result.getLast().equals(p))result.add(p);
+        }
+        if(result.size()>1&&result.getFirst().equals(result.getLast()))result.removeLast();
+        if(result.size()<3||polygon(result).isEmpty()){message="Empty result";return;}
+        points(result);selected.clear();focus=-1;
+    }
     private void group(){
         String name=value();
         var choices=sheet.paths().stream().filter(p->p.name().equalsIgnoreCase(name)&&!p.id().equals(vector.id())).toList();
@@ -609,14 +646,14 @@ public final class PlanningScreen extends Screen {
             wide(g,0,"Tool: "+TOOLS[tool],()->{tool=(tool+1)%TOOLS.length;trace.clear();});
             pair(g,1,COMBINE[combine],()->combine=(combine+1)%4,"Move",edit&&!selected.isEmpty()?this::movePicked:null);
             pair(g,2,"Bezier",edit?()->{var a=nums(2);handle(a[0],a[1]);}:null,"Taper",edit?()->{var a=nums(2);instruction("VARWIDTH","VARWIDTH="+a[0]+","+a[1]);}:null);
-            pair(g,3,"Y range",edit?()->{var a=nums(2);instruction("CLIFF_Y","CLIFF_Y="+a[0]+","+a[1]);}:null,"Buffer",edit?()->points(OceanCanvasGeometry.radialOffset(vector.points(),number(-512,512))):null);
+            pair(g,3,"Y / Solid",edit?()->{var a=nums(2);instruction("CLIFF_Y","CLIFF_Y="+a[0]+","+a[1]);}:null,"Buffer",edit?()->points(OceanCanvasGeometry.radialOffset(vector.points(),number(-512,512))):null);
             pair(g,4,"Parent",edit?this::group:null,solo?"Show all":"Solo",()->solo=!solo);
             pair(g,5,"Undo",edit&&!undo.isEmpty()?()->{vector=undo.removeLast();focus=-1;selected.clear();}:null,"Save",edit?()->save(false):null);
             wide(g,6,"Study settings",()->tab=6);
             wide(g,7,"Back to draw",()->tab=0);
         }else{
             wide(g,0,"Layer opacity %",()->alpha=number(5,100)*255/100);
-            wide(g,1,"Clear selection",()->{selected.clear();message="Selection cleared";});
+            pair(g,1,"Clear picks",()->{selected.clear();message="Selection cleared";},"Polygon op",edit?this::combinePolygon:null);
             wide(g,2,"Clear guide settings",edit?()->update("guideData",""):null);
             wide(g,3,"Show parent",vector!=null&&!vector.parentId().isEmpty()?()->{
                 vector=sheet.paths().stream().filter(p->p.id().equals(vector.parentId())).findFirst().orElseThrow();

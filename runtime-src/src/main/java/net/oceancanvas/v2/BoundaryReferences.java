@@ -21,7 +21,27 @@ final class BoundaryReferences {
         return Collections.unmodifiableSet(scan.crossings);
     }
 
+    private BitSet mask;
+    private final Map<RegionJob.Region,BitSet> halo=new HashMap<>();
+    static Set<String> scan(ZipFile zip,BitSet mask)throws IOException{
+        var scan=new BoundaryReferences(null);
+        scan.mask=mask;
+        for(int k:mask.stream().toArray()){
+            int x=k%1250-625,z=k/1250-625;
+            for(int j=z-8;j<=z+8;j++)for(int i=x-8;i<=x+8;){
+                int end=Math.min(x+8,i|31);
+                if((i>>5)<-20||(i>>5)>19||(j>>5)<-20||(j>>5)>19)throw new IOException("Outside safe inspection range");
+                scan.halo.computeIfAbsent(new RegionJob.Region(i>>5,j>>5),r->new BitSet())
+                    .set((j&31)*32+(i&31),(j&31)*32+(end&31)+1);
+                i=end+1;
+            }
+        }
+        for(var r:scan.halo.keySet())scan.inspect(zip,r.x(),r.z());
+        return scan.crossings;
+    }
+
     private boolean selected(int x,int z) {
+        if(mask!=null)return ChunkJob.has(mask,x,z);
         return x>>5==target.x() && z>>5==target.z();
     }
 
@@ -38,9 +58,11 @@ final class BoundaryReferences {
         ByteBuffer buf=ByteBuffer.wrap(data);
         for(int i=0;i<1024;i++) {
             int x=rx*32+i%32,z=rz*32+i/32;
+            if(mask!=null){if(!halo.get(new RegionJob.Region(rx,rz)).get(i))continue;}else{
             int dx=x-target.x()*32,dz=z-target.z()*32;
             // Reference generation has an eight-chunk radius on either side.
             if(dx< -8 || dx>39 || dz< -8 || dz>39) continue;
+            }
             int address=buf.getInt(i*4);
             long offset=(address>>>8)*4096L;
             if(offset<8192 || offset+5>data.length) throw new IOException("Missing chunk "+x+","+z);

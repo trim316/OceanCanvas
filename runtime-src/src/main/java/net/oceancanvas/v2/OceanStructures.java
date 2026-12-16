@@ -32,20 +32,44 @@ public final class OceanStructures {
         var pos=chunk.getPos();
         long seed=level.getSeed();
         int rules=NativeCanvas.session().rules;
+        var policies=NativeCanvas.session().structures;
+        if(!policies.isEmpty()){
+            for(var rule:policies){
+                if(!enabled(rule,rules)||!rule.matches(seed,pos))continue;
+                for(var higher:policies){
+                    if(higher==rule)break;
+                    if(enabled(higher,rules))for(int x=-5;x<=5;x++)for(int z=-5;z<=5;z++)
+                        if(higher.matches(seed,new ChunkPos(pos.x()+x,pos.z()+z)))return;
+                }
+                make(context,chunk,switch(rule.kind()){
+                    case "ship" -> BuiltinStructures.SHIPWRECK;
+                    case "monument" -> BuiltinStructures.OCEAN_MONUMENT;
+                    case "warm" -> BuiltinStructures.OCEAN_RUIN_WARM;
+                    case "cold" -> BuiltinStructures.OCEAN_RUIN_COLD;
+                    default -> BuiltinStructures.RUINED_PORTAL_OCEAN;
+                },rule);
+                return;
+            }
+            return;
+        }
         if ((rules&2)==0 && candidate(MONUMENTS,seed,pos)) {
-            make(context,chunk,BuiltinStructures.OCEAN_MONUMENT);
+            make(context,chunk,BuiltinStructures.OCEAN_MONUMENT,null);
         } else if ((rules&4)==0 && candidate(SHIPS,seed,pos)) {
             for(int x=-3;x<=3;x++) for(int z=-3;z<=3;z++)
                 if((rules&2)==0 && candidate(MONUMENTS,seed,new ChunkPos(pos.x()+x,pos.z()+z))) return;
-            make(context,chunk,BuiltinStructures.SHIPWRECK);
+            make(context,chunk,BuiltinStructures.SHIPWRECK,null);
         }
+    }
+
+    private static boolean enabled(StructurePolicy.Rule rule,int bits){
+        return !(rule.kind().equals("monument")&&(bits&2)!=0||rule.kind().equals("ship")&&(bits&4)!=0);
     }
 
     private static boolean candidate(RandomSpreadStructurePlacement grid,long seed,ChunkPos pos) {
         return grid.getPotentialStructureChunk(seed,pos.x(),pos.z()).equals(pos);
     }
 
-    private static void make(WorldGenContext context,ChunkAccess chunk,ResourceKey<Structure> key) {
+    private static void make(WorldGenContext context,ChunkAccess chunk,ResourceKey<Structure> key,StructurePolicy.Rule rule) {
         var level=context.level();
         var access=level.registryAccess();
         var structure=access.lookupOrThrow(Registries.STRUCTURE).getOrThrow(key);
@@ -55,6 +79,9 @@ public final class OceanStructures {
             chunk.getPos(),0,chunk,b->true);
         if(start.isValid()) {
             var bb=start.getBoundingBox();
+            for(int x=bb.minX()>>4;x<=bb.maxX()>>4;x++)for(int z=bb.minZ()>>4;z<=bb.maxZ()>>4;z++){
+                if((rule!=null&&rule.chance(x,z)==0)||NativeCanvas.session().restricted(x*16,z*16))return;
+            }
             if(NativeCanvas.usesNativeTerrain(level,new ChunkPos(bb.minX()>>4,bb.minZ()>>4))
                 && NativeCanvas.usesNativeTerrain(level,new ChunkPos(bb.maxX()>>4,bb.maxZ()>>4)))
                 chunk.setStartForStructure(structure.value(),start);
@@ -63,7 +90,10 @@ public final class OceanStructures {
 
     public static boolean ocean(Structure structure, ServerLevel level) {
         var registry=level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
-        return structure==registry.getOrThrow(BuiltinStructures.SHIPWRECK).value()
+        return structure==registry.getOrThrow(BuiltinStructures.OCEAN_RUIN_COLD).value()
+            || structure==registry.getOrThrow(BuiltinStructures.OCEAN_RUIN_WARM).value()
+            || structure==registry.getOrThrow(BuiltinStructures.RUINED_PORTAL_OCEAN).value()
+            || structure==registry.getOrThrow(BuiltinStructures.SHIPWRECK).value()
             || structure==registry.getOrThrow(BuiltinStructures.OCEAN_MONUMENT).value();
     }
 

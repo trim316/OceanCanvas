@@ -36,7 +36,7 @@ public final class RegionJob {
     static boolean includes(Set<Region> regions,int blockX,int blockZ) {
         return !regions.isEmpty() && (blockX>>9)>=-20 && (blockX>>9)<=19 && (blockZ>>9)>=-20 && (blockZ>>9)<=19 && regions.contains(new Region(blockX>>9,blockZ>>9));
     }
-    private static byte[] entry(ZipFile zip,String name) throws IOException {
+    static byte[] entry(ZipFile zip,String name) throws IOException {
         var e=zip.getEntry(DIR+name);
         if(e==null || e.getSize()<1 || e.getSize()>4096) throw new IOException("Invalid "+name);
         try(var in=zip.getInputStream(e)) {return in.readNBytes(4097);}
@@ -63,7 +63,7 @@ public final class RegionJob {
             }
         }
     }
-    private static String hash(Path file) throws Exception {
+    static String hash(Path file) throws Exception {
         var digest=MessageDigest.getInstance("SHA-256");
         try(var stream=new DigestInputStream(Files.newInputStream(file),digest)) {
             stream.transferTo(OutputStream.nullOutputStream());
@@ -83,6 +83,7 @@ public final class RegionJob {
         String base="dimensions/minecraft/overworld/";
         try(var zip=new ZipFile(input.toFile())) {
             check(zip,r);
+            if(zip.getEntry(DIR+ChunkJob.MASK)!=null)throw new IOException("Use ChunkJob for worlds with chunk policies");
             if(zip.getEntry(base+"region/"+file)==null) throw new IOException("Missing terrain");
             if(zip.stream().anyMatch(e->e.getName().endsWith(".mcc"))) throw new IOException("External chunks unsupported");
         }

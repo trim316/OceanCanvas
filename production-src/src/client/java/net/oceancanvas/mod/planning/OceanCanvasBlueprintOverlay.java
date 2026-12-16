@@ -54,7 +54,12 @@ public final class OceanCanvasBlueprintOverlay {
     public enum PerformancePreset { PERFORMANCE, BALANCED, LONG_RANGE, CUSTOM }
 
     private record Segment(double x1,double y1,double z1,double x2,double y2,double z2,
-                           double width1,double width2,int argb) { }
+                           double width1,double width2,int argb,double[] face) {
+        Segment(double x,double y,double z,double u,double v,double w,double a,double b,int color){
+            this(x,y,z,u,v,w,a,b,color,null);
+        }
+        static Segment quad(int color,double... face){return new Segment(0,0,0,0,0,0,0,0,color,face);}
+    }
     private record ReferenceTile(String cacheId,int lod,int tileX,int tileY,double opacity,
                                  double x0,double z0,double x1,double z1,double y,float minU,float minV,float u,float v) { }
     private record FrameState(List<Segment> segments,List<ReferenceTile> referenceTiles, Vec3 camera) {
@@ -329,6 +334,13 @@ public final class OceanCanvasBlueprintOverlay {
     }
 
     private static void emitRibbon(Matrix4fc pose,VertexConsumer out,Segment s,float alphaScale){
+        if(s.face()!=null){
+            int color=s.argb();
+            double[] f=s.face();
+            for(int i=0;i<12;i+=3)vertex(out,pose,f[i],f[i+1],f[i+2],
+                ((color>>>16)&255)/255f,((color>>>8)&255)/255f,(color&255)/255f,(color>>>24)/255f*alphaScale*.62f);
+            return;
+        }
         double dx=s.x2()-s.x1(),dz=s.z2()-s.z1(),len=Math.hypot(dx,dz);
         if(len<1.0e-5){
             if(Math.abs(s.y2()-s.y1())<0.01)return;
@@ -374,6 +386,34 @@ public final class OceanCanvasBlueprintOverlay {
 
 
     /** Render-only 3D context for semantic footprints. Authored elevation profiles win over provisional semantic heights. */
+    // Split caps into horizontal slabs. Each even-odd interval yields one trapezoid.
+    private record Edge(int[] a,int[] b){
+        double at(double z){return a[0]+(z-a[1])*(b[0]-a[0])/(b[1]-a[1]);}
+    }
+    private static void solid(List<Segment> out,List<int[]> points,double low,double high,int color){
+        if(high<=low)return;
+        var faces=new java.util.ArrayList<Segment>();
+        var levels=points.stream().mapToInt(p->p[1]).distinct().sorted().toArray();
+        var edges=new java.util.ArrayList<Edge>();
+        for(int i=0;i<points.size();i++){
+            int[] a=points.get(i),b=points.get((i+1)%points.size());
+            faces.add(Segment.quad(color,a[0],low,a[1],b[0],low,b[1],b[0],high,b[1],a[0],high,a[1]));
+            if(a[1]!=b[1])edges.add(new Edge(a,b));
+        }
+        for(int i=1;i<levels.length;i++){
+            double z=levels[i-1],w=levels[i],mid=(z+w)*.5;
+            var strip=edges.stream().filter(e->(e.a[1]<mid)!=(e.b[1]<mid))
+                .sorted(java.util.Comparator.comparingDouble(e->e.at(mid))).toList();
+            for(int j=1;j<strip.size();j+=2){
+                Edge a=strip.get(j-1),b=strip.get(j);
+                faces.add(Segment.quad(color,a.at(z),low,z,b.at(z),low,z,b.at(w),low,w,a.at(w),low,w));
+                faces.add(Segment.quad(color,a.at(w),high,w,b.at(w),high,w,b.at(z),high,z,a.at(z),high,z));
+                if(out.size()+faces.size()>MAX_VECTOR_SEGMENTS_PER_FRAME)return;
+            }
+        }
+        if(out.size()+faces.size()<=MAX_VECTOR_SEGMENTS_PER_FRAME)out.addAll(faces);
+    }
+
     private static void addSemanticEnvelope(LevelExtractionContext context,Vec3 camera,List<Segment> out,
                                             OceanCanvasZoneClientCache.PlanningVector vector,List<int[]> points,double[] along,double groupOpacity){
         if(points.size()<2||out.size()>=MAX_VECTOR_SEGMENTS_PER_FRAME)return;
@@ -383,6 +423,8 @@ public final class OceanCanvasBlueprintOverlay {
         if(!authored&&height<=0D&&cliff==null)return;
         int argb=applyAlpha(vector.strokeArgb(),(float)(opacity*groupOpacity*0.42D));
         boolean closed=isClosed(vector.type());
+        if(closed&&cliff!=null&&points.size()>=3&&points.size()<=512)
+            solid(out,points,Math.min(cliff[0],cliff[1]),Math.max(cliff[0],cliff[1]),argb);
         int step=Math.max(1,points.size()/48);
         for(int i=0;i<points.size()&&out.size()<MAX_VECTOR_SEGMENTS_PER_FRAME;i+=step){
             int[] a=points.get(i);
