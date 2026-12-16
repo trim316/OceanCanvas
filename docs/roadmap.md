@@ -1,10 +1,16 @@
 # Release reconciliation for Minecraft Java 26.2
 
+## V1.2 World Health
+
+[Install and operate](../release/v1.2/README.md) · [Validation](../release-evidence/v1.2)
+
+Build 26.2-v253.125.56.0 adds a versioned health snapshot to the Control Center, server-side diagnostics and recovery actions. Update both ends. Existing region and creation formats are unchanged. The heatmap samples nearby loaded chunks and resets on restart. Independent scale audits remain separate. V1.3 planning and Blueprint work is next.
+
 ## V1.1 Control Center
 
 [Install and operate](../release/v1.1/README.md) · [Validation](../release-evidence/v1.1)
 
-26.2-v253.125.55.0 adds a versioned map protocol, named region groups and server-authoritative batch actions. Match the client and server versions. Zone names live in zones.regions beside the unchanged protected.regions. No generation or checkpoint format changes. Grouping is independent of protection. V1.2 health and recovery work remains next.
+26.2-v253.125.55.0 adds a versioned map protocol, named region groups and server-authoritative batch actions. Match the client and server versions. Zone names live in zones.regions beside the unchanged protected.regions. No generation or checkpoint format changes. Grouping is independent of protection.
 
 ## V1.0 integrated engine status
 
@@ -46,7 +52,7 @@ Validated means implemented and validated in the stated scope. Unverified means 
 | Release | Status | Historical functionality to reconnect and remaining work |
 | --- | --- | --- |
 | V1.1 | Validated for native region management | Control Center, Mod Menu routing, coordinate and scattered selection, Inspector, named zones, batch protection rules, zoom and live refresh. Whole regions only. Terrain generation rules stay world-wide. |
-| V1.2 | Deferred | DeepHealthService, metadata seal repair and diagnostic watchdogs. Add physical scans, heatmaps, recovery dashboard, failure trends, read-only fallback and repair previews. |
+| V1.2 | Validated for the documented native scope | Physical scan, heatmap, failure trends, reports, read-only fallback and previewed metadata and selective structure recovery. No unattended physical rollback. |
 | V1.3 | Deferred | Planning vectors, geometry editor and snapping, tiled assets, registration, Blueprint overlay, projection and analysis. Complete missing-asset recovery, projection, advanced geometry and analysis listed below. |
 | V1.4 | Deferred | ProjectData, notes, scenarios and stages. Add hierarchy, dependencies, changelog, snapshot comparisons, Atlas, Timeline and export. |
 | V1.5 | Deferred | ExpansionPlanner, asymmetric bounds migration, capacity forecasts, portability and .oceanproject import/export. Multiple canvases and dimensions follow Overworld stability. |

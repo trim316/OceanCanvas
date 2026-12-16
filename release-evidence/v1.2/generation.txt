@@ -1,0 +1,5 @@
+Candidate oceancanvas-26.2-v253.125.56.0.jar c921687061bf8607d7581909162941f6f55e40434f9d9d58fcbea5b63b91085f
+[08:47:53] [Server thread/INFO]: (Ocean Canvas) PREGEN-ACCEPTANCE-START build=v253.125.56.0 worldUuid=3c6d4d59-0648-4589-9552-db0a1ca6375a chunks=1024 widthBlocks=500 centerX=0 centerZ=0 heightBlocks=500
+[08:48:13] [Server thread/INFO]: (Ocean Canvas) PREGEN-ACCEPTANCE-DONE build=v253.125.56.0 worldUuid=3c6d4d59-0648-4589-9552-db0a1ca6375a chunks=1024
+[08:48:13] [Server thread/INFO]: OC finished COMPLETE 1024/1024 queued=0 rules=1 limit=128 rate=128 limiter=IO elapsedMs=20263
+BUILD SUCCESSFUL in 40s
