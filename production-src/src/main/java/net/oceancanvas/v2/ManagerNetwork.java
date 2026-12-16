@@ -59,6 +59,7 @@ public record ManagerNetwork(int width, UUID revision, String grid, String zones
         PayloadTypeRegistry.serverboundPlay().register(Edit.TYPE,Edit.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(TYPE,CODEC);
         PlanChannel.register();
+        Projects.register();
         if(!NativeCanvas.enabled())return;
         ServerPlayNetworking.registerGlobalReceiver(Edit.TYPE,(p,ctx)->ctx.server().execute(()->{
             if(!ctx.player().hasDisconnected())edit(ctx.player().createCommandSourceStack(),p);
