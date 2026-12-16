@@ -11,6 +11,7 @@ import net.oceancanvas.v2.operation.CanvasProtection;
 public final class CanvasCreationCheckpointTest {
     public static void main(String[] args) throws IOException {
         testOperationLeases();
+        testDiscovery();
         var root = Files.createTempDirectory("oceancanvas-v2-checkpoint-");
         var stagedDirectory = root.resolve("interrupted");
         var completedDirectory = root.resolve("completed");
@@ -98,6 +99,48 @@ public final class CanvasCreationCheckpointTest {
             Files.delete(root);
         }
         System.out.println("CanvasCreationCheckpointTest PASS");
+    }
+
+    private static void testDiscovery() throws IOException {
+        var root = Files.createTempDirectory("oceancanvas-v2-inventory-");
+        var first = root.resolve("first");
+        var second = root.resolve("second");
+        var unexpected = root.resolve("unexpected");
+        var profile = new OceanSectionPlan(-64, 320, 40, 70);
+        var a = new CanvasGeometry(-511, -509, -498, -500);
+        var b = new CanvasGeometry(32, 48, 49, 65);
+        var dimension = "minecraft:overworld";
+        try {
+            refuses(() -> CanvasProtection.discover(first, 261203, "26.2"));
+            if (CanvasProtection.discover(root, 261203, "26.2").overlaps(dimension, a)) {
+                throw new AssertionError("empty inventory protects terrain");
+            }
+            CanvasCreationCheckpoint.begin(first, new CanvasCreationCheckpoint.Spec(
+                    dimension, 261203, "26.2", a, profile, false)).acknowledgeSave();
+            var pending = CanvasCreationCheckpoint.begin(second, new CanvasCreationCheckpoint.Spec(
+                    dimension, 261203, "26.2", b, profile, false));
+            refuses(() -> CanvasProtection.discover(root, 261203, "26.2"));
+            pending.acknowledgeSave();
+            var discovered = CanvasProtection.discover(root, 261203, "26.2");
+            if (!discovered.overlaps(dimension, a) || !discovered.overlaps(dimension, b)
+                    || !discovered.protectsChunk(dimension, 3, 4)
+                    || discovered.overlaps("minecraft:the_nether", b)
+                    || discovered.overlaps(dimension, new CanvasGeometry(0, 0, 1, 1))) {
+                throw new AssertionError("discovered inventory lost exact protection");
+            }
+            refuses(() -> CanvasProtection.discover(root, 261204, "26.2"));
+            refuses(() -> CanvasProtection.discover(root, 261203, "wrong-version"));
+            Files.writeString(unexpected, "unknown inventory entry");
+            refuses(() -> CanvasProtection.discover(root, 261203, "26.2"));
+            Files.delete(unexpected);
+            Files.write(second.resolve("creation.saved"), new byte[] {0}, StandardOpenOption.APPEND);
+            refuses(() -> CanvasProtection.discover(root, 261203, "26.2"));
+        } finally {
+            Files.deleteIfExists(unexpected);
+            cleanCheckpoint(first);
+            cleanCheckpoint(second);
+            Files.delete(root);
+        }
     }
 
     private static void testOperationLeases() {
