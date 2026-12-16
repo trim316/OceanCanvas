@@ -187,7 +187,7 @@ public final class NativeManagerScreen extends Screen {
         String[] status=data.status().split(" ");
         String summary=page==2?data.status():status[0]+"   "+(status.length>1?status[1]:"")+" chunks   /   "+data.width()+" blocks   /   "+(data.operator()?"Operator":"View only");
         label(g,summary,9,18,width-15,muted);
-        if(width>415)label(g,"NORTH   /   "+visible()+" x "+visible()+"   /   Wheel to zoom",width-224,5,158,muted);
+        if(width>430)label(g,"N  /  "+visible()+"x"+visible()+"  /  Scroll: zoom",width-224,5,158,muted);
         int hover=at(mx,my);
         for(int i=0;i<zones.length;i++){
             int col=i%side()-originX,row=i/side()-originZ;
@@ -218,7 +218,7 @@ public final class NativeManagerScreen extends Screen {
         }
         int i=hover>=0?hover:selected,n=selection.cardinality();
         int locked=(int)selection.stream().filter(j->data.grid().charAt(j)=='L').count();
-        label(g,n+" selected / "+locked+" locks",x,36,125,mint);
+        label(g,n+" sel / "+locked+" locked",x,36,125,mint);
         label(g,i<0?"Pick a region":"R "+rx(i)+", "+rz(i)+"  "+switch(data.grid().charAt(i)){
             case 'L'->"Protected";case 'V'->"Vanilla";case 'E'->"Edge";default->"Canvas";
         },x,49,125,white);

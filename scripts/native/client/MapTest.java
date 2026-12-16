@@ -30,6 +30,18 @@ public class MapTest implements ClientModInitializer {
                 if(d==null)return;
                 System.out.println("PROBE step="+phase+" operator="+d.operator()+" grid="+d.grid()+" "+d.message());
                 int x=s.width-80;
+                if(phase==1 && d.grid().equals("EEEL") && d.zones().equals("Harbor,,,Harbor") && !d.operator()){
+                    click(s,(s.width-139)/2+1,s.height/2+4);
+                    phase=200;return;
+                }
+                if(phase>=200){
+                    if(phase==210)net.minecraft.client.Screenshot.grab(mc,true);
+                    if(phase==212){
+                        if(!d.grid().equals("EEEL")||!d.zones().equals("Harbor,,,Harbor"))throw new AssertionError("restart");
+                        System.out.println("PROBE PASS restart Harbor,,,Harbor EEEL");mc.stop();
+                    }
+                    phase++;return;
+                }
                 if(d.width()==4000){
                     int left=(s.width-139)/2,top=s.height/2+3;
                     if(phase==1){
@@ -40,6 +52,7 @@ public class MapTest implements ClientModInitializer {
                         if(span.getInt(s)!=4)throw new AssertionError("zoom in");
                         s.mouseScrolled(left+2,top+2,0,-1);phase++;
                     }else if(phase==3){
+                        if(tick<360)return;
                         var span=s.getClass().getDeclaredField("span");span.setAccessible(true);
                         if(span.getInt(s)!=8)throw new AssertionError("zoom out");
                         net.minecraft.client.Screenshot.grab(mc,true);phase++;

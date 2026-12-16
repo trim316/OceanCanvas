@@ -19,7 +19,7 @@ shutil.copy2(base/'eula.txt',lab)
 (lab/'server.properties').write_text(f'level-name=world\nlevel-seed=4182026\nserver-ip=127.0.0.1\nserver-port={port}\nonline-mode=false\ngamemode=creative\nview-distance=3\nsimulation-distance=2\npause-when-empty-seconds=-1\n')
 (client/'options.txt').write_text('tutorialStep:none\nonboardAccessibility:false\nguiScale:2\nrenderDistance:3\nmaxFps:30\nmusic:0.0\n')
 init=lab/'server.gradle'
-init.write_text((base/'harness.gradle').read_text().replace(base.as_posix(),lab.as_posix()).replace('5G','2G'))
+init.write_text((base/('harness.gradle' if (base/'harness.gradle').exists() else 'server.gradle')).read_text().replace(base.as_posix(),lab.as_posix()).replace('5G','2G'))
 cmd=[str(runtime/'gradlew.bat'),'--offline']
 def log(name):
     return (lab/name).read_text(errors='replace')
