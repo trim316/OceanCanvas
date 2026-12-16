@@ -24,10 +24,11 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew build --max-workers=3
-          jar=build/libs/oceancanvas-26.2-v253.125.57.0.jar
+          version=$(sed -n 's/^mod_version=//p' gradle.properties)
+          jar="build/libs/oceancanvas-${version}.jar"
           unzip -tq "$jar"
           jar tf "$jar" > build/contents.txt
-          for cls in mod/pregen/PregenManager mod/worldgen/OceanCanvasSurfaceFlattener v2/NativeCanvas v2/PartialEdge; do
+          for cls in mod/pregen/PregenManager mod/worldgen/OceanCanvasSurfaceFlattener v2/NativeCanvas v2/PartialEdge v2/Projects mod/gui/ProjectScreen; do
             grep -Fx "net/oceancanvas/$cls.class" build/contents.txt
           done
           sha256sum "$jar"
