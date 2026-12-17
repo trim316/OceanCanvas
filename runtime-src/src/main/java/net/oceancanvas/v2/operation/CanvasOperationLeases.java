@@ -16,10 +16,19 @@ public final class CanvasOperationLeases {
         Objects.requireNonNull(dimension);
         Objects.requireNonNull(bounds);
         for (Lease lease : active) {
-            if (lease.dimension.equals(dimension) && sharesChunk(lease.bounds, bounds))
+            if (lease.bounds == null || (lease.dimension.equals(dimension) && sharesChunk(lease.bounds, bounds)))
                 return Optional.empty();
         }
         Lease lease = new Lease(dimension, bounds);
+        active.add(lease);
+        return Optional.of(lease);
+    }
+
+    /** Reserve the entire owning world, including all dimensions, for inventory changes.
+     * Hold through discovery, mutation, and durable save acknowledgement. */
+    public synchronized Optional<Lease> tryAcquireExclusive() {
+        if (!active.isEmpty()) return Optional.empty();
+        Lease lease = new Lease(null, null);
         active.add(lease);
         return Optional.of(lease);
     }
