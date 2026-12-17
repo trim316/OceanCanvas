@@ -1,5 +1,17 @@
 # Release reconciliation for Minecraft Java 26.2
 
+## V1.9 for Minecraft Java 26.2
+
+[Download the JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.9/oceancanvas-26.2-v253.125.63.0.jar) | [Installation and commands](../release/v1.9/README.md) | [Minecraft verification](../release-evidence/v1.9)
+
+Source 606ed8100dcb8f18bc0e90efadb5e27c630cbd10. Back up before installing the same version on server and client. Earlier milestones reflect their respective builds.
+
+| Scope | V1.9 verification | Limits |
+|---|---|---|
+| Live terrain transfer | Four full chunks in both directions, including biome cells and all four saved heightmaps. Adjacent control unchanged. | 16 loaded chunks per command. Matching source backup required. No live structure, inventory or tick transfer. |
+| Legacy migration | Project, milestone, terrain state and lock fixture passed restart. V1.8 planning migration retained. | Supported native SavedData only. Whole-region protection for legacy modified and vanilla terrain. |
+| Planning | Polygon union and registration magnifier passed Minecraft interaction checks. Saved structure bookmark and deduplication verified. | Single contours. Apply scale and crossing checks compiled. Catalog reads loaded structure starts only. |
+
 ## V1.8 for Minecraft Java 26.2
 
 [Download the JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.8/oceancanvas-26.2-v253.125.62.0.jar) | [Install and commands](../release/v1.8/README.md) | [Minecraft tests](../release-evidence/v1.8)

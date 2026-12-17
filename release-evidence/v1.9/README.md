@@ -1,0 +1,9 @@
+# Minecraft 26.2 checks
+
+Source 606ed8100dcb8f18bc0e90efadb5e27c630cbd10. Tested on isolated dedicated servers and client with a completed 500-block V1.7 test world. The first transfer and planning probe used the build before the catalog command was added. The distributed binary ran the reverse transfer on the reopened world, verified the prior migration and exercised the catalog. See runtime.txt for both hashes.
+
+A matching stopped sibling supplied vanilla terrain to four loaded chunks. A deliberately stale token was rejected. The independent nbtlib reader compared 393,216 block states, 6,144 biome cells and four heightmaps per chunk against the source and checked an adjacent control chunk against the original. It required FULL and the saved lighting flag. An early placement test revealed moving gravel and lava. Suppressing on-place callbacks corrected that mismatch. A subsequent reverse transfer showed natural kelp growth. The final reverse comparison paused random ticks in the disposable lab to isolate the transfer. No such gamerule change is made by the mod.
+
+The schema 1 fixture contained one Harbor project, a milestone, and a modified terrain entry at chunk (-1,-1). Verified notes, stage, archive count, region lock, restart idempotence and a cold ruin bookmark. The client exercised polygon union, scale previews and magnification. Apply scale and complex crossing counts lack a dedicated interaction test. More complex historical datasets, interrupted transfers and other mods remain unverified.
+
+Reproduction scripts are in scripts/native/transfer. The lab harnesses use disposable copies and clear test entities. The audit accepts destination, expected source and original control lab directories. Historical generation results of 222.127 seconds for 4,000 and 4,148.236 seconds for 20,000 remain unchanged as evidence. V1.6 expansion after forced interruption took 4,281.264 seconds. These are not fresh V1.9 benchmarks.

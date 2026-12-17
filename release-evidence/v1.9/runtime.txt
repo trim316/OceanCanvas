@@ -1,0 +1,21 @@
+oc19c 244bcf9da2bad2fdfb0ee9ac691d1eacc635661fdf9212c073d46a01692d7a92
+[18:30:40] [main/INFO]: Loading Minecraft 26.2 with Fabric Loader 0.19.3
+[18:30:51] [Server thread/INFO]: Replace 4 full terrain chunks and biomes, 106535 block edits. Confirm 42653e9bf2d82abec974e8deda4d88e9
+[18:30:52] [Server thread/INFO]: Maintenance refused Stale transfer
+[18:30:53] [Server thread/INFO]: Terrain transfer saved 4
+[18:30:54] [Server thread/INFO]: Legacy stores migrated 2
+oc19e 544ab439415bef07afcb429c77fecbe8f1f72c7d8e6bc3c9fcba404e2b64690a
+[18:32:21] [main/INFO]: Loading Minecraft 26.2 with Fabric Loader 0.19.3
+[18:32:31] [Server thread/INFO]: Gamerule random_tick_speed is now set to: 0
+[18:32:33] [Server thread/INFO]: Replace 4 full terrain chunks and biomes, 106535 block edits. Confirm bf9ca0cb3656f09298e5c7e4eab31cf5
+[18:32:33] [Server thread/INFO]: Maintenance refused Stale transfer
+[18:32:34] [Server thread/INFO]: Terrain transfer saved 4
+[18:32:35] [Server thread/INFO]: Catalog saved 1
+[18:32:35] [Server thread/INFO]: No new starts in 1 loaded chunks
+[18:32:35] [Server thread/INFO]: Legacy stores already migrated
+oc19ui 244bcf9da2bad2fdfb0ee9ac691d1eacc635661fdf9212c073d46a01692d7a92
+[18:31:20] [main/INFO]: Loading Minecraft 26.2 with Fabric Loader 0.19.3
+[18:31:43] [Render thread/INFO]: [STDOUT]: SCALE PASS
+[18:31:45] [Render thread/INFO]: [STDOUT]: POLYGON PASS
+[18:31:47] [Render thread/INFO]: [STDOUT]: LENS PASS
+[18:31:48] [Render thread/INFO]: [STDOUT]: PLAN PASS tools

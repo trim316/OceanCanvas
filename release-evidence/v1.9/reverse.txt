@@ -1,0 +1,6 @@
+3 3 98304 states 1536 biomes 4 heightmaps FULL lit
+3 4 98304 states 1536 biomes 4 heightmaps FULL lit
+4 3 98304 states 1536 biomes 4 heightmaps FULL lit
+4 4 98304 states 1536 biomes 4 heightmaps FULL lit
+2 3 98304 states 1536 biomes 4 heightmaps FULL lit
+TRANSFER PASS
