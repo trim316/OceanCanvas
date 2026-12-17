@@ -312,7 +312,7 @@ public final class PlanningScreen extends Screen {
                 var tex=OceanCanvasReferenceTextureCache.texture(a.cacheId(),lod,u/256,v/256,preview?1:r.opacity());
                 if(tex!=null){
                     g.blit(RenderPipelines.GUI_TEXTURED,tex,x0,y0,0,0,x1-x0,y1-y0,tw,th,256,256);
-                    tileCount++;
+                    tileCount++;if(lens)lensTiles++;
                 }
             }
         }catch(Exception e){message="Cannot display this transform. Check the source and anchors.";}
@@ -422,6 +422,7 @@ public final class PlanningScreen extends Screen {
         }
     }
     private boolean lens;
+    private int lensTiles;
     private int stampSize;
     private double ghostScale;
     private void stamp(){
@@ -639,8 +640,21 @@ public final class PlanningScreen extends Screen {
         }
         points(pts);
     }
+    private static int crossings(List<Point> pts,boolean closed){
+        int n=pts.size(),edges=closed?n:n-1;
+        int count=0;
+        for(int i=0;i<edges;i++){
+            var a=pts.get(i);var b=pts.get((i+1)%n);
+            for(int j=i+2;j<edges;j++){
+                if(closed&&i==0&&j==edges-1)continue;
+                var c=pts.get(j);var d=pts.get((j+1)%n);
+                if(java.awt.geom.Line2D.linesIntersect(a.x(),a.z(),b.x(),b.z(),c.x(),c.z(),d.x(),d.z()))count++;
+            }
+        }
+        return count;
+    }
     private static java.awt.geom.Area polygon(List<Point> points){
-        if(points.size()<3||points.size()>512)throw new IllegalArgumentException();
+        if(points.size()<3||points.size()>512||crossings(points,true)>0)throw new IllegalArgumentException();
         var path=new java.awt.geom.Path2D.Double(java.awt.geom.Path2D.WIND_EVEN_ODD);
         path.moveTo(points.getFirst().x(),points.getFirst().z());
         for(int i=1;i<points.size();i++)path.lineTo(points.get(i).x(),points.get(i).z());
@@ -687,7 +701,11 @@ public final class PlanningScreen extends Screen {
             wide(g,0,"Preview scale %",()->ghostScale=number(1,1000)/100.);
             wide(g,1,"Cursor square (m)",()->stampSize=number(1,2048));
             wide(g,2,"Stamp center (m)",writable?this::stamp:null);
-            wide(g,3,"Clear previews",()->{ghostScale=0;stampSize=0;});
+            pair(g,3,"Clear",()->{ghostScale=0;stampSize=0;},"Apply scale",edit&&ghostScale>0&&!vector.points().isEmpty()?()->{
+                var p=vector.points().getFirst();
+                points(OceanCanvasGeometry.scale(vector.points(),ghostScale,ghostScale,p.x(),p.z()));
+                ghostScale=0;tab=0;
+            }:null);
             wide(g,4,"Back to Study",()->tab=4);
             return;
         }
@@ -712,7 +730,7 @@ public final class PlanningScreen extends Screen {
                 var pts=vector.points();
                 int count=0;
                 for(int i=1;i<pts.size();i++)if(pts.get(i-1).equals(pts.get(i)))count++;
-                message=count+" zero-length segments / "+Math.round(OceanCanvasGeometry.length(pts,false)/4.3)+" s walk";
+                message=count+" zero lengths / "+crossings(pts,isClosed(vector.type()))+" crossings / "+Math.round(OceanCanvasGeometry.length(pts,false)/4.3)+" s walk";
             });
             wide(g,5,"Use current height",()->fixed=minecraft.player.getBlockY());
             wide(g,6,"Study map",()->tab=4);

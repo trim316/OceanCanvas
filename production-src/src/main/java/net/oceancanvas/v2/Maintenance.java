@@ -75,7 +75,10 @@ final class Maintenance {
             NativeCanvas.session().completedIdentity();
             Path root=folder(s);
             String message;
-            if(a[0].equals("live"))message=LivePatch.run(src,root,a);
+            if(a[0].equals("catalog"))message=FeatureCatalog.run(s,root,a);
+            else if(a[0].equals("stores"))message=LegacyStores.run(s,root,a);
+            else if(a[0].equals("transfer"))message=TerrainTransfer.run(src,root,a);
+            else if(a[0].equals("live"))message=LivePatch.run(src,root,a);
             else if(a[0].equals("migrate"))message=LegacyPlan.run(s,root,a);
             else if(a[0].equals("list"))message=jobs(root).toString();
             else{

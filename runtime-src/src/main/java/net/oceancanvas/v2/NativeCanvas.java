@@ -35,7 +35,18 @@ public final class NativeCanvas {
     final Set<RegionJob.Region> vanilla;
     final RegionProtection protection;
     private final RegionJob.Region job;
-    private final ChunkJob policy;
+    private volatile ChunkJob policy;
+    void commitTransfer(String plan)throws java.io.IOException{
+        Path file=directory.resolve(ChunkJob.MASK);
+        String body=(Files.exists(file)?Files.readString(file).substring(37):"")+plan;
+        String text=ChunkJob.stamp(body);
+        for(String key:List.of(ChunkJob.MASK,ChunkJob.MASK+".id")){
+            Path tmp=Files.createTempFile(directory,"transfer-", ".tmp");
+            Files.writeString(tmp,key.equals(ChunkJob.MASK)?text:text.substring(0,36));
+            Files.move(tmp,directory.resolve(key),StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
+        }
+        policy=new ChunkJob(body);
+    }
     private final int[] workflow;
     private int total() { return workflow!=null?workflow.length: job!=null?1024:expansion.work!=null?expansion.work.length:expansion.depth==0?side*side:(int)area.intersectingChunks()-expansion.excluded.cardinality(); }
     boolean restricted(int x,int z) {

@@ -167,6 +167,7 @@ public final class OceanCanvasProjectData extends SavedData {
     }
 
     public RegionMeta regionMeta(String regionName) { return regionMeta.get(key(regionName)); }
+    public List<RegionMeta> legacyRegions(){return List.copyOf(regionMeta.values());}
     public List<RegionTemplate> templates() { return List.copyOf(templates.values()); }
     public Set<String> milestones() { return Set.copyOf(milestones); }
     public BenchmarkProfile benchmark() { return benchmark; }
