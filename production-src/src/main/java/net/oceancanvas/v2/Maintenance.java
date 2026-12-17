@@ -1,0 +1,103 @@
+package net.oceancanvas.v2;
+
+import java.nio.file.*;
+import java.util.*;
+import java.io.IOException;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.storage.LevelResource;
+import net.fabricmc.fabric.api.event.lifecycle.v1.*;
+import static java.nio.file.StandardCopyOption.*;
+
+/** One file per independent schedule. Due work is replayable after a crash. */
+final class Maintenance {
+    record Task(String name,long due,long period,String action){}
+    private static Task running;
+    private static long next;
+    static Path folder(MinecraftServer s)throws IOException{
+        return Files.createDirectories(s.getWorldPath(LevelResource.ROOT).resolve("oceancanvas-native/maintenance"));
+    }
+    static void save(Path root,Task task)throws IOException{
+        Path tmp=Files.createTempFile(root,"schedule-",".tmp");
+        Files.writeString(tmp,PlanChannel.JSON.toJson(task));
+        Files.move(tmp,root.resolve(task.name+".job"),ATOMIC_MOVE,REPLACE_EXISTING);
+    }
+    static List<Task> jobs(Path root)throws IOException{
+        List<Task> tasks=new ArrayList<>();
+        try(var files=Files.newDirectoryStream(root,"*.job")){
+            for(Path p:files){
+                var t=PlanChannel.JSON.fromJson(Files.readString(p),Task.class);
+                if(!t.name.matches("[a-zA-Z0-9_-]{1,32}")||!p.equals(root.resolve(t.name+".job"))||
+                    !Set.of("save","health","both").contains(t.action)||t.period<0||t.period>31536000000L)throw new IOException("Invalid job");
+                tasks.add(t);
+            }
+        }
+        tasks.sort(Comparator.comparingLong(Task::due));
+        return tasks;
+    }
+    static boolean ownsScan(){return running!=null&&!running.action.equals("save");}
+    static void register(){
+        ServerLifecycleEvents.SERVER_STOPPED.register(s->{running=null;next=0;});
+        ServerTickEvents.END_SERVER_TICK.register(s->{
+            long now=System.currentTimeMillis();
+            if(now<next)return;
+            next=now+1000;
+            try{
+                if(!NativeCanvas.session().status().startsWith("COMPLETE"))return;
+                Path root=folder(s);
+                var health=WorldHealth.get();
+                if(running==null){
+                    var jobs=jobs(root);
+                    if(jobs.isEmpty()||jobs.getFirst().due>now||health.scanning())return;
+                    var t=jobs.getFirst();
+                    NativeCanvas.session().completedIdentity();
+                    if(!t.action.equals("health")&&!s.saveEverything(true,true,true))throw new IOException("Save refused");
+                    running=t;
+                    if(!t.action.equals("save")){health.schedule();return;}
+                }
+                if(health.scanning())return;
+                Task t=running;
+                String result=t.action.equals("save")?"saved":health.outcome();
+                Files.writeString(root.resolve(t.name+".log"),now+" "+t.action+" "+result+"\n",
+                    StandardOpenOption.CREATE,StandardOpenOption.APPEND);
+                if(t.period==0)Files.delete(root.resolve(t.name+".job"));
+                else save(root,new Task(t.name,now+t.period,t.period,t.action));
+                running=null;
+            }catch(IllegalStateException unavailable){next=now+10000;}
+            catch(Exception failure){next=now+60000;org.slf4j.LoggerFactory.getLogger("OceanCanvas").error("Maintenance stalled",failure);}
+        });
+    }
+    static int command(CommandSourceStack src,String text){
+        try{
+            String[] a=text.trim().split("\\s+");
+            var s=src.getServer();
+            NativeCanvas.session().completedIdentity();
+            Path root=folder(s);
+            String message;
+            if(a[0].equals("live"))message=LivePatch.run(src,root,a);
+            else if(a[0].equals("migrate"))message=LegacyPlan.run(s,root,a);
+            else if(a[0].equals("list"))message=jobs(root).toString();
+            else{
+                if(!a[1].matches("[a-zA-Z0-9_-]{1,32}"))throw new IllegalArgumentException();
+                Path file=root.resolve(a[1]+".job");
+                if(a[0].equals("cancel")&&a.length==2){
+                    if(running!=null&&running.name.equals(a[1]))throw new IOException("Task active");
+                    Files.delete(file);message="Cancelled "+a[1];
+                }else{
+                    if(a.length!=5||!a[0].equals("add")||!Set.of("health","save","both").contains(a[4])||
+                        Files.exists(file)||jobs(root).size()>=64)throw new IllegalArgumentException();
+                    long delay=Long.parseLong(a[2]),repeat=Long.parseLong(a[3]);
+                    if(delay<0||delay>525600||repeat<0||repeat>525600)throw new IllegalArgumentException();
+                    save(root,new Task(a[1],System.currentTimeMillis()+delay*60000,repeat*60000,a[4]));
+                    message="Scheduled "+a[1];
+                }
+            }
+            src.sendSuccess(()->Component.literal(message),false);
+            return 1;
+        }catch(Exception failure){
+            src.sendFailure(Component.literal("Maintenance refused "+failure.getMessage()));
+            return 0;
+        }
+    }
+}

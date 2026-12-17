@@ -69,9 +69,13 @@ public record ManagerNetwork(int width, UUID revision, String grid, String zones
             if(!ctx.player().hasDisconnected())edit(ctx.player().createCommandSourceStack(),p);
         }));
         WorldHealth.register();
+        Maintenance.register();
         CommandRegistrationCallback.EVENT.register((d,r,e)->{
             var command=Commands.literal("manager").executes(c->reply(c.getSource(),true,"",true));
 
+            command.then(Commands.literal("workflow").requires(NativeCanvas::admin)
+                .then(Commands.argument("request",StringArgumentType.greedyString()).executes(c->
+                    Maintenance.command(c.getSource(),StringArgumentType.getString(c,"request")))));
             command.then(Commands.literal("health").requires(NativeCanvas::admin)
                 .then(Commands.argument("request",StringArgumentType.greedyString()).executes(c->{
                     var src=c.getSource();

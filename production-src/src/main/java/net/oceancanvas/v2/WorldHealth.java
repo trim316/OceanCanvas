@@ -40,7 +40,7 @@ final class WorldHealth {
         return beginScan(src,"selection",selected.stream().toArray());
     }
     private String beginScan(CommandSourceStack src,String type,int[] targets){
-        if(cursor<limit)return "Scan already running";
+        if(cursor<limit||Maintenance.ownsScan())return "Scan already running";
         if(src.getLevel()!=src.getServer().overworld())return "Visit the Overworld first";
         ledger(src.getServer().overworld());
         cx=src.getPlayer().getBlockX()>>4;cz=src.getPlayer().getBlockZ()>>4;
@@ -49,6 +49,15 @@ final class WorldHealth {
         heat.clear();details.clear();first="";cursor=checked=skipped=issues=columns=0;
         missing=protectedCount=occupied=edge=0;
         state="Scan queued";return "Checking loaded chunks: "+scope;
+    }
+    boolean scanning(){return cursor<limit;}
+    String outcome(){return state+" checked="+checked+" skipped="+skipped+" issues="+issues;}
+    void schedule(){
+        int side=2*((NativeCanvas.geometry().radius()+511)/512);
+        regions=java.util.stream.IntStream.range(0,side*side).toArray();
+        scope="scheduled";limit=regions.length*1024;
+        heat.clear();details.clear();first="";cursor=checked=skipped=issues=columns=0;
+        missing=protectedCount=occupied=edge=0;state="Scan queued";
     }
     private String state="No scan",first="",last="No action",mode="Unknown";
     private long seals=-1,free=-1,lastExport;
@@ -223,6 +232,7 @@ final class WorldHealth {
                     int side=2*((NativeCanvas.geometry().radius()+511)/512);
                     return beginScan(src,"all",java.util.stream.IntStream.range(0,side*side).toArray());
                 }
+                if(target.equals("cancel")&&Maintenance.ownsScan())return "Scheduled scan active";
                 if(target.equals("cancel")){cursor=limit;state="Scan cancelled";return state;}
                 if(!Set.of("chunk","nearby").contains(target))return "Use scan nearby, chunk, all or cancel";
                 return beginScan(src,target,null);

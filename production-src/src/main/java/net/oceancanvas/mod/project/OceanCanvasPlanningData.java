@@ -152,6 +152,12 @@ public final class OceanCanvasPlanningData extends SavedData {
         return world.getDataStorage().computeIfAbsent(TYPE);
     }
 
+    public void installMigration(List<PlanningObject> paths,List<ReferenceLayer> images){
+        if(schema>CURRENT_SCHEMA)throw new IllegalStateException();
+        objects.clear();referenceLayers.clear();
+        paths.forEach(this::putObject);images.forEach(this::putReferenceLayer);
+        schema=CURRENT_SCHEMA;setDirty();
+    }
     public int schema() { return schema; }
     public List<ReferenceLayer> referenceLayers() { return List.copyOf(referenceLayers.values()); }
     public List<PlanningObject> objects() { return List.copyOf(objects.values()); }

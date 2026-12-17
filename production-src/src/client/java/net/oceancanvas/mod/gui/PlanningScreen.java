@@ -300,6 +300,7 @@ public final class PlanningScreen extends Screen {
                 double[] b=referenceWorldBounds(ref);
                 left=x(b[0]);top=y(b[1]);w=x(b[2])-left;h=y(b[3])-top;
             }
+            if(lens){left=mx+(left-mx)*4;top=my+(top-my)*4;w*=4;h*=4;}
             if(w<1||h<1||left+w<0||top+h<0||left>=panel()||top>=height)return;
             int lod=0,sw=a.width(),sh=a.height();
             while(lod+1<a.levels() && sw>w*1.6 && sh>h*1.6){sw=(sw+1)/2;sh=(sh+1)/2;lod++;}
@@ -420,6 +421,39 @@ public final class PlanningScreen extends Screen {
             case "simplify" -> points(OceanCanvasGeometry.simplify(p,number(1,1000)));
         }
     }
+    private boolean lens;
+    private int stampSize;
+    private double ghostScale;
+    private void stamp(){
+        int width=number(1,2048);
+        int x=(int)Math.round(cx)-width/2,z=(int)Math.round(cz)-width/2;
+        if(x< -10000||z< -10000||x+width>10000||z+width>10000)throw new IllegalArgumentException();
+        if(vector!=null&&!sheet.paths().contains(vector)){
+            message="Save or reload the current draft first";return;
+        }
+        fresh();
+        update("type","FREEFORM_AREA");update("name","Reference "+width+" m");
+        points(List.of(new Point(x,z),new Point(x+width,z),new Point(x+width,z+width),new Point(x,z+width)));
+        tab=0;message="Reference square at map center. Save to publish.";
+    }
+    private void ghost(GuiGraphicsExtractor g){
+        if(stampSize>0&&map(mx,my)){
+            int r=(int)Math.round(scale*stampSize*.5);
+            g.fill(mx-r,my-r,mx+r+1,my+r+1,0x55ffca51);
+            label(g,stampSize+" m",mx+4,my+4,90,INK);
+        }
+        if(ghostScale<=0||vector==null||vector.points().size()<2)return;
+        var origin=vector.points().getFirst();
+        var path=OceanCanvasGeometry.scale(vector.points(),ghostScale,ghostScale,origin.x(),origin.z());
+        boolean closed=isClosed(vector.type());
+        for(int i=1;i<path.size()+(closed?1:0);i++){
+            var a=path.get(i-1);var b=path.get(i%path.size());
+            line(g,x(a.x()),y(a.z()),x(b.x()),y(b.z()),0xffffcd54,0);
+        }
+        double distance=OceanCanvasGeometry.length(path,closed);
+        label(g,Math.round(distance)+" m / "+Math.round(distance/4.3)+" s walk / "+
+            Math.round(OceanCanvasGeometry.area(path))+" m2",6,27,panel()-12,INK);
+    }
     private void controls(GuiGraphicsExtractor g){
         var v=vector;var r=image;
         boolean can=writable&&!waiting;
@@ -487,7 +521,7 @@ public final class PlanningScreen extends Screen {
             wide(g,4,"Fit canvas",()->{cx=cz=0;scale=Math.min(panel(),height-60)/(double)size;});
             wide(g,5,"Center at X Z",()->{var a=nums(2);cx=Math.clamp(a[0],-10000,10000);cz=Math.clamp(a[1],-10000,10000);});
             wide(g,6,"Focus path",v==null?null:()->{var b=OceanCanvasGeometry.bounds(v.points());cx=(b.minX()+b.maxX())/2.;cz=(b.minZ()+b.maxZ())/2.;scale=Math.min(8,Math.min(panel(),height-100)/(double)Math.max(1,Math.max(b.width(),b.height())+10));});
-            wide(g,7,"Next path",()->next(false));
+            pair(g,7,"Next path",()->next(false),"Scale lab",()->tab=7);
         }
     }
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mouseX,int mouseY,float delta){
@@ -503,6 +537,11 @@ public final class PlanningScreen extends Screen {
         g.enableScissor(0,24,panel()-4,height-25);
         if(tab==2&&registering&&pickPixel){
             drawImage(g,image,true);
+            if(map(mx,my)){
+                g.enableScissor(mx-32,my-32,mx+33,my+33);
+                lens=true;
+                try{drawImage(g,image,true);}finally{lens=false;g.disableScissor();}
+            }
             g.fill(mx-9,my,mx+10,my+1,INK);g.fill(mx,my-9,mx+1,my+10,INK);
         }
         else{
@@ -521,6 +560,7 @@ public final class PlanningScreen extends Screen {
             if(!solo)for(var v:sheet.paths())if(vector==null||!v.id().equals(vector.id()))drawVector(g,v,false);
             drawVector(g,vector,true);
             drawTrace(g);
+            if(tab==7)ghost(g);
             if(minecraft.player!=null){
                 int a=x(minecraft.player.getX()),b=y(minecraft.player.getZ());g.fill(a-2,b-2,a+3,b+3,0xffffdb62);
             }
@@ -540,6 +580,7 @@ public final class PlanningScreen extends Screen {
         label(g,message.isEmpty()?switch(tab){
             case 2 -> "Drop PNG/JPEG or enter a file in oceancanvas/imports";
             case 3 -> "Blueprint uses saved items. Press M to reopen the map.";
+            case 7 -> "Enter a percentage or a square width. Gold previews are temporary.";
             case 5 -> "Drag with the selected tool. Lasso selects vertices on this path.";
             case 4 -> switch(analysis){
                 case 4 -> "Runoff: blue above band, gold sinks. Loaded samples only.";
@@ -642,6 +683,14 @@ public final class PlanningScreen extends Screen {
         update("parentId",name.isEmpty()?"":choices.getFirst().id());
     }
     private void tools(GuiGraphicsExtractor g,boolean edit){
+        if(tab==7){
+            wide(g,0,"Preview scale %",()->ghostScale=number(1,1000)/100.);
+            wide(g,1,"Cursor square (m)",()->stampSize=number(1,2048));
+            wide(g,2,"Stamp center (m)",writable?this::stamp:null);
+            wide(g,3,"Clear previews",()->{ghostScale=0;stampSize=0;});
+            wide(g,4,"Back to Study",()->tab=4);
+            return;
+        }
         if(tab==5){
             wide(g,0,"Tool: "+TOOLS[tool],()->{tool=(tool+1)%TOOLS.length;trace.clear();});
             pair(g,1,COMBINE[combine],()->combine=(combine+1)%4,"Move",edit&&!selected.isEmpty()?this::movePicked:null);
