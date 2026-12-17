@@ -11,6 +11,7 @@ import net.oceancanvas.v2.operation.CanvasProtection;
 public final class CanvasCreationCheckpointTest {
     public static void main(String[] args) throws IOException {
         testOperationLeases();
+        testExclusiveOperationLeases();
         testDiscovery();
         var root = Files.createTempDirectory("oceancanvas-v2-checkpoint-");
         var stagedDirectory = root.resolve("interrupted");
@@ -166,6 +167,41 @@ public final class CanvasCreationCheckpointTest {
         }
         try (var released = registry.tryAcquire(dimension, bounds).orElseThrow()) {
             // Closing the replacement must allow admission again.
+        }
+    }
+
+    private static void testExclusiveOperationLeases() {
+        var registry = new net.oceancanvas.v2.operation.CanvasOperationLeases();
+        var bounds = new CanvasGeometry(-16, -16, 0, 0);
+        var distant = new CanvasGeometry(32, 32, 48, 48);
+        var dimension = "minecraft:overworld";
+        try (var regional = registry.tryAcquire("minecraft:the_nether", bounds).orElseThrow()) {
+            if (registry.tryAcquireExclusive().isPresent()) {
+                throw new AssertionError("exclusive operation admitted during regional lease");
+            }
+        }
+        var first = registry.tryAcquireExclusive().orElseThrow();
+        try (first) {
+            if (registry.tryAcquireExclusive().isPresent()
+                    || registry.tryAcquire(dimension, distant).isPresent()
+                    || registry.tryAcquire("minecraft:the_nether", bounds).isPresent()) {
+                throw new AssertionError("exclusive lease failed to block world-wide admission");
+            }
+        }
+        try (var replacement = registry.tryAcquireExclusive().orElseThrow()) {
+            first.close();
+            if (registry.tryAcquireExclusive().isPresent()
+                    || registry.tryAcquire(dimension, bounds).isPresent()) {
+                throw new AssertionError("stale exclusive close released replacement");
+            }
+        }
+        try (var regional = registry.tryAcquire(dimension, bounds).orElseThrow()) {
+            if (registry.tryAcquireExclusive().isPresent()) {
+                throw new AssertionError("exclusive admission ignored replacement regional lease");
+            }
+        }
+        try (var released = registry.tryAcquireExclusive().orElseThrow()) {
+            // All prior leases have closed.
         }
     }
 
