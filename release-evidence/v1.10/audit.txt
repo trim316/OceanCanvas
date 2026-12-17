@@ -1,0 +1,7 @@
+Shipwreck start, both references, seven diamonds in slot zero, FULL and lit
+block_ticks minecraft:sand priority 1 delay 29934
+fluid_ticks minecraft:water priority 1 delay 29934
+Shipwreck start, both references, seven diamonds in slot zero, FULL and lit
+block_ticks minecraft:sand priority 1 delay 29934
+fluid_ticks minecraft:water priority 1 delay 29934
+RECOVERY PASS

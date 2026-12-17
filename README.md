@@ -4,6 +4,18 @@
 
 Ocean Canvas is a Fabric mod for Minecraft 26.2 that creates a configurable, expandable ocean build region while preserving vanilla world data, retaining restore provenance, and avoiding save lock-in.
 
+## V1.10 for Minecraft Java 26.2
+
+[Download the JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.10/oceancanvas-26.2-v253.125.64.0.jar) | [Installation and commands](release/v1.10/README.md) | [Minecraft verification](release-evidence/v1.10)
+
+Source 463d446891142f2149a838929c99f169e4dc60f4. Back up the stopped world. Install on client and server. The sections below describe earlier releases.
+
+| Feature | Verified in V1.10 | Limits |
+|---|---|---|
+| Live recovery | Restored shipwreck pieces, references, inventory and both tick queues across restart. Rejected split structure, split chest and stale token. | Trusted same-world backup and complete groups of up to 16 loaded chunks. Excludes mobile entities and player inventories. No crash-atomic rollback. |
+| Legacy workspace | Imported six records across three historical stores with original-file archive and link checks. | First dependency retained. Auxiliary evidence and pipeline stores preserved as archives. External assets stay separate. |
+| Planning | Applied scale, self-crossing detection, subtraction and intersection passed in Minecraft. Earlier union, lens and Blueprint checks retained. | One simple contour with block rounding. |
+
 ## V1.9 for Minecraft Java 26.2
 
 [Download the JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.9/oceancanvas-26.2-v253.125.63.0.jar) | [Installation and commands](release/v1.9/README.md) | [Minecraft verification](release-evidence/v1.9)
