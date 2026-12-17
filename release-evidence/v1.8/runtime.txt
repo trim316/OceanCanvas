@@ -1,0 +1,25 @@
+jar=25d415fc1812bf375ad2c996b632adfdb60b7a64d730269690bae6d5ed2dcc19
+[18:16:30] [main/INFO]: Loading Minecraft 26.2 with Fabric Loader 0.19.3
+[18:16:39] [Server thread/INFO]: Scheduled daily
+[18:16:40] [Server thread/INFO]: Plan migrated 1
+[18:16:43] [Server thread/INFO]: Maintenance refused Stale preview
+[18:16:44] [Server thread/INFO]: Live canvas applied 1
+[18:16:44] [Server thread/INFO]: [Not Secure] [Server] LIVE_PASS
+[18:17:15] [main/INFO]: Loading Minecraft 26.2 with Fabric Loader 0.19.3
+[18:17:26] [Server thread/INFO]: [Task[name=later, due=1797467199975, period=0, action=save], Task[name=daily, due=1797470199993, period=3600000, action=save]]
+[18:17:26] [Server thread/INFO]: Cancelled later
+[18:17:27] [Server thread/INFO]: Plan already current
+[18:17:27] [Server thread/INFO]: [Not Secure] [Server] PERSIST_PASS
+[18:17:04] [main/INFO]: Loading Minecraft 26.2 with Fabric Loader 0.19.3
+[18:17:27] [Render thread/INFO]: [STDOUT]: SCALE PASS
+[18:17:34] [Render thread/INFO]: [STDOUT]: SOLID faces=10
+[18:17:35] [Render thread/INFO]: [STDOUT]: PLAN PASS edit
+1797466615141 health Scan complete checked=162 skipped=3934 issues=0
+warm 8 5 12345 100 -625 -625 625 625
+warm [18:13:12] [Server thread/INFO]: OC finished COMPLETE 1024/1024 queued=0 rules=1 limit=128 rate=128 limiter=IO elapsedMs=19760
+portal 8 5 12345 100 -625 -625 625 625
+portal [18:13:49] [Server thread/INFO]: OC finished COMPLETE 1024/1024 queued=0 rules=1 limit=128 rate=128 limiter=IO elapsedMs=19260
+ship 8 5 12345 100 -625 -625 625 625
+ship [18:14:26] [Server thread/INFO]: OC finished COMPLETE 1024/1024 queued=0 rules=1 limit=128 rate=128 limiter=IO elapsedMs=19510
+monument 8 5 12345 100 -625 -625 625 625
+monument [18:15:02] [Server thread/INFO]: OC finished COMPLETE 1024/1024 queued=0 rules=1 limit=128 rate=128 limiter=IO elapsedMs=19915

@@ -1,5 +1,19 @@
 # Release reconciliation for Minecraft Java 26.2
 
+## V1.8 for Minecraft Java 26.2
+
+[Download the JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.8/oceancanvas-26.2-v253.125.62.0.jar) | [Install and commands](../release/v1.8/README.md) | [Minecraft tests](../release-evidence/v1.8)
+
+Source bb6401ff25f8fa7ae7cc4ba065b1ffbdb13759fc. Install on client and server. Back up the stopped world before upgrading. Earlier milestones below describe their own release.
+
+| Capability | Verified scope | Remaining limits |
+|---|---|---|
+| Scheduling | Persistent one-shot and recurring saves and loaded health scans, cancellation and restart | No unattended destructive operations or arbitrary command chains |
+| Live terrain | Confirmed single-chunk canvas block replacement with a 4,096-block cap and change log | Full seed regeneration and biome replacement still require a stopped copy |
+| Structure distribution | All five types observed across V1.7 and additional fixtures. Four new grid runs passed piece-reference checks | Sampled seeds and bounds only |
+| Historical data | Schema 1 planning fixture upgraded with ID conversion, backup and restart | Other historical stores and external links remain outside migration |
+| Planning | In-game scale outlines, distance and time estimates, cursor square and draft stamp | Registration lens compiled. Dedicated lens and polygon interaction tests remain open |
+
 ## V1.7 for Minecraft Java 26.2
 
 [Download the JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.7/oceancanvas-26.2-v253.125.61.0.jar) | [Install and upgrade](../release/v1.7/README.md) | [Minecraft tests](../release-evidence/v1.7)

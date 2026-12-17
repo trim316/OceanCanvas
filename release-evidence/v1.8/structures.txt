@@ -1,0 +1,5 @@
+warm 3 starts 14 pieces 21 referenced chunks 84 loot tags
+portal 3 starts 3 pieces 8 referenced chunks 2 loot tags
+ship 3 starts 3 pieces 6 referenced chunks 5 loot tags
+monument 3 starts 3 pieces 48 referenced chunks 0 loot tags
+STRUCTURE PASS
