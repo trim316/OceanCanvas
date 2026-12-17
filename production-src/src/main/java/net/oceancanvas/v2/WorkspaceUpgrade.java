@@ -1,0 +1,154 @@
+package net.oceancanvas.v2;
+
+import java.io.*;
+import java.nio.file.*;
+import java.security.MessageDigest;
+import java.util.*;
+import java.util.zip.*;
+import net.minecraft.nbt.*;
+import net.oceancanvas.mod.project.OceanCanvasProjectData.RegionStage;
+import static net.oceancanvas.v2.Projects.*;
+import static java.nio.charset.StandardCharsets.UTF_8;
+
+final class WorkspaceUpgrade {
+    private static final List<String> SOURCES=List.of("workspace_data","atlas_routes","plan_library",
+        "forever_world_data","forever_world_stewardship","metadata_snapshots","pipeline_snapshots",
+        "p1w3_evidence","p1w4_stewardship","p4_planning_data","p5_pipeline_data","program_p6_p9","boundary_canary");
+    private final List<Item> items;
+    private final Map<String,Integer> ids=new TreeMap<>();
+    private int next,active;
+    private WorkspaceUpgrade(Book b){
+        var head=b.history().getFirst();
+        items=new ArrayList<>(head.items());next=b.next();active=head.active();
+    }
+    static String text(CompoundTag t,String key){return t.getStringOr(key,"");}
+    static String fit(String s,int max){
+        s=s.replaceAll("\\p{Cntrl}"," ").strip();
+        return s.length()>max?s.substring(0,max-1)+"~":s;
+    }
+    static int coord(CompoundTag t,String key,int fallback){
+        return (int)Math.floor(t.getDoubleOr(key,fallback));
+    }
+    private int ref(String key,String raw)throws IOException{
+        if(raw.isEmpty())return 0;
+        var id=ids.get(key+"/"+raw);
+        if(id==null)throw new IOException("Unresolved "+key+" link "+raw);
+        return id;
+    }
+    private void add(int id,Kind kind,String title,String note,CompoundTag t,int parent,int needs){
+        var stage=switch(text(t,"status").toUpperCase(Locale.ROOT)){
+            case "DONE","COMPLETE","COMPLETED" -> RegionStage.COMPLETE;
+            case "ARCHIVED" -> RegionStage.ARCHIVED;
+            case "IN_PROGRESS","ACTIVE" -> RegionStage.TERRAIN_CONSTRUCTION;
+            default -> RegionStage.RESERVED;
+        };
+        items.add(new Item(id,kind,fit(title,48),fit(note,192),coord(t,"x",coord(t,"centerX",0)),coord(t,"y",63),
+            coord(t,"z",coord(t,"centerZ",0)),parent,needs,stage));
+    }
+    private void workspace(CompoundTag data)throws IOException{
+        if(data.getIntOr("schema",1)>7)throw new IOException("Newer workspace");
+        for(String key:List.of("projects","tasks"))for(var entry:data.getListOrEmpty(key)){
+            var t=entry.asCompound().orElseThrow();
+            String id=text(t,"id");
+            if(id.isEmpty()||ids.put(key+"/"+id,next++)!=null)throw new IOException("Duplicate workspace ID");
+        }
+        for(var entry:data.getListOrEmpty("projects")){
+            var t=entry.asCompound().orElseThrow();
+            int id=ref("projects",text(t,"id"));
+            add(id,Kind.PROJECT,text(t,"name"),text(t,"notes"),t,ref("projects",text(t,"parentProjectId")),0);
+            if(text(t,"id").equals(text(data,"activeWorkProject")))active=id;
+        }
+        for(var entry:data.getListOrEmpty("tasks")){
+            var t=entry.asCompound().orElseThrow();
+            var deps=t.getListOrEmpty("dependencies");
+            int needs=deps.isEmpty()?0:ref("tasks",deps.getFirst().asString().orElseThrow());
+            String note=text(t,"notes");
+            for(var row:t.getListOrEmpty("checklist")){
+                var c=row.asCompound().orElseThrow();
+                note+=" "+(c.getBooleanOr("complete",false)?"[x] ":"[ ] ")+text(c,"text");
+            }
+            add(ref("tasks",text(t,"id")),Kind.TASK,text(t,"title"),note,t,ref("projects",text(t,"projectId")),needs);
+        }
+        for(String key:List.of("journal","viewpoints","atlasFeatures","scenarios","nextSession"))
+            for(var entry:data.getListOrEmpty(key)){
+                var t=entry.asCompound().orElseThrow();
+                String title=switch(key){
+                    case "journal" -> "Journal "+t.getLongOr("epochMillis",0);
+                    case "nextSession" -> text(t,"label");
+                    default -> text(t,"name");
+                };
+                Kind kind=switch(key){
+                    case "journal","scenarios" -> Kind.JOURNAL;
+                    case "nextSession" -> Kind.TASK;
+                    default -> Kind.BOOKMARK;
+                };
+                add(next++,kind,title,text(t,key.equals("journal")?"text":"notes"),t,0,0);
+            }
+        if(!text(data,"sessionNote").isBlank())add(next++,Kind.JOURNAL,"Session note",text(data,"sessionNote"),data,0,0);
+    }
+    private void library(CompoundTag data)throws IOException{
+        if(data.getIntOr("schema",1)>3)throw new IOException("Newer plan library");
+        for(String key:List.of("bookmarks","viewpoints","terrainAssets"))for(var entry:data.getListOrEmpty(key)){
+            var t=entry.asCompound().orElseThrow();
+            add(next++,key.equals("terrainAssets")?Kind.JOURNAL:Kind.BOOKMARK,text(t,"name"),text(t,"notes"),t,0,0);
+        }
+    }
+    private void routes(CompoundTag data){
+        for(var entry:data.getListOrEmpty("routes")){
+            var route=entry.asCompound().orElseThrow();
+            for(var row:route.getListOrEmpty("stops")){
+                var t=row.asCompound().orElseThrow();
+                add(next++,Kind.BOOKMARK,text(route,"name")+" / "+text(t,"title"),text(route,"description"),t,0,0);
+            }
+        }
+    }
+    static String run(Path root,String[] args)throws Exception{
+        Path dir=root.getParent(),file=dir.resolve("projects-v1.json");
+        Path source=dir.getParent().resolve("dimensions/minecraft/overworld/data/oceancanvas");
+        var session=NativeCanvas.session();
+        var area=NativeCanvas.geometry();
+        String grid=session.protection.grid(area,session.vanilla),zones=session.protection.zones(area);
+        var book=Files.exists(file)?Projects.load(file):new Book(1,0,1,List.of(new Frame("Start",0,List.of(),0,grid,zones)));
+        if(book.history().stream().anyMatch(f->f.event().startsWith("Workspace upgrade "))||Files.exists(root.resolve("workspace.done")))
+            return "Workspace already imported";
+        var upgrade=new WorkspaceUpgrade(book);
+        var digest=MessageDigest.getInstance("SHA-256");
+        digest.update(session.completedIdentity());
+        var files=new LinkedHashMap<String,byte[]>();
+        long total=0;
+        for(String name:SOURCES){
+            var path=source.resolve(name+".dat");
+            if(Files.notExists(path))continue;
+            if(!Files.isRegularFile(path,LinkOption.NOFOLLOW_LINKS)||(total+=Files.size(path))>64000000)throw new IOException("Unsafe archive size");
+            byte[] bytes=Files.readAllBytes(path);
+            files.put(name+".dat",bytes);
+            digest.update(name.getBytes(UTF_8));digest.update(bytes);
+            if(name.equals("workspace_data")||name.equals("plan_library")||name.equals("atlas_routes")){
+                var data=NbtIo.readCompressed(new ByteArrayInputStream(bytes),NbtAccounter.create(64000000)).getCompound("data").orElseThrow();
+                if(name.equals("workspace_data"))upgrade.workspace(data);
+                else if(name.equals("plan_library"))upgrade.library(data);
+                else upgrade.routes(data);
+            }
+        }
+        if(files.isEmpty())throw new IOException("No legacy workspace stores");
+        Projects.validate(upgrade.items);
+        int count=upgrade.next-book.next();
+        if(Files.exists(file))files.put("projects-v1.json",Files.readAllBytes(file));
+        String token=HexFormat.of().formatHex(digest.digest(PlanChannel.JSON.toJson(book).getBytes(UTF_8))).substring(0,32);
+        if(args.length==1)return "Workspace import "+count+" items. Confirm "+token;
+        if(args.length!=2||!token.equals(args[1]))throw new IOException("Stale workspace");
+        files.put("id-map.json",PlanChannel.JSON.toJson(upgrade.ids).getBytes(UTF_8));
+        var archive=root.resolve("workspace-"+UUID.randomUUID()+".zip");
+        try(var out=new ZipOutputStream(Files.newOutputStream(archive,StandardOpenOption.CREATE_NEW))){
+            for(var e:files.entrySet()){
+                out.putNextEntry(new ZipEntry(e.getKey()));out.write(e.getValue());out.closeEntry();
+            }
+        }
+        var history=new ArrayList<>(book.history());
+        history.addFirst(new Frame("Workspace upgrade "+token,System.currentTimeMillis(),upgrade.items,upgrade.active,grid,zones));
+        if(history.size()>32)history.removeLast();
+        Projects.store(file,new Book(1,book.sequence()+1,upgrade.next,history));
+        Expansion.publish(root.resolve("workspace.done"),archive.getFileName().toString().getBytes(UTF_8));
+        return "Imported workspace "+count;
+    }
+}

@@ -17,7 +17,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 /** Transfer only full, unoccupied terrain from a trusted stopped sibling snapshot. */
 final class TerrainTransfer {
-    record Pair(LevelChunk chunk,LevelChunkSection[] prior,LevelChunkSection[] incoming){}
+    record Pair(LevelChunk chunk,LevelChunkSection[] prior,LevelChunkSection[] incoming,RecoveryData oldData,RecoveryData newData){}
     static byte[] read(ZipFile zip,String name,int max)throws IOException{
         var e=zip.getEntry(name);
         if(e==null||e.getSize()<0||e.getSize()>max)throw new IOException("Missing or oversized "+name);
@@ -27,7 +27,7 @@ final class TerrainTransfer {
             return bytes;
         }
     }
-    static LevelChunkSection[] decode(ServerLevel level,byte[] bytes,int x,int z)throws IOException{
+    static LevelChunkSection[] decode(ServerLevel level,byte[] bytes,int x,int z,boolean recover,List<RecoveryData> records,MessageDigest digest)throws IOException{
         var buffer=java.nio.ByteBuffer.wrap(bytes);
         int address=buffer.getInt(((z&31)*32+(x&31))*4);
         int offset=(address>>>8)*4096;
@@ -37,20 +37,23 @@ final class TerrainTransfer {
         try(var in=new DataInputStream(new InflaterInputStream(new ByteArrayInputStream(bytes,offset+5,size-1)))){
             var tag=NbtIo.read(in,NbtAccounter.create(16*1024*1024));
             var structures=tag.getCompound("structures").orElseThrow();
-            for(String key:List.of("starts","References"))
+            if(!recover)for(String key:List.of("starts","References"))
                 if(!structures.getCompound(key).orElseThrow().isEmpty())throw new IOException("Donor structure");
             var data=SerializableChunkData.parse(level,level.palettedContainerFactory(),tag);
-            if(data==null||data.chunkStatus()!=ChunkStatus.FULL||!data.lightCorrect()||!data.blockEntities().isEmpty()
+            if(data==null||data.chunkStatus()!=ChunkStatus.FULL||!data.lightCorrect()||(!recover&&!data.blockEntities().isEmpty())
                 ||data.chunkPos().x()!=x||data.chunkPos().z()!=z)throw new IOException("Unsafe donor");
             var sections=new LevelChunkSection[24];
             for(var row:data.sectionData())if(row.y()>=-4&&row.y()<20)sections[row.y()+4]=row.chunkSection();
             for(var section:sections)if(section==null)throw new IOException("Incomplete donor column");
+            if(recover)records.add(new RecoveryData(level,data,sections,digest));
             return sections;
         }
     }
     static void apply(ServerLevel level,Pair pair,boolean undo)throws IOException{
         var c=pair.chunk;
         var pos=c.getPos();
+        var metadata=undo?pair.oldData:pair.newData;
+        if(metadata!=null)for(var p:List.copyOf(c.getBlockEntitiesPos()))level.removeBlockEntity(p);
         var cursor=new BlockPos.MutableBlockPos();
         var source=undo?pair.prior:pair.incoming;
         for(int i=0;i<24;i++){
@@ -66,6 +69,7 @@ final class TerrainTransfer {
             target.fillBiomesFromNoise((x,y,z,s)->section.getNoiseBiome(x&3,y&3,z&3),
                 level.getChunkSource().randomState().sampler(),0,0,0);
         }
+        if(metadata!=null)metadata.install(level,c);
         c.markUnsaved();
         level.getChunkSource().chunkMap.resendBiomesForChunks(List.of(c));
     }
@@ -86,6 +90,11 @@ final class TerrainTransfer {
         }
         var batch=new ArrayList<Pair>();
         var plan=new StringBuilder();
+        boolean recover=a[0].equals("recover");
+        var oldRecords=new ArrayList<RecoveryData>();
+        var newRecords=new ArrayList<RecoveryData>();
+        if(recover&&level.players().stream().anyMatch(p->p.containerMenu!=p.inventoryMenu))throw new IOException("Close all menus first");
+        digest.update(a[0].getBytes(UTF_8));
         int count=0;
         try(var zip=new ZipFile(archive.toFile())){
             String prefix=RegionJob.DIR;
@@ -110,8 +119,8 @@ final class TerrainTransfer {
             for(int j=z;j<=w;j++)for(int i=x;i<=u;i++){
                 var c=level.getChunkSource().getChunkNow(i,j);
                 if(c==null||!c.isLightCorrect()||session.expansion.excluded(i,j)||RegionJob.includes(session.protection.locks(),i*16,j*16)
-                    ||NativeCanvas.geometry().coverage(i,j)!=CanvasGeometry.Coverage.FULL||!c.getBlockEntities().isEmpty()||
-                    !c.getAllReferences().isEmpty()||!c.getAllStarts().isEmpty()||
+                    ||NativeCanvas.geometry().coverage(i,j)!=CanvasGeometry.Coverage.FULL||(!recover&&(!c.getBlockEntitiesPos().isEmpty()||
+                    !c.getAllReferences().isEmpty()||!c.getAllStarts().isEmpty()))||
                     !level.getEntities((net.minecraft.world.entity.Entity)null,new AABB(i*16,-64,j*16,i*16+16,320,j*16+16)).isEmpty())
                     throw new IOException("Unloaded, protected, occupied or structure chunk "+i+","+j);
                 String file="dimensions/minecraft/overworld/region/r."+(i>>5)+"."+(j>>5)+".mca";
@@ -119,25 +128,32 @@ final class TerrainTransfer {
                     bytes=read(zip,file,128*1024*1024);
                     digest.update(bytes);priorFile=file;
                 }
-                var incoming=decode(level,bytes,i,j);
+                var incoming=decode(level,bytes,i,j,recover,newRecords,digest);
                 var prior=Arrays.stream(c.getSections()).map(LevelChunkSection::copy).toArray(LevelChunkSection[]::new);
+                if(recover)oldRecords.add(new RecoveryData(level,SerializableChunkData.copyOf(level,c),prior,digest));
                 for(int k=0;k<24;k++){
                     for(int b=0;b<4096;b++){
                         var before=prior[k].getBlockState(b&15,b>>8,(b>>4)&15);
                         var after=incoming[k].getBlockState(b&15,b>>8,(b>>4)&15);
-                        if(after.hasBlockEntity()||before.hasBlockEntity()||before.is(net.minecraft.world.level.block.Blocks.MOVING_PISTON))throw new IOException("Block entity");
+                        if((!recover&&(after.hasBlockEntity()||before.hasBlockEntity()))||before.is(net.minecraft.world.level.block.Blocks.MOVING_PISTON))throw new IOException("Block entity");
+                        if(recover&&(before.hasBlockEntity()||after.hasBlockEntity())){
+                            var location=new BlockPos(i*16+(b&15),k*16-64+(b>>8),j*16+((b>>4)&15));
+                            RecoveryData.require(before.hasBlockEntity()==oldRecords.getLast().entities.containsKey(location)
+                                &&after.hasBlockEntity()==newRecords.getLast().entities.containsKey(location),"Missing inventory or block entity data");
+                        }
                         if(before!=after)count++;
                         int id=net.minecraft.world.level.block.Block.getId(before);
                         digest.update((byte)id);digest.update((byte)(id>>8));digest.update((byte)(id>>16));
                     }
                     for(int b=0;b<64;b++)digest.update(prior[k].getNoiseBiome(b&3,b>>4,(b>>2)&3).toString().getBytes(UTF_8));
                 }
-                batch.add(new Pair(c,prior,incoming));
+                batch.add(new Pair(c,prior,incoming,recover?oldRecords.getLast():null,recover?newRecords.getLast():null));
                 plan.append(mask.vanilla(i,j,natural)?"vanilla ":"rewipe ").append(i+" "+j+" "+i+" "+j+"\n");
             }
         }
+        if(recover){RecoveryData.validate(oldRecords);RecoveryData.validate(newRecords);}
         String token=HexFormat.of().formatHex(digest.digest(plan.toString().getBytes(UTF_8))).substring(0,32);
-        if(a.length==6)return "Replace "+batch.size()+" full terrain chunks and biomes, "+count+" block edits. Confirm "+token;
+        if(a.length==6)return (recover?"Overwrite containers, structures and ticks. ":"")+"Replace "+batch.size()+" full terrain chunks and biomes, "+count+" block edits. Confirm "+token;
         if(!token.equals(a[6]))throw new IOException("Stale transfer");
         var journal=root.resolve("transfer-"+UUID.randomUUID()+".pending");
         Expansion.publish(journal,(a[1]+" "+token+"\n"+plan).getBytes(UTF_8));
