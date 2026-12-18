@@ -11,14 +11,14 @@ if [ "$phase" = restart ]; then
   region=world/dimensions/minecraft/overworld/region
   test -f "$region/r.0.0.mca"
   mkdir limited
-  sudo mount -t tmpfs -o size=256M tmpfs limited
+  sudo mount -t tmpfs -o size=256M,uid=$(id -u),gid=$(id -g),mode=0755 tmpfs limited
   test "$(findmnt -n -o FSTYPE -T limited)" = tmpfs
-  cp -a "$region/." limited/
+  cp "$region"/*.mca limited/
   sudo mount --bind limited "$region"
   dd if=/dev/zero of=limited/fill bs=4096 count=65536 status=none 2>fill.log || grep 'No space left' fill.log
   sha256sum "$region/r.0.0.mca" > before.sha
   timeout 120 java -Xmx2G -XX:ActiveProcessorCount=2 -Doceancanvas.newSize=500 -Doceancanvas.profile=overnight -Doceancanvas.vegetation=true -cp 'lib/*' net.fabricmc.loader.impl.launch.knot.KnotServer nogui >server.log 2>&1 || true
-  grep 'Recovery rollback failed' server.log
+  grep 'Recovery rollback failed' server.log || { tail -60 server.log; exit 1; }
   grep 'No space left' server.log
   test -f world/oceancanvas-native/maintenance/txn-*/armed
   sha256sum -c before.sha
