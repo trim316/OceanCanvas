@@ -34,22 +34,23 @@ final class LegacyRecords {
         }
     }
     private void decode(ServerLevel level,CompoundTag raw)throws Exception{
-        switch(name){
+        // Empty historical schemas must not generate new identities, timestamps or jobs.
+        if(raw.keySet().stream().anyMatch(k->!k.equals("schema")))switch(name){
             case "atlas_routes" -> {
                 var routes=raw.getListOrEmpty("routes");
                 if(!routes.isEmpty()&&routes.get(0) instanceof CompoundTag){
                     rows("routes",routes.stream().map(t->NbtOps.INSTANCE.convertTo(JsonOps.INSTANCE,t)).toList());
                     break;
                 }
-                var store=OceanCanvasAtlasRouteData.get(level);
+                var store=OceanCanvasAtlasRouteData.TYPE.codec().parse(NbtOps.INSTANCE,raw).getOrThrow();
                 rows("routes",store.routes());
             }
             case "boundary_canary" -> {
-                var store=OceanCanvasBoundaryCanaryData.get(level);
+                var store=OceanCanvasBoundaryCanaryData.TYPE.codec().parse(NbtOps.INSTANCE,raw).getOrThrow();
                 rows("recent",store.recent());
             }
             case "forever_world_data" -> {
-                var store=OceanCanvasForeverWorldData.get(level);
+                var store=OceanCanvasForeverWorldData.TYPE.codec().parse(NbtOps.INSTANCE,raw).getOrThrow();
                 rows("prototypes",store.prototypes());
                 rows("transitions",store.transitions());
                 rows("protectedBuilds",store.protectedBuilds());
@@ -64,7 +65,7 @@ final class LegacyRecords {
                 rows("worldPolicies",store.worldPolicies());
             }
             case "forever_world_stewardship" -> {
-                var store=OceanCanvasForeverWorldStewardshipData.get(level);
+                var store=OceanCanvasForeverWorldStewardshipData.TYPE.codec().parse(NbtOps.INSTANCE,raw).getOrThrow();
                 rows("lineage",store.lineage());
                 rows("heritage",store.heritage());
                 rows("reserves",store.reserves());
@@ -73,11 +74,11 @@ final class LegacyRecords {
                 rows("assets",store.assets());
             }
             case "metadata_snapshots" -> {
-                var store=OceanCanvasMetadataSnapshotData.get(level);
+                var store=OceanCanvasMetadataSnapshotData.TYPE.codec().parse(NbtOps.INSTANCE,raw).getOrThrow();
                 rows("recent",store.recent());
             }
             case "p1w3_evidence" -> {
-                var store=OceanCanvasP1W3Data.get(level);
+                var store=OceanCanvasP1W3Data.TYPE.codec().parse(NbtOps.INSTANCE,raw).getOrThrow();
                 rows("chunks",store.chunks());
                 rows("structures",store.structures());
                 rows("recipes",store.recipes());
@@ -87,7 +88,7 @@ final class LegacyRecords {
                 rows("recaps",store.recaps());
             }
             case "p1w4_stewardship" -> {
-                var store=OceanCanvasP1W4Data.get(level);
+                var store=OceanCanvasP1W4Data.TYPE.codec().parse(NbtOps.INSTANCE,raw).getOrThrow();
                 rows("scale",store.scale());
                 rows("retirements",store.retirements());
                 rows("reviews",store.reviews());
@@ -98,11 +99,11 @@ final class LegacyRecords {
                 rows("upgrades",store.upgrades());
             }
             case "p4_planning_data" -> {
-                var store=OceanCanvasP4PlanningData.get(level);
+                var store=OceanCanvasP4PlanningData.TYPE.codec().parse(NbtOps.INSTANCE,raw).getOrThrow();
                 rows("artifacts",store.artifacts());
             }
             case "p5_pipeline_data" -> {
-                var store=OceanCanvasP5PipelineData.get(level);
+                var store=OceanCanvasP5PipelineData.TYPE.codec().parse(NbtOps.INSTANCE,raw).getOrThrow();
                 rows("transforms",store.transforms());
                 rows("recipes",store.recipes());
                 rows("placements",store.placements());
@@ -110,11 +111,11 @@ final class LegacyRecords {
                 rows("markerSchemas",store.markerSchemas());
             }
             case "pipeline_snapshots" -> {
-                var store=OceanCanvasPipelineSnapshotData.get(level);
+                var store=OceanCanvasPipelineSnapshotData.TYPE.codec().parse(NbtOps.INSTANCE,raw).getOrThrow();
                 rows("allRecords",store.allRecords());
             }
             case "plan_library" -> {
-                var store=OceanCanvasPlanLibraryData.get(level);
+                var store=OceanCanvasPlanLibraryData.TYPE.codec().parse(NbtOps.INSTANCE,raw).getOrThrow();
                 rows("groups",store.groups());
                 rows("presets",store.presets());
                 rows("bookmarks",store.bookmarks());
@@ -123,23 +124,25 @@ final class LegacyRecords {
                 rows("viewpoints",store.viewpoints());
             }
             case "planning_data" -> {
-                var store=OceanCanvasPlanningData.get(level);
+                var store=OceanCanvasPlanningData.TYPE.codec().parse(NbtOps.INSTANCE,raw).getOrThrow();
                 rows("referenceLayers",store.referenceLayers());
                 rows("objects",store.objects());
             }
             case "program_p6_p9" -> {
-                var store=OceanCanvasProgramData.get(level);
+                var store=OceanCanvasProgramData.TYPE.codec().parse(NbtOps.INSTANCE,raw).getOrThrow();
                 rows("entries",store.entries());
                 rows("evidence",store.evidence());
             }
             case "project_data" -> {
-                var store=OceanCanvasProjectData.get(level);
+                var store=OceanCanvasProjectData.TYPE.codec().parse(NbtOps.INSTANCE,raw).getOrThrow();
                 rows("legacyRegions",store.legacyRegions());
                 rows("templates",store.templates());
             }
             case "workspace_data" -> {
-                var store=OceanCanvasWorkspaceData.get(level);
-                rows("tasks",store.tasks());
+                var store=OceanCanvasWorkspaceData.TYPE.codec().parse(NbtOps.INSTANCE,raw).getOrThrow();
+                // The historical loader stamps task updates with the current time.
+                // Use persisted task fields so confirmation and edition IDs are stable.
+                rows("tasks",raw.getListOrEmpty("tasks").stream().map(t->NbtOps.INSTANCE.convertTo(JsonOps.INSTANCE,t)).toList());
                 rows("projects",store.projects());
                 rows("journal",store.journal());
                 rows("viewpoints",store.viewpoints());
@@ -191,7 +194,7 @@ final class LegacyRecords {
                     var raw=NbtIo.readCompressed(path,NbtAccounter.create(128000000)).getCompound("data").orElseThrow();
                     index.digest.update(RecoveryTransaction.hash(path).getBytes(UTF_8));
                     index.decode(level,raw);stores++;
-                    if(name.equals("forever_world_data")&&OceanCanvasForeverWorldData.get(level).protectedBuilds().size()!=raw.getListOrEmpty("protectedBuilds").size())
+                    if(name.equals("forever_world_data")&&OceanCanvasForeverWorldData.TYPE.codec().parse(NbtOps.INSTANCE,raw).getOrThrow().protectedBuilds().size()!=raw.getListOrEmpty("protectedBuilds").size())
                         throw new IOException("Malformed historical protection");
                 }
             }

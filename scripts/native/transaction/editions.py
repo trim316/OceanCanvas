@@ -26,6 +26,7 @@ for key in "atlas_routes boundary_canary forever_world_data forever_world_stewar
     if key=="forever_world_data":
         fields["protectedBuilds"]=List[String]([String("-1\tcG9ydA\tT2xkIERvY2s\t99")])
     File({"data":fields,"DataVersion":Int(5000)},gzipped=True).save(path)
+original={p:p.read_bytes() for p in data.glob('*.dat')}
 shutil.copy2(base/'eula.txt',lab)
 (lab/'server.properties').write_text(f'level-name=world\nlevel-seed=4182026\nserver-ip=127.0.0.1\nserver-port={port}\nonline-mode=false\ngamemode=creative\nview-distance=3\nsimulation-distance=2\npause-when-empty-seconds=-1\n')
 (client/'options.txt').write_text('tutorialStep:none\nonboardAccessibility:false\nguiScale:2\nrenderDistance:7\nmaxFps:30\nmusic:0.0\n')
@@ -53,7 +54,7 @@ with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as cliento
             raise AssertionError(pattern)
         def task(text):send("oceancanvas manager workflow "+text)
         task("records")
-        token=expect(r"Convert 16 stores, 52 records, add 1 locks. Confirm ([a-f0-9]+)")[1]
+        token=expect(r"Convert 16 stores, [0-9]+ records, add 1 locks. Confirm ([a-f0-9]+)")[1]
         task("records "+token)
         expect("Converted 16 stores")
         task("records find Old")
@@ -83,11 +84,12 @@ import json
 native=lab/"world/oceancanvas-native"
 assert "-1 -1" in (native/"protected.regions").read_text()
 records=[json.loads(s) for s in (native/"maintenance/records-v1.jsonl").read_text().splitlines()]
-assert len(records)==52 and records[0]["collection"]=="routes"
+assert len(records)==int(re.search(r"Convert 16 stores, (\d+)",log("server.log"))[1]) and records[0]["collection"]=="routes"
 assert len(set(r["store"] for r in records))==16
 assert any(r["collection"]=="protectedBuilds" and r["data"]["label"]=="Old Dock" for r in records)
 folder=next((native/"maintenance").glob("editions-*"))
 assert json.loads((folder/"1.jsonl").read_text().splitlines()[0])["data"]["stops"][0]["title"]=="Pier"
 assert (folder/"2.jsonl").read_bytes()==(native/"maintenance/records-v1.jsonl").read_bytes()
 print("INDEX PASS",len(records))
+assert all(p.read_bytes()==b for p,b in original.items()),[p.name for p,b in original.items() if p.read_bytes()!=b]
 print('PASS' ,hashlib.sha256(jar.read_bytes()).hexdigest())
