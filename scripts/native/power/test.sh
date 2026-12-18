@@ -6,6 +6,25 @@ printf 'level-seed=4182026\nserver-ip=127.0.0.1\nonline-mode=false\nview-distanc
 mkfifo "cmd-$1"
 exec 3<>"cmd-$1"
 phase=$1
+if [ "$phase" = restart ]; then
+  # Simulate a full replacement volume in a disposable mount namespace.
+  region=world/dimensions/minecraft/overworld/region
+  test -f "$region/r.0.0.mca"
+  mkdir limited
+  sudo mount -t tmpfs -o size=256M tmpfs limited
+  test "$(findmnt -n -o FSTYPE -T limited)" = tmpfs
+  cp -a "$region/." limited/
+  sudo mount --bind limited "$region"
+  dd if=/dev/zero of=limited/fill bs=4096 count=65536 status=none 2>fill.log || grep 'No space left' fill.log
+  sha256sum "$region/r.0.0.mca" > before.sha
+  timeout 120 java -Xmx2G -XX:ActiveProcessorCount=2 -Doceancanvas.newSize=500 -Doceancanvas.profile=overnight -Doceancanvas.vegetation=true -cp 'lib/*' net.fabricmc.loader.impl.launch.knot.KnotServer nogui >server.log 2>&1 || true
+  grep 'Recovery rollback failed' server.log
+  grep 'No space left' server.log
+  test -f world/oceancanvas-native/maintenance/txn-*/armed
+  sha256sum -c before.sha
+  sudo umount "$region"
+  sudo umount limited
+fi
 launch(){
   ls lib | grep -E "fabric-api-|minecraft-|fabric-loader" || true
   java -Xmx2G -XX:ActiveProcessorCount=2 -Doceancanvas.newSize=500 -Doceancanvas.profile=overnight -Doceancanvas.vegetation=true -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:50275 -cp 'lib/*' net.fabricmc.loader.impl.launch.knot.KnotServer nogui <&3 >server.log 2>&1 &

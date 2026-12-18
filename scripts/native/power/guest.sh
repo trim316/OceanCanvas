@@ -26,6 +26,7 @@ remote(){ ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=known -o Connect
 echo 'allprojects { afterEvaluate { tasks.register("powerRuntime",Copy){ from configurations.runtimeClasspath; into file(System.getProperty("lab.libs")) } } }' > libs.gradle
 (cd "$repo/runtime-src"; bash gradlew -I "$lab/libs.gradle" -Dlab.libs="$lab/app/lib" powerRuntime)
 cp "$repo"/scripts/native/power/candidate.jar app/mods/oceancanvas.jar
+cp app/lib/fabric-api-0.157.0+26.2.jar app/mods/ || curl -fLsS --retry 3 -o app/mods/fabric-api.jar https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.157.0+26.2/fabric-api-0.157.0+26.2.jar
 sha256sum app/mods/oceancanvas.jar
 sed 's/vm.exit(87)/Thread.sleep(600000)/' "$repo/scripts/native/transaction/Interrupt.java" > app/Interrupt.java
 cp "$repo/scripts/native/power/test.sh" app/
