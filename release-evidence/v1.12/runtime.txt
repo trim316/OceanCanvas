@@ -1,0 +1,43 @@
+a8c5bc602af91597a6c469292ac476967afd203496809e1c4bfc19e325046a0d
+=== bing ===
+READY
+INTERRUPTED before commit
+[07:04:11] [main/WARN]: (Ocean Canvas) RUNTIME-BUILD-IDENTITY build=v253.125.66.0 metadata=26.2-v253.125.66.0
+=== binh ===
+[07:04:29] [main/WARN]: (Ocean Canvas) RUNTIME-BUILD-IDENTITY build=v253.125.66.0 metadata=26.2-v253.125.66.0
+[07:04:31] [Server thread/WARN]: OC rolled back interrupted recovery 5 files
+[07:04:36] [Server thread/INFO]: [Not Secure] [Server] REVERTED
+[07:04:38] [Server thread/INFO]: Terrain transfer saved 25
+[07:04:38] [Server thread/INFO]: [Not Secure] [Server] COMMITTED
+=== bintorn ===
+[07:04:51] [main/WARN]: (Ocean Canvas) RUNTIME-BUILD-IDENTITY build=v253.125.66.0 metadata=26.2-v253.125.66.0
+[07:04:53] [Server thread/WARN]: OC rolled back interrupted recovery 5 files
+[07:04:58] [Server thread/INFO]: [Not Secure] [Server] REVERTED
+=== binboth ===
+[07:05:09] [main/WARN]: (Ocean Canvas) RUNTIME-BUILD-IDENTITY build=v253.125.66.0 metadata=26.2-v253.125.66.0
+java.lang.IllegalStateException: Recovery rollback failed. Keep server stopped
+Caused by: java.io.IOException: No intact recovery copy for 2.bak
+Armed retained and region unchanged
+=== binlocked ===
+[07:05:20] [main/WARN]: (Ocean Canvas) RUNTIME-BUILD-IDENTITY build=v253.125.66.0 metadata=26.2-v253.125.66.0
+java.lang.IllegalStateException: Recovery rollback failed. Keep server stopped
+Caused by: java.nio.file.AccessDenied
+Armed retained and region unchanged
+=== retry ===
+[07:05:31] [main/WARN]: (Ocean Canvas) RUNTIME-BUILD-IDENTITY build=v253.125.66.0 metadata=26.2-v253.125.66.0
+[07:05:32] [Server thread/WARN]: OC rolled back interrupted recovery 5 files
+[07:05:37] [Server thread/INFO]: [Not Secure] [Server] REVERTED
+[07:05:40] [Server thread/INFO]: Terrain transfer saved 25
+[07:05:40] [Server thread/INFO]: [Not Secure] [Server] COMMITTED
+=== final legacy conversion ===
+7d9c90661156e58916aaa115034f1d56f18dc5654482e63ace9d99b26a31bf9c
+[07:09:07] [main/WARN]: (Ocean Canvas) RUNTIME-BUILD-IDENTITY build=v253.125.66.0 metadata=26.2-v253.125.66.0
+[07:09:10] [Server thread/INFO]: Convert 16 stores, 41 records, add 1 locks
+[07:09:10] [Server thread/INFO]: Converted 16 stores into records-v1.jsonl
+[07:09:11] [Server thread/INFO]: Create records edition 1
+[07:09:11] [Server thread/INFO]: Saved records edition 1
+[07:09:11] [Server thread/INFO]: Maintenance refused Stale records edition
+[07:09:12] [Server thread/INFO]: Create records edition 2
+[07:09:12] [Server thread/INFO]: Saved records edition 2
+[07:09:12] [Server thread/INFO]: Current edition 2 (0 = original), editions-52a243651da0f2143a35ecc80852ebd5a0cc665f06f265bd46f9494f63bc1992
+16 original files byte-identical after shutdown. Nested edit and byte-identical restore verified.

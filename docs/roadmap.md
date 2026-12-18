@@ -1,5 +1,23 @@
 # Release reconciliation for Minecraft Java 26.2
 
+## V1.12 for Minecraft Java 26.2
+
+[Download the JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.12/oceancanvas-26.2-v253.125.66.0.jar) | [Install and use](../release/v1.12/README.md) | [Test evidence](../release-evidence/v1.12)
+
+Source e05c5d6a2daa6be556d993a6bef3628c0c471bed. Use Java 25, Fabric Loader 0.19.3 and Fabric API 0.157.0+26.2 on both sides. Back up the stopped world. This update adds redundant file journals and optional edition files. It introduces no generation, network or configuration changes. Earlier sections describe their original release scope.
+
+[Minecraft recovery test](https://github.com/trim316/OceanCanvas/actions/runs/50303138112) passed on the released binary. After a virtual power cut immediately before commit, a full filesystem blocked rollback without changing the target region. Once space was available, Minecraft restored five files and verified the original stone block. Physical host outages and drive loss are untested.
+
+| Original deliverable | Reconciliation through V1.12 | Limits and next work |
+|---|---|---|
+| Overworld canvas and scale | Validated on the original V1.0 generation build. 4,000 square in 222.127 s and 20,000 square in 4,148.236 s. Interrupted maximum expansion validated in V1.6. | Reference timings only. No new 20k run on this binary. Multiple canvases and dimensions deferred. |
+| Vanilla exterior, ocean ecology, lighting, heightmaps and persistence | Prior generation checks retained. V1.7 and V1.8 added configurable ocean structure placement and sampled piece checks. | Limited to supported structure types and tested seeds. Custom settings have no performance guarantee. |
+| Graphical manager, protection, health and pregen | V1.1 and V1.2 in-game controls and diagnostics, later lock inheritance, scheduling, restoration and rewipe. | Partial. Whole-region locks may overprotect. No general policy inheritance or automatic repair of arbitrary modded terrain. |
+| Planning, reference, Blueprint and analysis | V1.3 through V1.10 cover image registration, solid volumes, simple polygons, scale and sampled runoff. | Partial. General meshes, complex polygon holes and full hydrology remain open. |
+| Projects, Atlas, Timeline and portability | V1.4 through V1.6 include history, export, project packages and expansion planning. | Partial. No exhaustive natural-feature catalog, external asset reconstruction or full imported world history. |
+| Legacy conversion | V1.8 through V1.11 native imports retained. V1.12 adds reversible scalar edits, nested route data, revision export and direct decoding. All 16 source files in the test stayed byte-identical. | Partial. Some fixtures are schema-only. Additional dependencies remain in the records view. Only the first drives native tasks. No automatic execution of old pipelines. |
+| Live recovery | V1.9 through V1.11 terrain, structure, tick, entity and online inventory evidence retained. V1.12 tests missing or damaged backup data, blocked writes and journal retry. | File scope only. No replacement for offline backups or guarantee against physical storage loss. See test report for exact fault model. |
+
 ## V1.11 for Minecraft Java 26.2
 
 [Download the JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.11/oceancanvas-26.2-v253.125.65.0.jar) | [Installation and commands](../release/v1.11/README.md) | [Minecraft tests](../release-evidence/v1.11)

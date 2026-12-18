@@ -1,0 +1,11 @@
+2026-12-18T13:17:23.2841068Z 7d9c90661156e58916aaa115034f1d56f18dc5654482e63ace9d99b26a31bf9c  app/mods/oceancanvas.jar
+2026-12-18T13:19:00.9324600Z [13:18:41] [Server thread/INFO]: OC finished COMPLETE 1024/1024 queued=0 rules=1 limit=128 rate=128 limiter=IO elapsedMs=35857
+2026-12-18T13:19:00.9328353Z [13:18:57] [Server thread/INFO]: Overwrite containers, structures and ticks. Replace 1 full terrain chunks and biomes, 1 block edits
+2026-12-18T13:19:00.9328711Z INTERRUPTED before commit
+2026-12-18T13:19:00.9328850Z CUT_POWER
+2026-12-18T13:19:13.8607746Z dd: error writing 'limited/fill': No space left on device
+2026-12-18T13:19:22.6680809Z java.lang.IllegalStateException: Recovery rollback failed. Keep server stopped
+2026-12-18T13:19:22.6689810Z Caused by: java.nio.file.FileSystemException: /home/ubuntu/app/world/oceancanvas-native/maintenance/txn-b2393c9b-b454-4e3e-812c-b1e4872709dc/2.bak -> /home/ubuntu/app/world/dimensions/minecraft/overworld/region/restore-10759053333628002787.tmp: No space left on device
+2026-12-18T13:19:22.6770296Z world/dimensions/minecraft/overworld/region/r.0.0.mca: OK
+2026-12-18T13:19:34.7500918Z [13:19:29] [Server thread/WARN]: OC rolled back interrupted recovery 5 files
+2026-12-18T13:19:39.7549424Z [13:19:37] [Server thread/INFO]: [Not Secure] [Server] RESTORED_POWER
