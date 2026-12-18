@@ -25,8 +25,8 @@ boot(){
 remote(){ ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=known -o ConnectTimeout=3 -i key -p 2287 ubuntu@127.0.0.1 "$@"; }
 echo 'allprojects { afterEvaluate { tasks.register("powerRuntime",Copy){ from configurations.runtimeClasspath; into file(System.getProperty("lab.libs")) } } }' > libs.gradle
 (cd "$repo/runtime-src"; bash gradlew -I "$lab/libs.gradle" -Dlab.libs="$lab/app/lib" powerRuntime)
-(cd "$repo/production-src"; bash gradlew build --max-workers=3)
-cp "$repo"/production-src/build/libs/*66.0.jar app/mods/
+cp "$repo"/scripts/native/power/candidate.jar app/mods/oceancanvas.jar
+sha256sum app/mods/oceancanvas.jar
 sed 's/vm.exit(87)/Thread.sleep(600000)/' "$repo/scripts/native/transaction/Interrupt.java" > app/Interrupt.java
 cp "$repo/scripts/native/power/test.sh" app/
 boot

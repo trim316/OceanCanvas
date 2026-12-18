@@ -36,6 +36,11 @@ final class LegacyRecords {
     private void decode(ServerLevel level,CompoundTag raw)throws Exception{
         switch(name){
             case "atlas_routes" -> {
+                var routes=raw.getListOrEmpty("routes");
+                if(!routes.isEmpty()&&routes.get(0) instanceof CompoundTag){
+                    rows("routes",routes.stream().map(t->NbtOps.INSTANCE.convertTo(JsonOps.INSTANCE,t)).toList());
+                    break;
+                }
                 var store=OceanCanvasAtlasRouteData.get(level);
                 rows("routes",store.routes());
             }
@@ -154,7 +159,7 @@ final class LegacyRecords {
                 int i=0;
                 for(var entry:items){
                     writer.write(JSON.toJson(new Row(name,"raw."+field,i++,NbtOps.INSTANCE.convertTo(JsonOps.INSTANCE,entry))));
-                    writer.newLine();
+                    writer.newLine();count++;
                 }
             }else rows("field."+field,List.of(NbtOps.INSTANCE.convertTo(JsonOps.INSTANCE,value)));
         }
@@ -164,13 +169,10 @@ final class LegacyRecords {
         if(a.length>=2&&a[1].equals("find")){
             if(a.length<3)throw new IOException("find text [page]");
             int page=a.length>3?Integer.parseInt(a[3]):1;
-            if(page<1||page>1000000)throw new IOException("Invalid page");
-            try(var lines=Files.lines(output)){
-                var found=lines.filter(line->line.toLowerCase(Locale.ROOT).contains(a[2].toLowerCase(Locale.ROOT)))
-                    .skip(3L*(page-1)).limit(3).map(line->line.substring(0,Math.min(line.length(),220))).toList();
-                return found.isEmpty()?"No more records":String.join(" | ",found);
-            }
+            return new LegacyEditor(output).find(a[2],page);
         }
+        if(a.length>=2&&Set.of("edit","restore","history","show").contains(a[1]))
+            return new LegacyEditor(output).run(a);
         var session=NativeCanvas.session();
         var source=root.getParent().getParent().resolve("dimensions/minecraft/overworld/data/oceancanvas");
         Path tmp=Files.createTempFile(root,"index-",".tmp");

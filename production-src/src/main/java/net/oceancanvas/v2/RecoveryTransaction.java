@@ -86,7 +86,7 @@ final class RecoveryTransaction {
         try(var in=new DigestInputStream(Files.newInputStream(file),d)){in.transferTo(OutputStream.nullOutputStream());}
         return HexFormat.of().formatHex(d.digest());
     }
-    private static void directory(Path dir)throws IOException{
+    static void directory(Path dir)throws IOException{
         if(File.separatorChar=='/')try(var c=FileChannel.open(dir,READ)){c.force(true);}
     }
     private static void duplicate(Path source,Path destination,String digest)throws Exception{

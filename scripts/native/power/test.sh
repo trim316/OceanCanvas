@@ -1,12 +1,13 @@
-set -eu
+set -Eeu
 export PATH="$HOME/jdk/bin:$PATH"
-trap 'tail -40 server.log' ERR
+trap 'tail -100 server.log; cat debug.log 2>/dev/null || true' ERR
 echo eula=true > eula.txt
 printf 'level-seed=4182026\nserver-ip=127.0.0.1\nonline-mode=false\nview-distance=3\nsimulation-distance=3\npause-when-empty-seconds=-1\n' > server.properties
 mkfifo "cmd-$1"
 exec 3<>"cmd-$1"
 phase=$1
 launch(){
+  ls lib | grep -E "fabric-api-|minecraft-|fabric-loader" || true
   java -Xmx2G -XX:ActiveProcessorCount=2 -Doceancanvas.newSize=500 -Doceancanvas.profile=overnight -Doceancanvas.vegetation=true -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=127.0.0.1:50275 -cp 'lib/*' net.fabricmc.loader.impl.launch.knot.KnotServer nogui <&3 >server.log 2>&1 &
   pid=$!
   expect 'Done ('
