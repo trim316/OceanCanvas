@@ -4,6 +4,20 @@
 
 Ocean Canvas is a Fabric mod for Minecraft 26.2 that creates a configurable, expandable ocean build region while preserving vanilla world data, retaining restore provenance, and avoiding save lock-in.
 
+## V1.11 for Minecraft Java 26.2
+
+[Download the JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.11/oceancanvas-26.2-v253.125.65.0.jar) | [Installation and commands](release/v1.11/README.md) | [Minecraft tests](release-evidence/v1.11)
+
+Source cfff18158babd4c58c75259c6c2c7923785836bd. Install on client and server. Back up the stopped world first. Earlier releases below describe their original scope.
+
+| Capability | Verified | Limits |
+|---|---|---|
+| Live terrain and structure recovery | Fixed 16-chunk cap removed. Verified 25 chunks with independent comparison. | Loaded chunks, heap, server tick time and complete groups constrain batch size. |
+| Mobile entities | Restored original UUID, refused duplicate and verified saved pig. | No global relationship or cross-world reconciliation. |
+| Player recovery | Online inventory, equipment and Ender chest saved. | Requires the same online UUID and closed menus. |
+| Interruption recovery | Forced JVM exit before commit for terrain, entities and player inventory. All rolled back on restart. | File-level scope. No power-loss certification. |
+| Historical records | Converted a fixture with all 16 store types into searchable JSON lines and imported a historical lock. | Some fixture stores contained only schema fields. Legacy-only fields remain read-only. |
+
 ## V1.10 for Minecraft Java 26.2
 
 [Download the JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.10/oceancanvas-26.2-v253.125.64.0.jar) | [Installation and commands](release/v1.10/README.md) | [Minecraft verification](release-evidence/v1.10)

@@ -1,0 +1,4 @@
+25 FULL lit chunks, 100 heightmaps, 2457600 blocks and 38400 biome cells match with ticks frozen.
+Inventory, helmet and ender chest match
+One restored pig with original UUID
+TRANSACTION PASS

@@ -1,0 +1,41 @@
+oc21g 5431471db9104197b0a66abd7aa672ffbf577428aed72f55416176163fcf2769
+READY
+INTERRUPTED before commit
+[20:44:33] [main/INFO]: Loading Minecraft 26.2 with Fabric Loader 0.19.3
+[20:44:46] [Server thread/INFO]: Overwrite containers, structures and ticks. Replace 25 full terrain chunks and biomes, 106535 block edits
+oc21h 5431471db9104197b0a66abd7aa672ffbf577428aed72f55416176163fcf2769
+[20:44:51] [main/INFO]: Loading Minecraft 26.2 with Fabric Loader 0.19.3
+[20:44:59] [Server thread/WARN]: OC rolled back interrupted recovery 5 files
+[20:45:04] [Server thread/INFO]: [Not Secure] [Server] REVERTED
+[20:45:04] [Server thread/INFO]: Overwrite containers, structures and ticks. Replace 25 full terrain chunks and biomes, 106535 block edits
+[20:45:06] [Server thread/INFO]: Terrain transfer saved 25
+[20:45:06] [Server thread/INFO]: [Not Secure] [Server] COMMITTED
+oc21ic 5431471db9104197b0a66abd7aa672ffbf577428aed72f55416176163fcf2769
+READY
+INTERRUPTED before commit
+[20:43:27] [main/INFO]: Loading Minecraft 26.2 with Fabric Loader 0.19.3
+oc21ir 5431471db9104197b0a66abd7aa672ffbf577428aed72f55416176163fcf2769
+[20:44:00] [main/INFO]: Loading Minecraft 26.2 with Fabric Loader 0.19.3
+[20:44:07] [Server thread/WARN]: OC rolled back interrupted recovery 2 files
+oc21j 5431471db9104197b0a66abd7aa672ffbf577428aed72f55416176163fcf2769
+READY
+INTERRUPTED before commit
+[20:45:02] [main/INFO]: Loading Minecraft 26.2 with Fabric Loader 0.19.3
+oc21k 5431471db9104197b0a66abd7aa672ffbf577428aed72f55416176163fcf2769
+[20:45:19] [main/INFO]: Loading Minecraft 26.2 with Fabric Loader 0.19.3
+[20:45:27] [Server thread/WARN]: OC rolled back interrupted recovery 1 files
+[20:45:31] [Server thread/INFO]: [Not Secure] [Server] REVERTED
+[20:45:32] [Server thread/INFO]: Entities saved 1
+[20:45:33] [Server thread/INFO]: [Not Secure] [Server] COMMITTED
+oc21armor 5431471db9104197b0a66abd7aa672ffbf577428aed72f55416176163fcf2769
+[20:42:20] [main/INFO]: Loading Minecraft 26.2 with Fabric Loader 0.19.3
+[20:42:34] [Server thread/INFO]: Entities saved 1
+[20:42:34] [Server thread/INFO]: Maintenance refused Entity already loaded
+[20:42:59] [Server thread/INFO]: Inventory saved 2
+[20:42:59] [Server thread/INFO]: MapProbe has the following entity data: [{count: 11, Slot: 0b, id: "minecraft:diamond"}]
+[20:42:59] [Server thread/INFO]: MapProbe has the following entity data: [{count: 8, Slot: 4b, id: "minecraft:emerald"}]
+oc21records 5431471db9104197b0a66abd7aa672ffbf577428aed72f55416176163fcf2769
+[20:42:42] [main/INFO]: Loading Minecraft 26.2 with Fabric Loader 0.19.3
+[20:42:53] [Server thread/INFO]: Convert 16 stores, 44 records, add 1 locks
+[20:42:54] [Server thread/INFO]: Converted 16 stores into records-v1.jsonl
+[20:42:54] [Server thread/INFO]: {"store":"forever_world_data","collection":"protectedBuilds","ordinal":0,"data":{"chunkKey":-1,"projectId":"port","label":"Old Dock","createdAt":99}}

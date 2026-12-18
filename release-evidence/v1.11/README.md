@@ -1,0 +1,10 @@
+# Minecraft 26.2 verification
+
+Source cfff18158babd4c58c75259c6c2c7923785836bd. The eight server labs in runtime.txt used the published JAR. The transaction harness under scripts/native/transaction uses disposable test copies and loopback-only networking. Interrupt.java sets a JDI breakpoint on RecoveryTransaction.commit and exits the test JVM with code 87 at method entry. The interrupted runs intentionally exit before the marker change. The harness restarts a copy of the interrupted save.
+
+* Terrain recovery used a 5 by 5 loaded selection with 106,535 block edits. The restart restored five file entries and checked the original water block before retry. The independent check read all 25 saved chunks after retry. A run with active ticks showed expected lava flow and leaf distance changes. The exact comparison froze simulation to isolate recovery. An earlier selection crossed a mineshaft and was correctly refused. A first method-tracing probe hit the watchdog, so the final probe used a single breakpoint.
+* An entity restore was interrupted after the save. The retry lab verified rollback, absence of the test pig, then successful recovery. A separate online test verified duplicate UUID refusal and exactly one matching pig on disk.
+* The connected test player received a donor inventory with eleven diamonds, an iron helmet and eight emeralds in the Ender chest. An interrupted run verified diamonds on disk before rollback. The next server restored the prior apple and empty Ender chest and equipment.
+* A fixture represented all 16 stores, with a mix of populated and minimal schema-only databases. The test checked 51 JSON lines, source names, a decoded historical protected build, a new lock and a searchable Atlas route. This is not exhaustive testing of historical versions.
+
+These are process termination checks at one commit boundary. No hardware power-loss or disk-corruption guarantee is implied. Prior default generation measurements remain 222.127 seconds at 4,000 and 4,148.236 seconds at 20,000. Interrupted V1.6 maximum expansion took 4,281.264 seconds after restart. No repeat of the scale benchmark.
