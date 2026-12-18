@@ -1,0 +1,213 @@
+package net.oceancanvas.v2;
+
+import java.nio.file.*;
+import java.util.*;
+import java.io.*;
+import java.security.*;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.nbt.*;
+import net.oceancanvas.mod.project.*;
+import com.mojang.serialization.JsonOps;
+import static net.oceancanvas.v2.PlanChannel.JSON;
+import static java.nio.charset.StandardCharsets.UTF_8;
+
+/** Materialize historical records without overwriting the source databases. */
+final class LegacyRecords {
+    record Row(String store,String collection,int ordinal,Object data){}
+    private final Set<RegionJob.Region> locks=new HashSet<>();
+    private final MessageDigest digest;
+    private final BufferedWriter writer;
+    private String name;
+    private int count;
+    private LegacyRecords(BufferedWriter writer)throws Exception{
+        this.writer=writer;digest=MessageDigest.getInstance("SHA-256");
+    }
+    private void rows(String collection,Iterable<?> records)throws IOException{
+        int index=0;
+        for(Object record:records){
+            if(record instanceof OceanCanvasForeverWorldData.ProtectedBuild b&&
+                NativeCanvas.geometry().coverage(b.chunkX(),b.chunkZ())!=CanvasGeometry.Coverage.OUTSIDE)
+                locks.add(new RegionJob.Region(b.chunkX()>>5,b.chunkZ()>>5));
+            String line=JSON.toJson(new Row(name,collection,index++,record));
+            if(line.length()>8000000)throw new IOException("Record too large");
+            writer.write(line);writer.newLine();count++;
+        }
+    }
+    private void decode(ServerLevel level,CompoundTag raw)throws Exception{
+        switch(name){
+            case "atlas_routes" -> {
+                var store=OceanCanvasAtlasRouteData.get(level);
+                rows("routes",store.routes());
+            }
+            case "boundary_canary" -> {
+                var store=OceanCanvasBoundaryCanaryData.get(level);
+                rows("recent",store.recent());
+            }
+            case "forever_world_data" -> {
+                var store=OceanCanvasForeverWorldData.get(level);
+                rows("prototypes",store.prototypes());
+                rows("transitions",store.transitions());
+                rows("protectedBuilds",store.protectedBuilds());
+                rows("candidateEdits",store.candidateEdits());
+                rows("worldObservations",store.worldObservations());
+                rows("worldEvents",store.worldEvents());
+                rows("designRevisions",store.designRevisions());
+                rows("worldRelationships",store.worldRelationships());
+                rows("worldClaims",store.worldClaims());
+                rows("authorshipProvenance",store.authorshipProvenance());
+                rows("intentResolutions",store.intentResolutions());
+                rows("worldPolicies",store.worldPolicies());
+            }
+            case "forever_world_stewardship" -> {
+                var store=OceanCanvasForeverWorldStewardshipData.get(level);
+                rows("lineage",store.lineage());
+                rows("heritage",store.heritage());
+                rows("reserves",store.reserves());
+                rows("frontiers",store.frontiers());
+                rows("rehearsals",store.rehearsals());
+                rows("assets",store.assets());
+            }
+            case "metadata_snapshots" -> {
+                var store=OceanCanvasMetadataSnapshotData.get(level);
+                rows("recent",store.recent());
+            }
+            case "p1w3_evidence" -> {
+                var store=OceanCanvasP1W3Data.get(level);
+                rows("chunks",store.chunks());
+                rows("structures",store.structures());
+                rows("recipes",store.recipes());
+                rows("incidents",store.incidents());
+                rows("deviations",store.deviations());
+                rows("snapshots",store.snapshots());
+                rows("recaps",store.recaps());
+            }
+            case "p1w4_stewardship" -> {
+                var store=OceanCanvasP1W4Data.get(level);
+                rows("scale",store.scale());
+                rows("retirements",store.retirements());
+                rows("reviews",store.reviews());
+                rows("sessionPlans",store.sessionPlans());
+                rows("storage",store.storage());
+                rows("contexts",store.contexts());
+                rows("maintenance",store.maintenance());
+                rows("upgrades",store.upgrades());
+            }
+            case "p4_planning_data" -> {
+                var store=OceanCanvasP4PlanningData.get(level);
+                rows("artifacts",store.artifacts());
+            }
+            case "p5_pipeline_data" -> {
+                var store=OceanCanvasP5PipelineData.get(level);
+                rows("transforms",store.transforms());
+                rows("recipes",store.recipes());
+                rows("placements",store.placements());
+                rows("quarantine",store.quarantine());
+                rows("markerSchemas",store.markerSchemas());
+            }
+            case "pipeline_snapshots" -> {
+                var store=OceanCanvasPipelineSnapshotData.get(level);
+                rows("allRecords",store.allRecords());
+            }
+            case "plan_library" -> {
+                var store=OceanCanvasPlanLibraryData.get(level);
+                rows("groups",store.groups());
+                rows("presets",store.presets());
+                rows("bookmarks",store.bookmarks());
+                rows("terrainAssets",store.terrainAssets());
+                rows("referenceSets",store.referenceSets());
+                rows("viewpoints",store.viewpoints());
+            }
+            case "planning_data" -> {
+                var store=OceanCanvasPlanningData.get(level);
+                rows("referenceLayers",store.referenceLayers());
+                rows("objects",store.objects());
+            }
+            case "program_p6_p9" -> {
+                var store=OceanCanvasProgramData.get(level);
+                rows("entries",store.entries());
+                rows("evidence",store.evidence());
+            }
+            case "project_data" -> {
+                var store=OceanCanvasProjectData.get(level);
+                rows("legacyRegions",store.legacyRegions());
+                rows("templates",store.templates());
+            }
+            case "workspace_data" -> {
+                var store=OceanCanvasWorkspaceData.get(level);
+                rows("tasks",store.tasks());
+                rows("projects",store.projects());
+                rows("journal",store.journal());
+                rows("viewpoints",store.viewpoints());
+                rows("atlasFeatures",store.atlasFeatures());
+                rows("scenarios",store.scenarios());
+                rows("nextSession",store.nextSession());
+            }
+            case "terrain_state" -> {
+                rows("chunks",raw.getListOrEmpty("chunks").stream().map(t->NbtOps.INSTANCE.convertTo(JsonOps.INSTANCE,t)).toList());
+                rows("runs",raw.getListOrEmpty("runs").stream().map(t->NbtOps.INSTANCE.convertTo(JsonOps.INSTANCE,t)).toList());
+            }
+            default -> throw new IOException("Unknown database");
+        }
+        for(String field:new TreeSet<>(raw.keySet())){
+            var value=raw.get(field);
+            if(value instanceof ListTag items){
+                int i=0;
+                for(var entry:items){
+                    writer.write(JSON.toJson(new Row(name,"raw."+field,i++,NbtOps.INSTANCE.convertTo(JsonOps.INSTANCE,entry))));
+                    writer.newLine();
+                }
+            }else rows("field."+field,List.of(NbtOps.INSTANCE.convertTo(JsonOps.INSTANCE,value)));
+        }
+    }
+    static String run(ServerLevel level,Path root,String[] a)throws Exception{
+        Path output=root.resolve("records-v1.jsonl");
+        if(a.length>=2&&a[1].equals("find")){
+            if(a.length<3)throw new IOException("find text [page]");
+            int page=a.length>3?Integer.parseInt(a[3]):1;
+            if(page<1||page>1000000)throw new IOException("Invalid page");
+            try(var lines=Files.lines(output)){
+                var found=lines.filter(line->line.toLowerCase(Locale.ROOT).contains(a[2].toLowerCase(Locale.ROOT)))
+                    .skip(3L*(page-1)).limit(3).map(line->line.substring(0,Math.min(line.length(),220))).toList();
+                return found.isEmpty()?"No more records":String.join(" | ",found);
+            }
+        }
+        var session=NativeCanvas.session();
+        var source=root.getParent().getParent().resolve("dimensions/minecraft/overworld/data/oceancanvas");
+        Path tmp=Files.createTempFile(root,"index-",".tmp");
+        try{
+            LegacyRecords index;
+            int stores=0;
+            try(var out=Files.newBufferedWriter(tmp)){
+                index=new LegacyRecords(out);
+                index.digest.update(session.completedIdentity());
+                var names=new TreeSet<>(legacySources());
+                for(String name:names){
+                    var path=source.resolve(name+".dat");
+                    if(Files.notExists(path))continue;
+                    if(!Files.isRegularFile(path,LinkOption.NOFOLLOW_LINKS)||Files.size(path)>64000000)throw new IOException("Invalid store");
+                    index.name=name;
+                    var raw=NbtIo.readCompressed(path,NbtAccounter.create(128000000)).getCompound("data").orElseThrow();
+                    index.digest.update(RecoveryTransaction.hash(path).getBytes(UTF_8));
+                    index.decode(level,raw);stores++;
+                    if(name.equals("forever_world_data")&&OceanCanvasForeverWorldData.get(level).protectedBuilds().size()!=raw.getListOrEmpty("protectedBuilds").size())
+                        throw new IOException("Malformed historical protection");
+                }
+            }
+            if(stores==0)throw new IOException("No legacy stores");
+            index.locks.removeAll(session.protection.locks());
+            index.digest.update(RecoveryTransaction.hash(tmp).getBytes(UTF_8));
+            String token=HexFormat.of().formatHex(index.digest.digest(index.locks.stream().map(Object::toString).sorted().toList().toString().getBytes(UTF_8))).substring(0,32);
+            if(a.length==1)return "Convert "+stores+" stores, "+index.count+" records, add "+index.locks.size()+" locks. Confirm "+token;
+            if(a.length!=2||!a[1].equals(token))throw new IOException("Stale conversion");
+            if(!index.locks.isEmpty())session.protection.update(NativeCanvas.geometry(),index.locks,session.protection.revision(),"protect","");
+            RecoveryTransaction.sync(tmp);
+            Files.move(tmp,output,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+            return "Converted "+stores+" stores into records-v1.jsonl";
+        }finally{Files.deleteIfExists(tmp);}
+    }
+    private static List<String> legacySources(){
+        var names=new ArrayList<>(WorkspaceUpgrade.SOURCES);
+        names.addAll(List.of("planning_data","project_data","terrain_state"));
+        return names;
+    }
+}

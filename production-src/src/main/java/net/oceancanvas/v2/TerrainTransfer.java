@@ -76,7 +76,10 @@ final class TerrainTransfer {
     static String run(CommandSourceStack src,Path root,String[] a)throws Exception{
         if((a.length!=6&&a.length!=7)||!a[1].matches("[a-zA-Z0-9_-]{1,48}"))throw new IOException("transfer ARCHIVE minCX minCZ maxCX maxCZ [token]");
         int x=Integer.parseInt(a[2]),z=Integer.parseInt(a[3]),u=Integer.parseInt(a[4]),w=Integer.parseInt(a[5]);
-        if(x< -625||z< -625||u>624||w>624||u<x||w<z||(u-x+1)*(w-z+1)>16)throw new IOException("Use 1..16 chunks");
+        if(x< -625||z< -625||u>624||w>624||u<x||w<z)throw new IOException("Invalid canvas rectangle");
+        var runtime=Runtime.getRuntime();
+        long available=runtime.maxMemory()-runtime.totalMemory()+runtime.freeMemory();
+        if((long)(u-x+1)*(w-z+1)*1048576L>available/2)throw new IOException("Insufficient heap for selection");
         var session=NativeCanvas.session();
         var server=src.getServer();
         var level=server.overworld();
@@ -155,18 +158,19 @@ final class TerrainTransfer {
         String token=HexFormat.of().formatHex(digest.digest(plan.toString().getBytes(UTF_8))).substring(0,32);
         if(a.length==6)return (recover?"Overwrite containers, structures and ticks. ":"")+"Replace "+batch.size()+" full terrain chunks and biomes, "+count+" block edits. Confirm "+token;
         if(!token.equals(a[6]))throw new IOException("Stale transfer");
-        var journal=root.resolve("transfer-"+UUID.randomUUID()+".pending");
+        var journal=root.resolve("transfer-"+UUID.randomUUID()+".preview");
         Expansion.publish(journal,(a[1]+" "+token+"\n"+plan).getBytes(UTF_8));
+        var transaction=RecoveryTransaction.begin(server,RecoveryTransaction.regions(x,z,u,w,true));
         int done=0;
         try{
             for(var pair:batch){done++;apply(level,pair,false);}
             if(!server.saveEverything(true,true,true))throw new IOException("Save refused");
+            session.commitTransfer(plan.toString());
+            transaction.commit();
         }catch(Exception failure){
-            while(done>0)apply(level,batch.get(--done),true);
+            server.halt(false);
             throw failure;
         }
-        session.commitTransfer(plan.toString());
-        Files.move(journal,journal.resolveSibling(journal.getFileName()+".saved"));
         return "Terrain transfer saved "+done;
     }
 }

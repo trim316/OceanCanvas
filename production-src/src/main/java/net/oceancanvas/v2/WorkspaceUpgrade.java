@@ -11,7 +11,7 @@ import static net.oceancanvas.v2.Projects.*;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 final class WorkspaceUpgrade {
-    private static final List<String> SOURCES=List.of("workspace_data","atlas_routes","plan_library",
+    static final List<String> SOURCES=List.of("workspace_data","atlas_routes","plan_library",
         "forever_world_data","forever_world_stewardship","metadata_snapshots","pipeline_snapshots",
         "p1w3_evidence","p1w4_stewardship","p4_planning_data","p5_pipeline_data","program_p6_p9","boundary_canary");
     private final List<Item> items;

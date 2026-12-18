@@ -38,6 +38,7 @@ final class Maintenance {
     }
     static boolean ownsScan(){return running!=null&&!running.action.equals("save");}
     static void register(){
+        ServerLifecycleEvents.SERVER_STARTING.register(RecoveryTransaction::startup);
         ServerLifecycleEvents.SERVER_STOPPED.register(s->{running=null;next=0;});
         ServerTickEvents.END_SERVER_TICK.register(s->{
             long now=System.currentTimeMillis();
@@ -74,8 +75,12 @@ final class Maintenance {
             var s=src.getServer();
             NativeCanvas.session().completedIdentity();
             Path root=folder(s);
+            RecoveryTransaction.check(root);
             String message;
-            if(a[0].equals("workspace"))message=WorkspaceUpgrade.run(root,a);
+            if(a[0].equals("records"))message=LegacyRecords.run(s.overworld(),root,a);
+            else if(a[0].equals("inventory"))message=LivingRecovery.inventory(s,a);
+            else if(a[0].equals("entities"))message=LivingRecovery.entities(s,a);
+            else if(a[0].equals("workspace"))message=WorkspaceUpgrade.run(root,a);
             else if(a[0].equals("catalog"))message=FeatureCatalog.run(s,root,a);
             else if(a[0].equals("stores"))message=LegacyStores.run(s,root,a);
             else if(a[0].equals("transfer")||a[0].equals("recover"))message=TerrainTransfer.run(src,root,a);
