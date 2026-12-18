@@ -28,14 +28,14 @@ final class RecoveryTransaction {
     static void check(Path base)throws IOException{
         if(Files.notExists(base))return;
         try(var dirs=Files.newDirectoryStream(base,"txn-*")){
-            for(var dir:dirs)if(Files.exists(dir.resolve("armed")))throw new IOException("Interrupted recovery. Restart server before continuing");
+            for(var dir:dirs)if(!Files.notExists(dir.resolve("armed"),LinkOption.NOFOLLOW_LINKS))throw new IOException("Interrupted recovery. Restart server before continuing");
         }
     }
     static void startup(MinecraftServer server){
         Path world=world(server),root=base(world);
         if(Files.notExists(root))return;
         try(var dirs=Files.newDirectoryStream(root,"txn-*")){
-            for(Path dir:dirs)if(Files.exists(dir.resolve("armed")))new RecoveryTransaction(world,dir).restore();
+            for(Path dir:dirs)if(!Files.notExists(dir.resolve("armed"),LinkOption.NOFOLLOW_LINKS))new RecoveryTransaction(world,dir).restore();
         }catch(Exception failure){throw new IllegalStateException("Recovery rollback failed. Keep server stopped",failure);}
     }
     static RecoveryTransaction begin(MinecraftServer s,Set<String> paths)throws Exception{
@@ -44,22 +44,31 @@ final class RecoveryTransaction {
         s.getPlayerList().saveAll();
         if(!s.saveEverything(true,true,true))throw new IOException("Cannot save before recovery");
         var tx=new RecoveryTransaction(world,Files.createDirectory(root.resolve("txn-"+UUID.randomUUID())));
+        directory(root.getParent());
+        directory(root);
+        long reserve=0;
         for(String name:paths){
             var path=tx.safe(name);
             String digest="-";
             if(!Files.notExists(path)){
-                if(!Files.isRegularFile(path,LinkOption.NOFOLLOW_LINKS)||Files.getFileStore(world).getUsableSpace()<Files.size(path)+2_000_000_000L)
+                reserve=Math.max(reserve,Files.size(path));
+                if(!Files.isRegularFile(path,LinkOption.NOFOLLOW_LINKS)||Files.getFileStore(world).getUsableSpace()<reserve+2*Files.size(path)+2_000_000_000L)
                     throw new IOException("Unsafe path or insufficient space");
                 var copy=tx.folder.resolve(tx.entries.size()+".bak");
-                Files.copy(path,copy);sync(copy);digest=hash(copy);
+                digest=hash(path);
+                duplicate(path,copy,digest);
+                duplicate(path,tx.folder.resolve(tx.entries.size()+".bak.mirror"),digest);
             }
             tx.entries.add(digest+" "+name);
         }
         var list=tx.folder.resolve("manifest");
         Files.write(list,tx.entries,CREATE_NEW);sync(list);
+        duplicate(list,tx.folder.resolve("manifest.mirror"),hash(list));
         var marker=tx.folder.resolve("ready");
         Files.writeString(marker,hash(list),CREATE_NEW);sync(marker);
+        directory(tx.folder);
         Files.move(marker,tx.folder.resolve("armed"),ATOMIC_MOVE);
+        directory(tx.folder);
         return tx;
     }
     Path safe(String name)throws IOException{
@@ -77,32 +86,66 @@ final class RecoveryTransaction {
         try(var in=new DigestInputStream(Files.newInputStream(file),d)){in.transferTo(OutputStream.nullOutputStream());}
         return HexFormat.of().formatHex(d.digest());
     }
+    private static void directory(Path dir)throws IOException{
+        if(File.separatorChar=='/')try(var c=FileChannel.open(dir,READ)){c.force(true);}
+    }
+    private static void duplicate(Path source,Path destination,String digest)throws Exception{
+        Files.copy(source,destination);
+        sync(destination);
+        if(!hash(destination).equals(digest))throw new IOException("Backup verification failed");
+    }
+    private Path verified(String name,String digest)throws Exception{
+        for(String suffix:List.of("",".mirror")){
+            var path=folder.resolve(name+suffix);
+            try{
+                if(Files.isRegularFile(path,LinkOption.NOFOLLOW_LINKS)&&hash(path).equals(digest))return path;
+            }catch(IOException ignored){ /* Try the independent copy. */ }
+        }
+        throw new IOException("No intact recovery copy for "+name);
+    }
+    private void flushParents(Path target)throws IOException{
+        for(Path p=target.getParent();!p.equals(world);p=p.getParent())
+            if(!Files.notExists(p))directory(p);
+        directory(world);
+    }
     void commit()throws IOException{
+        for(String line:entries){
+            var target=safe(line.split(" ",2)[1]);
+            if(!Files.notExists(target))sync(target);
+            flushParents(target);
+        }
         Files.move(folder.resolve("armed"),folder.resolve("committed"),ATOMIC_MOVE);
+        directory(folder);
     }
     void restore()throws Exception{
         var marker=folder.resolve("armed");
-        var manifest=folder.resolve("manifest");
-        if(!hash(manifest).equals(Files.readString(marker)))throw new IOException("Damaged recovery manifest");
+        if(Files.isSymbolicLink(folder)||Files.isSymbolicLink(marker))throw new IOException("Unsafe journal");
+        var sources=new HashMap<Integer,Path>();
+        var manifest=verified("manifest",Files.readString(marker));
         var lines=Files.readAllLines(manifest);
         for(int i=0;i<lines.size();i++){
             var record=lines.get(i).split(" ",2);
             safe(record[1]);
-            if(!record[0].equals("-")&&!hash(folder.resolve(i+".bak")).equals(record[0]))throw new IOException("Damaged recovery backup");
+            if(!record[0].equals("-"))sources.put(i,verified(i+".bak",record[0]));
         }
         for(int i=0;i<lines.size();i++){
             var record=lines.get(i).split(" ",2);
             Path target=safe(record[1]);
             if(record[0].equals("-")){
-                if(Files.exists(target))Files.move(target,folder.resolve("created-"+i+"-"+UUID.randomUUID()),ATOMIC_MOVE);
+                if(!Files.notExists(target))Files.move(target,folder.resolve("created-"+i+"-"+UUID.randomUUID()),ATOMIC_MOVE);
             }else{
                 Files.createDirectories(target.getParent());
                 var tmp=Files.createTempFile(target.getParent(),"restore-",".tmp");
-                Files.copy(folder.resolve(i+".bak"),tmp,REPLACE_EXISTING);sync(tmp);
-                Files.move(tmp,target,REPLACE_EXISTING,ATOMIC_MOVE);
+                try{
+                    Files.copy(sources.get(i),tmp,REPLACE_EXISTING);sync(tmp);
+                    if(!hash(tmp).equals(record[0]))throw new IOException("Rollback verification failed");
+                    Files.move(tmp,target,REPLACE_EXISTING,ATOMIC_MOVE);
+                }finally{Files.deleteIfExists(tmp);}
             }
+            flushParents(target);
         }
         Files.move(marker,folder.resolve("rolled-back"),ATOMIC_MOVE);
+        directory(folder);
         org.slf4j.LoggerFactory.getLogger("OceanCanvas").warn("OC rolled back interrupted recovery {} files",lines.size());
     }
 }

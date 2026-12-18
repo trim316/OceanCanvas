@@ -1,0 +1,21 @@
+name: Recovery guest
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/native/power/**', '.github/workflows/power-lab.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  guest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+      - run: bash scripts/native/power/guest.sh
