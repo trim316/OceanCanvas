@@ -12,6 +12,7 @@ public final class CanvasCreationCheckpointTest {
     public static void main(String[] args) throws IOException {
         testOperationLeases();
         testExclusiveOperationLeases();
+        testConcurrentAdmission();
         testDiscovery();
         var root = Files.createTempDirectory("oceancanvas-v2-checkpoint-");
         var stagedDirectory = root.resolve("interrupted");
@@ -202,6 +203,55 @@ public final class CanvasCreationCheckpointTest {
         }
         try (var released = registry.tryAcquireExclusive().orElseThrow()) {
             // All prior leases have closed.
+        }
+    }
+
+    private static void testConcurrentAdmission() throws IOException {
+        var registry = new net.oceancanvas.v2.operation.CanvasOperationLeases();
+        var bounds = new CanvasGeometry(-16, -16, 0, 0);
+        var start = new java.util.concurrent.CountDownLatch(1);
+        var attempted = new java.util.concurrent.CountDownLatch(2);
+        var winners = new java.util.concurrent.atomic.AtomicInteger();
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            java.util.concurrent.Callable<Void> exclusive = () -> {
+                start.await();
+                var lease = registry.tryAcquireExclusive();
+                if (lease.isPresent()) winners.incrementAndGet();
+                attempted.countDown();
+                try (var held = lease.orElse(null)) {
+                    if (!attempted.await(10, java.util.concurrent.TimeUnit.SECONDS))
+                        throw new AssertionError("regional admission did not finish");
+                }
+                return null;
+            };
+            java.util.concurrent.Callable<Void> regional = () -> {
+                start.await();
+                var lease = registry.tryAcquire("minecraft:overworld", bounds);
+                if (lease.isPresent()) winners.incrementAndGet();
+                attempted.countDown();
+                try (var held = lease.orElse(null)) {
+                    if (!attempted.await(10, java.util.concurrent.TimeUnit.SECONDS))
+                        throw new AssertionError("exclusive admission did not finish");
+                }
+                return null;
+            };
+            var a = pool.submit(exclusive);
+            var b = pool.submit(regional);
+            start.countDown();
+            a.get(15, java.util.concurrent.TimeUnit.SECONDS);
+            b.get(15, java.util.concurrent.TimeUnit.SECONDS);
+            if (winners.get() != 1) throw new AssertionError("concurrent admission must have exactly one winner");
+            try (var released = registry.tryAcquireExclusive().orElseThrow()) {
+                // Both contenders have completed and released their leases.
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("admission test interrupted", e);
+        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+            throw new AssertionError("concurrent admission test failed", e);
+        } finally {
+            pool.shutdownNow();
         }
     }
 
