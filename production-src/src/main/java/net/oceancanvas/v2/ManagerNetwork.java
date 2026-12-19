@@ -112,7 +112,7 @@ public record ManagerNetwork(int width, UUID revision, String grid, String zones
         });
     }
 
-    private static int reply(CommandSourceStack src,boolean open,String message,boolean ok){
+    static int reply(CommandSourceStack src,boolean open,String message,boolean ok){
         var s=NativeCanvas.session();
         var area=NativeCanvas.geometry();
         var data=new ManagerNetwork(area.radius()*2,s.protection.revision(),

@@ -36,6 +36,9 @@ final class Expansion {
     static Scan scan(Path dir,CanvasGeometry a,CanvasGeometry b,RegionProtection protection)throws IOException{
         Path root=dir.getParent().resolve("dimensions/minecraft/overworld");
         if(!Files.isDirectory(root.resolve("region")))throw new IOException("No Overworld region directory");
+        return scanDimension(root,a,b,protection);
+    }
+    static Scan scanDimension(Path root,CanvasGeometry a,CanvasGeometry b,RegionProtection protection)throws IOException{
         var fresh=new BitSet();
         int existing=0,locked=0;
         for(int rz=b.minZ()>>9;rz<=(b.maxZExclusive()-1)>>9;rz++)

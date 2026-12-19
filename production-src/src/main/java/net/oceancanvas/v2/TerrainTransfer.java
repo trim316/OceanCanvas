@@ -74,6 +74,9 @@ final class TerrainTransfer {
         level.getChunkSource().chunkMap.resendBiomesForChunks(List.of(c));
     }
     static String run(CommandSourceStack src,Path root,String[] a)throws Exception{
+        return run(src,root,a,false);
+    }
+    static String run(CommandSourceStack src,Path root,String[] a,boolean studio)throws Exception{
         if((a.length!=6&&a.length!=7)||!a[1].matches("[a-zA-Z0-9_-]{1,48}"))throw new IOException("transfer ARCHIVE minCX minCZ maxCX maxCZ [token]");
         int x=Integer.parseInt(a[2]),z=Integer.parseInt(a[3]),u=Integer.parseInt(a[4]),w=Integer.parseInt(a[5]);
         if(x< -625||z< -625||u>624||w>624||u<x||w<z)throw new IOException("Invalid canvas rectangle");
@@ -82,12 +85,13 @@ final class TerrainTransfer {
         if((long)(u-x+1)*(w-z+1)*1048576L>available/2)throw new IOException("Insufficient heap for selection");
         var session=NativeCanvas.session();
         var server=src.getServer();
-        var level=server.overworld();
-        if(src.getLevel()!=level||Maintenance.ownsScan())throw new IOException("Overworld must be idle");
+        var level=studio?StudioCanvas.level(server):server.overworld();
+        if((!studio&&src.getLevel()!=level)||Maintenance.ownsScan())throw new IOException("Overworld must be idle");
         var dir=root.getParent();
         var archive=Path.of("oceancanvas-donors",a[1]+".zip");
         var digest=MessageDigest.getInstance("SHA-256");
         digest.update(session.completedIdentity());
+        if(studio)digest.update(session.secondary.identity().getBytes(UTF_8));
         try(var pending=Files.newDirectoryStream(root,"transfer-*.pending")){
             if(pending.iterator().hasNext())throw new IOException("Interrupted transfer. Check backup and journal before continuing");
         }
@@ -101,32 +105,32 @@ final class TerrainTransfer {
         int count=0;
         try(var zip=new ZipFile(archive.toFile())){
             String prefix=RegionJob.DIR;
-            for(int depth=0;depth<=session.expansion.depth;depth++){
+            for(int depth=0;depth<=(studio?0:session.expansion.depth);depth++){
                 String key=(depth==0?"":"expansion-"+depth+"/");
                 byte[] saved=read(zip,prefix+key+"creation.saved",4096);
                 if(!Arrays.equals(saved,Files.readAllBytes(dir.resolve(key+"creation.saved")))||
                    !Arrays.equals(saved,read(zip,prefix+key+"creation.intent",4096)))throw new IOException("Different world or expansion");
             }
-            if(zip.getEntry(prefix+ChunkJob.PENDING)!=null||zip.getEntry(prefix+RegionJob.JOB)!=null||
-                zip.getEntry(prefix+"expand-"+(session.expansion.depth+1)+".txt")!=null)throw new IOException("Pending or different expansion");
+            if(!studio&&(zip.getEntry(prefix+ChunkJob.PENDING)!=null||zip.getEntry(prefix+RegionJob.JOB)!=null||
+                zip.getEntry(prefix+"expand-"+(session.expansion.depth+1)+".txt")!=null))throw new IOException("Pending or different expansion");
             var mask=new ChunkJob("");
-            if(zip.getEntry(prefix+ChunkJob.MASK)!=null){
+            if(!studio&&zip.getEntry(prefix+ChunkJob.MASK)!=null){
                 String text=new String(read(zip,prefix+ChunkJob.MASK,16000000),UTF_8);
                 if(!ChunkJob.stamp(text.substring(37)).equals(text)||!text.substring(0,36).equals(new String(read(zip,prefix+ChunkJob.MASK+".id",64),UTF_8)))throw new IOException("Invalid donor mask");
                 mask=new ChunkJob(text.substring(37));
             }
             Set<RegionJob.Region> natural=new HashSet<>();
-            if(zip.getEntry(prefix+RegionJob.VANILLA)!=null)
+            if(!studio&&zip.getEntry(prefix+RegionJob.VANILLA)!=null)
                 new String(read(zip,prefix+RegionJob.VANILLA,65536),UTF_8).lines().filter(l->!l.isBlank()).map(RegionJob.Region::parse).forEach(natural::add);
             String priorFile="";byte[] bytes=null;
             for(int j=z;j<=w;j++)for(int i=x;i<=u;i++){
                 var c=level.getChunkSource().getChunkNow(i,j);
-                if(c==null||!c.isLightCorrect()||session.expansion.excluded(i,j)||RegionJob.includes(session.protection.locks(),i*16,j*16)
-                    ||NativeCanvas.geometry().coverage(i,j)!=CanvasGeometry.Coverage.FULL||(!recover&&(!c.getBlockEntitiesPos().isEmpty()||
+                if(c==null||!c.isLightCorrect()||(studio?session.secondary.restricted(i,j):session.expansion.excluded(i,j)||RegionJob.includes(session.protection.locks(),i*16,j*16))
+                    ||NativeCanvas.geometry(level).coverage(i,j)!=CanvasGeometry.Coverage.FULL||(!recover&&(!c.getBlockEntitiesPos().isEmpty()||
                     !c.getAllReferences().isEmpty()||!c.getAllStarts().isEmpty()))||
                     !level.getEntities((net.minecraft.world.entity.Entity)null,new AABB(i*16,-64,j*16,i*16+16,320,j*16+16)).isEmpty())
                     throw new IOException("Unloaded, protected, occupied or structure chunk "+i+","+j);
-                String file="dimensions/minecraft/overworld/region/r."+(i>>5)+"."+(j>>5)+".mca";
+                String file=(studio?"dimensions/oceancanvas/studio":"dimensions/minecraft/overworld")+"/region/r."+(i>>5)+"."+(j>>5)+".mca";
                 if(!priorFile.equals(file)){
                     bytes=read(zip,file,128*1024*1024);
                     digest.update(bytes);priorFile=file;
@@ -160,17 +164,18 @@ final class TerrainTransfer {
         if(!token.equals(a[6]))throw new IOException("Stale transfer");
         var journal=root.resolve("transfer-"+UUID.randomUUID()+".preview");
         Expansion.publish(journal,(a[1]+" "+token+"\n"+plan).getBytes(UTF_8));
-        var transaction=RecoveryTransaction.begin(server,RecoveryTransaction.regions(x,z,u,w,true));
+        var targets=RecoveryTransaction.regions(x,z,u,w,true,studio);
+        var transaction=RecoveryTransaction.begin(server,targets);
         int done=0;
         try{
             for(var pair:batch){done++;apply(level,pair,false);}
             if(!server.saveEverything(true,true,true))throw new IOException("Save refused");
-            session.commitTransfer(plan.toString());
+            if(!studio)session.commitTransfer(plan.toString());
             transaction.commit();
         }catch(Exception failure){
             server.halt(false);
             throw failure;
         }
-        return "Terrain transfer saved "+done;
+        return (studio?"Studio ":"")+"Terrain transfer saved "+done;
     }
 }

@@ -44,6 +44,8 @@ public final class NativeManagerScreen extends Screen {
             ClientPlayNetworking.send(new ManagerNetwork.Edit(data.revision(),"scan","",selection.toByteArray()));
         }else send("health scan "+SCANS[scanMode]);
     }
+    private net.minecraft.client.gui.components.EditBox studioInput;
+    private String studioRequest="",studioToken="";
     private net.minecraft.client.gui.components.EditBox anchorBox;
     private int anchor=-1,page;
     private String action="", pendingName="";
@@ -70,6 +72,12 @@ public final class NativeManagerScreen extends Screen {
         anchorBox.setValue(saved);
         anchorBox.setResponder(v->approved="");
         anchorBox.visible=page==5;
+        String studioText=studioInput==null?"":studioInput.getValue();
+        studioInput=addRenderableWidget(new net.minecraft.client.gui.components.EditBox(font,10,67,width-20,16,Component.literal("Studio arguments")));
+        studioInput.setMaxLength(100);
+        studioInput.setValue(studioText);
+        studioInput.setResponder(v->{studioToken="";studioRequest="";});
+        studioInput.visible=page==7;
         if(data==null)send("refresh");
     }
     @Override public void onClose(){minecraft.gui.setScreen(parent);}
@@ -102,7 +110,14 @@ public final class NativeManagerScreen extends Screen {
     private void receive(ManagerNetwork p){
         if(data!=null && data.width()!=p.width()){resetView();selection.clear();memory.clear();selected=anchor=-1;}
         if(confirmation!=null && !confirmation.equals(p.revision()))confirmation=null;
-        if(!p.message().isEmpty())note=p.message();
+        if(!p.message().isEmpty()){
+            note=p.message();
+            if(page==7){
+                int token=note.lastIndexOf("Confirm ");
+                studioToken=token<0?"":note.substring(token+8);
+                if(!studioToken.matches("[a-f0-9]{32}"))studioToken="";
+            }
+        }
         String[] fields=p.health().split("[|]",-1);
         if(fields.length!=16 || fields[0].length()!=p.grid().length())return;
         health=fields;
@@ -112,6 +127,12 @@ public final class NativeManagerScreen extends Screen {
         data=p;
     }
 
+    private void studio(String action,boolean args){
+        studioToken="";
+        studioRequest="workflow studio "+action+(args?" "+studioInput.getValue().trim():"");
+        note="Waiting for Studio";
+        send(studioRequest);
+    }
     private void send(String command) {
         if(minecraft.getConnection()!=null && minecraft.player!=null)minecraft.getConnection().sendCommand("oceancanvas manager "+command);
     }
@@ -195,6 +216,7 @@ public final class NativeManagerScreen extends Screen {
         }catch(IllegalArgumentException ex){note="Enter one or two region pairs inside the map.";}
     }
     private void tab(int i){
+        studioInput.visible=i==7;studioToken=studioRequest="";
         page=i;confirmation=null;note="";name.visible=i==1;coords.visible=i==3;anchorBox.visible=i==5;approved="";setFocused(null);
     }
     private void pick(java.util.function.IntPredicate test){
@@ -213,6 +235,32 @@ public final class NativeManagerScreen extends Screen {
         g.fill(0,0,width,height,0xfa081b2a);
         g.fill(0,0,width,31,0xff102d40);
         g.fill(x-5,32,width,height-25,0xff10283b);
+        if(page==7&&data!=null){
+            label(g,"OCEANCANVAS   /   STUDIO",10,9,width-20,mint);
+            button(g,width-134,5,"Overworld",()->tab(2));
+            label(g,"Protect / unlock: region X Z    Expand: west north east south",10,34,width-20,white);
+            label(g,"Recovery: archive name and chunk X Z X Z",10,48,width-20,muted);
+            String[] actions={"status","pause","resume","pregen","protect","unlock","expand","recover","entities"};
+            int step=(width-20)/3;
+            for(int i=0;i<actions.length;i++){
+                String action=actions[i];
+                int l=10+i%3*step,t=91+i/3*20;
+                g.fill(l,t,l+step-4,t+17,0xff176574);
+                label(g,action,l+5,t+5,step-10,white);
+                if(data.operator())hits.add(new Hit(l,t,step-4,()->studio(action,!java.util.Set.of("status","pause","resume","pregen").contains(action))));
+            }
+            button(g,10,153,"Confirm action",studioToken.isEmpty()||studioRequest.isEmpty()?null:()->{
+                send(studioRequest+" "+studioToken);studioToken="";studioRequest="";
+            });
+            button(g,145,153,"List locks",()->studio("locks",false));
+            String result=note.split("Confirm ")[0];
+            for(int y=177;!result.isEmpty()&&y<height-8;y+=11){
+                String part=font.plainSubstrByWidth(result,width-22);
+                label(g,part,10,y,width-20,mint);result=result.substring(part.length());
+            }
+            super.extractRenderState(g,mx,my,delta);
+            return;
+        }
         label(g,"OCEANCANVAS",9,5,81,mint);
         if(data!=null){
             int start=width>=392?94:Math.max(1,width-310);
@@ -364,7 +412,7 @@ public final class NativeManagerScreen extends Screen {
             label(g,"Shipwrecks  "+((rules&4)==0?"On":"Off"),x,102,124,muted);
             button(g,x,119,paused?"Resume":"Pause",data.operator() && (paused||data.status().startsWith("RUNNING"))
                 ? ()->send(paused?"resume":"pause"):null);
-            button(g,x,139,"Refresh",()->send("refresh"));
+            button(g,x,139,"Studio dimension",data.operator()?()->{tab(7);studio("status",false);}:null);
             label(g,"Bounds X Z X Z",x,162,124,muted);
             label(g,health[15],x,173,124,muted);
             button(g,x,189,"Back to regions",()->tab(0));
@@ -386,6 +434,7 @@ public final class NativeManagerScreen extends Screen {
         if(event.button()==0)for(var hit:hits)if(x>=hit.x && x<hit.x+hit.w && y>=hit.y && y<hit.y+17){
             hit.run.run();return true;
         }
+        if(page==7)return super.mouseClicked(event,twice);
         if(data!=null && (event.button()==0||event.button()==1)){
             int target=at(x,y);
             if(target>=0){select(target,event.button()==1,event.hasShiftDown());return true;}

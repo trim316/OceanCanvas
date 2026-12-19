@@ -73,15 +73,22 @@ final class Maintenance {
         try{
             String[] a=text.trim().split("\\s+");
             var s=src.getServer();
-            NativeCanvas.session().completedIdentity();
+            if(!a[0].equals("studio"))NativeCanvas.session().completedIdentity();
             Path root=folder(s);
             RecoveryTransaction.check(root);
             String message;
-            if(a[0].equals("records"))message=LegacyRecords.run(s.overworld(),root,a);
+            if(a[0].equals("studio")){
+                if(a.length>1&&a[1].equals("entities"))
+                    message=LivingRecovery.entities(s,Arrays.copyOfRange(a,1,a.length),true);
+                else if(a.length>1&&(a[1].equals("recover")||a[1].equals("transfer")))
+                    message=TerrainTransfer.run(src,root,Arrays.copyOfRange(a,1,a.length),true);
+                else message=NativeCanvas.session().secondary.command(s,a);
+            }
+            else if(a[0].equals("records"))message=LegacyRecords.run(s.overworld(),root,a);
             else if(a[0].equals("inventory"))message=LivingRecovery.inventory(s,a);
             else if(a[0].equals("entities"))message=LivingRecovery.entities(s,a);
             else if(a[0].equals("workspace"))message=WorkspaceUpgrade.run(root,a);
-            else if(a[0].equals("catalog"))message=FeatureCatalog.run(s,root,a);
+            else if(a[0].equals("catalog")||a[0].equals("atlas"))message=FeatureCatalog.run(s,root,a);
             else if(a[0].equals("stores"))message=LegacyStores.run(s,root,a);
             else if(a[0].equals("transfer")||a[0].equals("recover"))message=TerrainTransfer.run(src,root,a);
             else if(a[0].equals("live"))message=LivePatch.run(src,root,a);
@@ -102,10 +109,15 @@ final class Maintenance {
                     message="Scheduled "+a[1];
                 }
             }
+            if(a[0].equals("studio")&&src.getPlayer()!=null)ManagerNetwork.reply(src,false,
+                message.substring(0,Math.min(256,message.length())),true);
             src.sendSuccess(()->Component.literal(message),false);
             return 1;
         }catch(Exception failure){
-            src.sendFailure(Component.literal("Maintenance refused "+failure.getMessage()));
+            String error="Maintenance refused "+failure.getMessage();
+            if(text.startsWith("studio")&&src.getPlayer()!=null)
+                ManagerNetwork.reply(src,false,error.substring(0,Math.min(256,error.length())),false);
+            src.sendFailure(Component.literal(error));
             return 0;
         }
     }
