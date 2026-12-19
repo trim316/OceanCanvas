@@ -1,0 +1,61 @@
+a 60e5d3e38b68d4ba5ded5faeede7a2de9aa5ef16f3a8c5d3a0f31414753c89a7
+[21:18:13] [Server thread/INFO]: Studio protect -1 -1
+[21:18:14] [Server thread/INFO]: Studio RUNNING 0/1024 queued=0 bounds=-250 -250 250 250 retained=0 locks=1
+[21:18:18] [Server thread/INFO]: Studio PAUSED 279/1024 queued=0 bounds=-250 -250 250 250 retained=0 locks=1
+b 60e5d3e38b68d4ba5ded5faeede7a2de9aa5ef16f3a8c5d3a0f31414753c89a7
+[21:18:37] [Server thread/INFO]: Studio PAUSED 279/1024 queued=0 bounds=-250 -250 250 250 retained=0 locks=1
+[21:18:37] [Server thread/INFO]: Studio RUNNING 279/1024 queued=0 bounds=-250 -250 250 250 retained=0 locks=1
+[21:18:52] [Server thread/INFO]: Studio COMPLETE 1024/1024 queued=0 bounds=-250 -250 250 250 retained=0 locks=1
+[21:18:53] [Server thread/INFO]: Studio expand 0 0 390 390 fresh=1066 retained=1046 protected=0
+[21:18:54] [Server thread/INFO]: Studio expansion scheduled. Restart server
+g f8b80f7e499c80a0dad626d938dc68bf27cfdb54615c5a88c1e569b94d4bb5fa
+[21:26:30] [Server thread/INFO]: Studio RUNNING 0/3136 queued=0 bounds=-250 -250 640 640 retained=1046 locks=1
+[21:26:54] [Server thread/INFO]: Studio COMPLETE 3136/3136 queued=0 bounds=-250 -250 640 640 retained=1046 locks=1
+[21:26:54] [Server thread/INFO]: Studio COMPLETE 3136/3136 queued=0 bounds=-250 -250 640 640 retained=1046 locks=1
+[21:26:57] [Server thread/INFO]: [Not Secure] [Server] EXPANDED_WATER
+ui2 f8b80f7e499c80a0dad626d938dc68bf27cfdb54615c5a88c1e569b94d4bb5fa
+[21:26:10] [Render thread/INFO]: [STDOUT]: STUDIO UI step=1 page=0
+[21:26:11] [Render thread/INFO]: [STDOUT]: STUDIO UI step=2 page=2
+[21:26:11] [Render thread/INFO]: [System] [CHAT] Studio COMPLETE 3136/3136 queued=0 bounds=-250 -250 640 640 retained=1046 locks=1
+[21:26:11] [Render thread/INFO]: [STDOUT]: STUDIO UI step=3 page=7 Studio COMPLETE 3136/3136 queued=0 bounds=-250 -250 640 640 retained=1046 locks=1
+[21:26:11] [Render thread/INFO]: [System] [CHAT] Studio protect 0 0
+[21:26:12] [Render thread/INFO]: [STDOUT]: STUDIO UI step=4 page=7 Studio protect 0 0.
+[21:26:12] [Render thread/INFO]: [System] [CHAT] Studio COMPLETE 3136/3136 queued=0 bounds=-250 -250 640 640 retained=1046 locks=2
+[21:26:13] [Render thread/INFO]: [STDOUT]: STUDIO UI step=5 page=7 Studio COMPLETE 3136/3136 queued=0 bounds=-250 -250 640 640 retained=1046 locks=2
+[21:26:14] [Render thread/INFO]: [STDOUT]: STUDIO UI step=6 page=2
+[21:26:14] [Render thread/INFO]: [STDOUT]: STUDIO UI PASS
+entities f8b80f7e499c80a0dad626d938dc68bf27cfdb54615c5a88c1e569b94d4bb5fa
+[21:26:00] [Server thread/INFO]: Studio COMPLETE 3136/3136 queued=0 bounds=-250 -250 640 640 retained=1046 locks=1
+[21:26:07] [Server thread/INFO]: Entities saved 1
+[21:26:07] [Server thread/INFO]: Maintenance refused Entity already loaded
+[21:26:07] [Server thread/INFO]: [Not Secure] [Server] NO_OVERWORLD_PIG
+[21:26:07] [Server thread/INFO]: [Not Secure] [Server] STUDIO_PIG
+h 4dca17d65ddcdda6923cb7c8569d43b5bb1ff5f397fac6fe2b1c5932241d2ab8
+[21:28:51] [Server thread/INFO]: Studio COMPLETE 3136/3136 queued=0 bounds=-250 -250 640 640 retained=1046 locks=1
+[21:28:51] [Server thread/INFO]: Studio COMPLETE 3136/3136 queued=0 bounds=-250 -250 640 640 retained=1046 locks=1
+[21:28:54] [Server thread/INFO]: [Not Secure] [Server] EXPANDED_WATER
+[21:29:00] [Server thread/INFO]: Studio protect 0 0
+[21:29:00] [Server thread/INFO]: Studio COMPLETE 3136/3136 queued=0 bounds=-250 -250 640 640 retained=1046 locks=2
+[21:29:00] [Server thread/INFO]: Maintenance refused Unloaded, protected, occupied or structure chunk 3,3
+[21:29:00] [Server thread/INFO]: Studio unlock 0 0
+[21:29:01] [Server thread/INFO]: Studio COMPLETE 3136/3136 queued=0 bounds=-250 -250 640 640 retained=1046 locks=1
+[21:29:01] [Server thread/INFO]: [Not Secure] [Server] PRIOR_STUDIO
+READY
+INTERRUPTED before commit
+c44c91754f0fd70ce76fc9dfabc2e68e4a9ac1efef953fef708838f5ab604a2c dimensions/oceancanvas/studio/entities/r.0.0.mca
+e89bc29ac317803a1817d52e149e11731196f525d6dfb74702a5647b24ca08a5 dimensions/oceancanvas/studio/poi/r.0.0.mca
+7dc12aabb103bffacccc2d15e700a518379c6a3a539cf1c7111470ab6766c85b dimensions/oceancanvas/studio/region/r.0.0.mca
+i 4dca17d65ddcdda6923cb7c8569d43b5bb1ff5f397fac6fe2b1c5932241d2ab8
+[21:29:13] [Server thread/WARN]: OC rolled back interrupted recovery 3 files
+[21:29:16] [Server thread/INFO]: Studio COMPLETE 3136/3136 queued=0 bounds=-250 -250 640 640 retained=1046 locks=1
+[21:29:17] [Server thread/INFO]: Studio COMPLETE 3136/3136 queued=0 bounds=-250 -250 640 640 retained=1046 locks=1
+[21:29:20] [Server thread/INFO]: [Not Secure] [Server] EXPANDED_WATER
+[21:29:24] [Server thread/INFO]: [Not Secure] [Server] PRIOR_STUDIO
+[21:29:26] [Server thread/INFO]: Studio Terrain transfer saved 1
+[21:29:26] [Server thread/INFO]: [Not Secure] [Server] RECOVERED_STUDIO
+[21:29:26] [Server thread/INFO]: [Not Secure] [Server] OVERWORLD_INTACT
+atlas2 4dca17d65ddcdda6923cb7c8569d43b5bb1ff5f397fac6fe2b1c5932241d2ab8
+[21:28:34] [Server thread/INFO]: Studio COMPLETE 3136/3136 queued=0 bounds=-250 -250 640 640 retained=1046 locks=1
+[21:28:37] [Server thread/INFO]: Catalog 1 Atlas entries in 9 loaded chunks
+[21:28:37] [Server thread/INFO]: Catalog saved 1
+[21:28:37] [Server thread/INFO]: No new Atlas entries in 9 loaded chunks

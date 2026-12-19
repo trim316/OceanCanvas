@@ -1,5 +1,20 @@
 # Release reconciliation for Minecraft Java 26.2
 
+## V1.14 for Minecraft Java 26.2
+
+[Installable JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.14/oceancanvas-26.2-v253.125.68.0.jar) | [Studio ZIP](https://github.com/trim316/OceanCanvas/releases/download/v1.14/OceanCanvas-Studio-26.2.zip) | [Commands](../release/v1.14/README.md) | [Evidence](../release-evidence/v1.14)
+
+Source 2772fff67950099e38633ffdcdf1882559274d94. Java 25, Fabric Loader 0.19.3, Fabric API 0.157.0+26.2. Use matching versions on both sides. The Studio pack is unchanged from V1.13. Back up the stopped world including datapacks. Earlier sections document historical releases.
+
+| Scope | Implemented and tested | Limits |
+|---|---|---|
+| Studio generation and expansion | Dedicated bounds, lock file, adaptive ticket queue, pause, restart, resume and expansion. 500 square to 890 square in the fixture. Disk audit covered 1,834 eligible chunks. | Two supported ocean dimensions. Studio shares the server, seed, initial size and structure configuration. No independent Nether, End or arbitrary registry support. |
+| Studio protection and recovery | In-game lock preview and confirmation, protected transfer refusal, three-file rollback, retry and entity restore with duplicate refusal. Overworld control block survived. | Locks are management exclusions. They do not disable vanilla loading, player edits or adjacent generation. Same-world trusted ZIP and loaded complete groups required. Players share inventories between dimensions. |
+| Atlas | Registered a loaded biome and verified deduplication. Includes structure starts, sampled landforms and built plan bookmarks. | Landform and built-plan branches need dedicated fixture coverage. No exhaustive offline catalog or mod-specific feature interpretation. |
+| Existing roadmap | V1.0 benchmarks and V1.12 storage fault evidence retained with their original identities. V1.13 planning and migration evidence retained. | No 20k Studio certification. Advanced external asset reconstruction, arbitrary legacy schema conversion, more general inherited policies and unified cross-dimension project history remain open. |
+
+Studio stores state-v1 and protected.regions in oceancanvas-native/studio. Preserve those with the dimension and restore them together from a consistent backup. New Studio actions use the manager command channel. Avoid downgrading after expansion.
+
 ## V1.13 for Minecraft Java 26.2
 
 [Installable JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.13/oceancanvas-26.2-v253.125.67.0.jar) | [Optional Studio data pack](https://github.com/trim316/OceanCanvas/releases/download/v1.13/OceanCanvas-Studio-26.2.zip) | [Commands](../release/v1.13/README.md) | [Evidence](../release-evidence/v1.13)

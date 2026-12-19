@@ -1,0 +1,2 @@
+Studio 1834 full chunks 1046 retained 256 locked 0 dark samples
+Exterior 38 38 identical saved section states, biomes, lighting and 4 heightmaps
