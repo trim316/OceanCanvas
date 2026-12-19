@@ -28,7 +28,7 @@ public final class NativeCanvas {
     public static final OceanSectionPlan PLAN = new OceanSectionPlan(-64,320,40,62);
     private static volatile NativeCanvas current;
     private final MinecraftServer server;
-    private final CanvasGeometry area;
+    private final CanvasGeometry area,studio;
     private final CanvasCreationCheckpoint checkpoint;
     private final int side;
     final Expansion expansion;
@@ -189,7 +189,7 @@ public final class NativeCanvas {
         int size=Integer.parseInt(System.getProperty("oceancanvas.newSize"));
         if (size<32 || size>20000 || size%2!=0) throw new IllegalArgumentException("Use even widths, 32..20000");
         side=2*((size+31)/32);
-        var original=new CanvasGeometry(-size/2,-size/2,size/2,size/2);
+        var original=studio=new CanvasGeometry(-size/2,-size/2,size/2,size/2);
         Path root=s.getWorldPath(LevelResource.ROOT), dir=root.resolve("oceancanvas-native");
         directory=dir;
         policy=ChunkJob.load(dir.resolve(ChunkJob.MASK));
@@ -269,7 +269,16 @@ public final class NativeCanvas {
         }
         return count+" "+scan.existing()+" "+scan.locked()+" "+area.intersectingChunks()+" "+space+" "+rate();
     }
+    public static boolean studio(ServerLevel level) {
+        return level.dimension().identifier().toString().equals("oceancanvas:studio");
+    }
+    public static CanvasGeometry geometry(ServerLevel level){
+        return studio(level)?current.studio:current.area;
+    }
     private boolean inside(ServerLevel level, ChunkPos p) {
+        if(studio(level))return level.getServer()==server && level.getMinY()==PLAN.minY()
+            && level.getMaxY()+1==PLAN.maxYExclusive()
+            && studio.coverage(p.x(),p.z())!=CanvasGeometry.Coverage.OUTSIDE;
         return level.getServer()==server && level.dimension()==Level.OVERWORLD &&
             !expansion.excluded(p.x(),p.z()) && area.coverage(p.x(),p.z())!=CanvasGeometry.Coverage.OUTSIDE &&
             !policy.vanilla(p.x(),p.z(),vanilla);
@@ -280,12 +289,12 @@ public final class NativeCanvas {
     }
     public static boolean usesNativeTerrain(ServerLevel level, ChunkPos p) {
         var n=current;
-        if(n!=null && n.expansion.depth>0){
+        if(n!=null && !studio(level) && n.expansion.depth>0){
             for(int dx=-4;dx<=4;dx++)for(int dz=-4;dz<=4;dz++)
                 if(n.expansion.excluded(p.x()+dx,p.z()+dz))return false;
         }
-        return n!=null && n.inside(level,p) && n.area.contains(p.getMinBlockX()-64,p.getMinBlockZ()-64)
-            && n.area.contains(p.getMinBlockX()+79,p.getMinBlockZ()+79);
+        return n!=null && n.inside(level,p) && geometry(level).contains(p.getMinBlockX()-64,p.getMinBlockZ()-64)
+            && geometry(level).contains(p.getMinBlockX()+79,p.getMinBlockZ()+79);
     }
     public static void beforeLight(ServerLevel level, ChunkAccess chunk) {
         var n=current;
@@ -293,11 +302,11 @@ public final class NativeCanvas {
             || chunk.getPersistedStatus()!=ChunkStatus.INITIALIZE_LIGHT) return;
         if(chunk.getMinY()!=PLAN.minY() || chunk.getMaxY()+1!=PLAN.maxYExclusive() || chunk.isUpgrading())
             throw new IllegalStateException("Unsupported world geometry");
-        boolean partial=n.area.coverage(chunk.getPos().x(),chunk.getPos().z())==CanvasGeometry.Coverage.PARTIAL;
+        boolean partial=geometry(level).coverage(chunk.getPos().x(),chunk.getPos().z())==CanvasGeometry.Coverage.PARTIAL;
         if(!usesNativeTerrain(level,chunk.getPos())) {
             boolean[] emptyBefore=new boolean[proto.getSections().length];
             for(int i=0;i<emptyBefore.length;i++) emptyBefore[i]=proto.getSection(i).hasOnlyAir();
-            if(partial) PartialEdge.apply(level,proto,n.area,PLAN);
+            if(partial) PartialEdge.apply(level,proto,geometry(level),PLAN);
             else {
                 for (var pos : Set.copyOf(proto.getBlockEntitiesPos())) proto.removeBlockEntity(pos);
 

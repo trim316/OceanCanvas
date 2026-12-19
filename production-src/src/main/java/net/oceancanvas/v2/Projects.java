@@ -16,7 +16,22 @@ import net.oceancanvas.mod.project.OceanCanvasPlanningData;
 
 public final class Projects {
     public enum Kind { PROJECT, TASK, JOURNAL, BOOKMARK }
-    public record Item(int id,Kind kind,String title,String note,int x,int y,int z,int parent,int needs,RegionStage stage){}
+    public record Item(int id,Kind kind,String title,String note,int x,int y,int z,int parent,int needs,RegionStage stage,List<Integer> extraNeeds){
+        public Item{
+            extraNeeds=extraNeeds==null?List.of():List.copyOf(extraNeeds);
+            require(extraNeeds.isEmpty()||needs>0);
+            require(!extraNeeds.contains(0)&&!extraNeeds.contains(needs)&&new HashSet<>(extraNeeds).size()==extraNeeds.size());
+        }
+        public Item(int id,Kind kind,String title,String note,int x,int y,int z,int parent,int needs,RegionStage stage){
+            this(id,kind,title,note,x,y,z,parent,needs,stage,List.of());
+        }
+        public List<Integer> requirements(){
+            var refs=new ArrayList<Integer>();
+            if(needs!=0)refs.add(needs);
+            refs.addAll(extraNeeds);
+            return refs;
+        }
+    }
     public record Frame(String event,long time,List<Item> items,int active,String grid,String zones){}
     public record Book(int schema,int sequence,int next,List<Frame> history){}
     public record View(int sequence,int next,int index,int count,Frame frame,Frame current,String bounds,String forecast,PlanChannel.Sheet sheet,String world){}
@@ -173,7 +188,9 @@ public final class Projects {
     private static void visit(Item t,Map<Integer,Item> ids,Set<Integer> path,Set<Integer> done){
         if(done.contains(t.id))return;
         require(path.add(t.id));
-        for(int ref:new int[]{t.parent,t.needs}){
+        var refs=t.requirements();
+        refs.add(t.parent);
+        for(int ref:refs){
             if(ref==0)continue;
             Item other=ids.get(ref);
             require(other!=null);
@@ -181,7 +198,7 @@ public final class Projects {
                 require(other.kind==Kind.PROJECT);
                 if(finished(other) && (t.kind==Kind.TASK||t.kind==Kind.PROJECT))require(finished(t));
             }
-            if(ref==t.needs && finished(t))require(finished(other));
+            if((ref==t.needs||t.extraNeeds.contains(ref)) && finished(t))require(finished(other));
             visit(other,ids,path,done);
         }
         path.remove(t.id);done.add(t.id);
@@ -253,7 +270,7 @@ public final class Projects {
                 ids.put(0,0);
                 for(var t:pack.items)ids.put(t.id,next++);
                 for(var t:pack.items)items.add(new Item(ids.get(t.id),t.kind,t.title,t.note,t.x,t.y,t.z,
-                    ids.get(t.parent),ids.get(t.needs),t.stage));
+                    ids.get(t.parent),ids.get(t.needs),t.stage,t.extraNeeds.stream().map(ids::get).toList()));
                 if(active==0)active=ids.get(pack.active);
                 event+=" "+pack.items.size()+" records";
             }

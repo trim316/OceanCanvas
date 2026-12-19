@@ -21,7 +21,7 @@ public final class OceanStructures {
 
     public static boolean interior(ServerLevel level, ChunkPos pos) {
         if (!NativeCanvas.inCanvas(level,pos)) return false;
-        var area=NativeCanvas.geometry();
+        var area=NativeCanvas.geometry(level);
         return area.contains(pos.getMinBlockX()-128,pos.getMinBlockZ()-128)
             && area.contains(pos.getMinBlockX()+143,pos.getMinBlockZ()+143);
     }

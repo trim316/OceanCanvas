@@ -322,7 +322,7 @@ public final class PlanningScreen extends Screen {
         if(world==null || !world.hasChunk(x>>4,z>>4))return -999;
         return world.getHeight(Heightmap.Types.OCEAN_FLOOR,x,z)-1;
     }
-    private static final String[] MODES={"Off","Sea","Slope","Contours","Drainage","Y deviation","Coast","Catchment","Plan cut/fill","Coast delta"};
+    private static final String[] MODES={"Off","Sea","Slope","Contours","Drainage","Y deviation","Coast","Catchment","Plan cut/fill","Coast delta","Pond depth","Spill flow","Watersheds"};
     private TerrainStudy.Route route(){
         return new TerrainStudy.Route(vector.points().stream().map(p->new int[]{p.x(),p.z()}).toArray(int[][]::new));
     }
@@ -331,12 +331,14 @@ public final class PlanningScreen extends Screen {
         int w=(panel()+step-1)/step,h=Math.max(0,(height-52)/step);
         int[] grid=new int[w*h];
         for(int i=0;i<grid.length;i++)grid[i]=floor(wx(i%w*step),wz(26+i/w*step));
-        var flow=TerrainStudy.drainage(grid,w);
+        var flood=analysis>=10?TerrainStudy.flood(grid,w):null;
+        var flow=flood==null?TerrainStudy.drainage(grid,w):flood.flow();
         for(int i=0;i<grid.length;i++){
             int sink=flow.outlet()[i];
             if(sink<0)continue;
             int x=i%w*step,y=26+i/w*step;
-            int rgb=analysis==7?0x405050|((sink*0x9145cb)&0x9f9faf):
+            int rgb=analysis==10?(flood.depth()[i]==0?0x505c4e:0x0060ff+(Math.min(15,flood.depth()[i])<<11)):
+                analysis==7||analysis==12?0x405050|((sink*0x9145cb)&0x9f9faf):
                 flow.downstream()[i]<0?0xecab52:flow.accumulation()[i]>=band?0x3aa6fa:0x44768e;
             g.fill(x,y,x+step,y+step,rgb|(alpha<<24));
         }
@@ -360,7 +362,7 @@ public final class PlanningScreen extends Screen {
     }
     private void study(GuiGraphicsExtractor g){
         if(analysis==0||minecraft.level==null)return;
-        if(analysis==4||analysis==7){runoff(g);return;}
+        if(analysis==4||analysis==7||analysis>=10){runoff(g);return;}
         if(analysis>=8){routeDelta(g);return;}
         for(int u=0;u<panel();u+=9)for(int v=26;v<height-25;v+=9){
             int a=wx(u),b=wz(v),f=floor(a,b);
@@ -585,6 +587,9 @@ public final class PlanningScreen extends Screen {
             case 5 -> "Drag with the selected tool. Lasso selects vertices on this path.";
             case 4 -> switch(analysis){
                 case 4 -> "Runoff: blue above band, gold sinks. Loaded samples only.";
+                case 10 -> "Pond depth to spill. Brighter cyan = deeper, capped at 15 blocks.";
+                case 11 -> "Flow after depressions spill. Blue above band, gold outlets.";
+                case 12 -> "Spill watersheds. Unknown neighbours and grid edges drain freely.";
                 case 7 -> "Colors group samples draining to the same local outlet.";
                 case 8,9 -> "Route: orange cut, blue fill, green within band or same shore side.";
                 default -> "Loaded terrain only. Section follows the control vertices.";
@@ -675,21 +680,31 @@ public final class PlanningScreen extends Screen {
             case 3 -> shape.intersect(operand);
             default -> {message="Choose Add, Subtract or Intersect in Tools";return;}
         }
-        var result=new ArrayList<Point>();
-        var xy=new double[6];
-        for(var iter=shape.getPathIterator(null);!iter.isDone();iter.next()){
-            int type=iter.currentSegment(xy);
-            if(type==java.awt.geom.PathIterator.SEG_CLOSE)continue;
-            if(type==java.awt.geom.PathIterator.SEG_MOVETO&&!result.isEmpty()){
-                message="Result has holes or separate islands";return;
-            }
-            var p=new Point((int)Math.round(xy[0]),(int)Math.round(xy[1]));
-            if(result.isEmpty()||!result.getLast().equals(p))result.add(p);
+        var parts=net.oceancanvas.v2.PlanRegions.parts(shape);
+        if(parts.isEmpty()){message="Empty result";return;}
+        for(var part:parts)if(polygon(part).isEmpty())throw new IllegalArgumentException();
+        if(parts.size()==1){points(parts.getFirst());selected.clear();focus=-1;return;}
+        String key=revision+combine+PlanChannel.JSON.toJson(vector)+parts;
+        if(!key.equals(pendingParts)){
+            pendingParts=key;
+            message="Click Polygon op again to save "+parts.size()+" new parts and keep both originals";
+            return;
         }
-        if(result.size()>1&&result.getFirst().equals(result.getLast()))result.removeLast();
-        if(result.size()<3||polygon(result).isEmpty()){message="Empty result";return;}
-        points(result);selected.clear();focus=-1;
+        pendingParts="";
+        var batch=new ArrayList<PlanningObject>();
+        for(var part:parts){
+            var json=PlanChannel.JSON.toJsonTree(vector).getAsJsonObject();
+            json.addProperty("id",id("v"));
+            json.addProperty("name",vector.name().substring(0,Math.min(39,vector.name().length()))+" #"+(batch.size()+1));
+            json.addProperty("guideData","");
+            json.addProperty("parentId",batch.isEmpty()?"":batch.getFirst().id());
+            json.add("points",PlanChannel.JSON.toJsonTree(part));
+            json.add("elevationProfile",new com.google.gson.JsonArray());
+            batch.add(PlanChannel.JSON.fromJson(json,PlanningObject.class));
+        }
+        request("parts",PlanChannel.JSON.toJson(batch));
     }
+    private String pendingParts="";
     private void group(){
         String name=value();
         var choices=sheet.paths().stream().filter(p->p.name().equalsIgnoreCase(name)&&!p.id().equals(vector.id())).toList();

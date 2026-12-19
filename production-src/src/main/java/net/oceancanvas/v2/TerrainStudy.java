@@ -8,13 +8,13 @@ public final class TerrainStudy {
     public record Flow(int[] downstream,int[] outlet,int[] accumulation){}
     public static Flow drainage(int[] h,int width){
         if(width<=0||h.length%width!=0)throw new IllegalArgumentException();
-        int[] next=new int[h.length],outlet=new int[h.length],count=new int[h.length],incoming=new int[h.length];
-        Arrays.fill(next,-1);Arrays.fill(outlet,-1);
+        int[] next=new int[h.length];
+        Arrays.fill(next,-1);
         var queue=new ArrayDeque<Integer>();
         // Steepest descent, weighting diagonal distance. Seed plateau routing at spill points.
         for(int i=0;i<h.length;i++){
             if(h[i]==UNKNOWN)continue;
-            count[i]=1;
+
             double steep=0;
             for(int dz=-1;dz<=1;dz++)for(int dx=-1;dx<=1;dx++){
                 int j=i+dz*width+dx;
@@ -32,6 +32,45 @@ public final class TerrainStudy {
                 next[j]=i;queue.add(j);
             }
         }
+        return accumulate(h,next);
+    }
+    public record Flood(int[] surface,int[] depth,Flow flow){}
+    /** Priority flood. A map boundary or a missing neighbour is an open outlet. */
+    public static Flood flood(int[] h,int width){
+        if(width<=0||h.length%width!=0)throw new IllegalArgumentException();
+        int[] surface=h.clone(),depth=new int[h.length],next=new int[h.length];
+        Arrays.fill(next,-1);
+        var seen=new boolean[h.length];
+        var frontier=new PriorityQueue<Integer>(Comparator.<Integer>comparingInt(i->surface[i]).thenComparingInt(i->i));
+        for(int i=0;i<h.length;i++){
+            if(h[i]==UNKNOWN)continue;
+            boolean edge=i<width||i>=h.length-width||i%width==0||i%width==width-1;
+            if(!edge)for(int dz=-1;dz<=1;dz++)for(int dx=-1;dx<=1;dx++)
+                if(h[i+dz*width+dx]==UNKNOWN)edge=true;
+            if(edge){seen[i]=true;frontier.add(i);}
+        }
+        while(!frontier.isEmpty()){
+            int i=frontier.remove();
+            for(int dz=-1;dz<=1;dz++)for(int dx=-1;dx<=1;dx++){
+                int j=i+dz*width+dx;
+                if(i%width+dx<0||i%width+dx>=width||j<0||j>=h.length||seen[j]||h[j]==UNKNOWN)continue;
+                seen[j]=true;
+                next[j]=i;
+                surface[j]=Math.max(surface[i],h[j]);
+                depth[j]=surface[j]-h[j];
+                frontier.add(j);
+            }
+        }
+        // Prefer steepest descent wherever possible. Flat spill paths retain flood order.
+        var steep=drainage(surface,width).downstream();
+        for(int i=0;i<h.length;i++)if(steep[i]>=0&&surface[steep[i]]<surface[i])next[i]=steep[i];
+        return new Flood(surface,depth,accumulate(h,next));
+    }
+    private static Flow accumulate(int[] h,int[] next){
+        int[] incoming=new int[h.length],count=new int[h.length],outlet=new int[h.length];
+        Arrays.fill(outlet,-1);
+        for(int i=0;i<h.length;i++)if(h[i]!=UNKNOWN)count[i]=1;
+        var queue=new ArrayDeque<Integer>();
         for(int n:next)if(n>=0)incoming[n]++;
         for(int i=0;i<h.length;i++)if(h[i]!=UNKNOWN&&incoming[i]==0)queue.add(i);
         int[] order=new int[h.length];

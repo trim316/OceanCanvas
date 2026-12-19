@@ -45,7 +45,7 @@ public final class ProjectScreen extends Screen {
         for(int i=0;i<4;i++){
             String old=fields[i]==null?"":fields[i].getValue();
             fields[i]=addRenderableWidget(new EditBox(font,split()+10,43+27*i,width-split()-19,15,Component.literal(labels[i])));
-            fields[i].setMaxLength(i==1?192:48);fields[i].setValue(old);
+            fields[i].setMaxLength(i==3?1536:i==1?192:48);fields[i].setValue(old);
         }
         String before=growth==null?"0 0 0 0":growth.getValue();
         growth=addRenderableWidget(new EditBox(font,split()+9,53,width-split()-18,16,Component.literal("West north east south")));
@@ -82,19 +82,19 @@ public final class ProjectScreen extends Screen {
         stage=i==null?RegionStage.RESERVED:i.stage();
         fields[0].setValue(i==null?"":i.title());fields[1].setValue(i==null?"":i.note());
         if(i==null)here();else fields[2].setValue(i.x()+" "+i.y()+" "+i.z());
-        fields[3].setValue(i==null?view.frame().active()+" 0":i.parent()+" "+i.needs());
+        fields[3].setValue(i==null?view.frame().active()+" 0":i.parent()+" "+i.needs()+i.extraNeeds().stream().map(n->" "+n).collect(java.util.stream.Collectors.joining()));
     }
     private int[] numbers(int i,int count){
         int[] a=Arrays.stream(fields[i].getValue().trim().split("\\s+")).mapToInt(Integer::parseInt).toArray();
-        if(a.length!=count)throw new IllegalArgumentException();
+        if(i==3?a.length<2:a.length!=count)throw new IllegalArgumentException();
         return a;
     }
     private void save(){
         try{
             int[] a=numbers(2,3),b=numbers(3,2);
             send("save",Projects.JSON.toJson(new Item(id,kind,fields[0].getValue(),fields[1].getValue(),
-                a[0],a[1],a[2],b[0],b[1],stage)));
-        }catch(IllegalArgumentException e){message="Enter X Y Z and two IDs separated by spaces";}
+                a[0],a[1],a[2],b[0],b[1],stage,Arrays.stream(b).skip(2).boxed().toList())));
+        }catch(IllegalArgumentException e){message="Enter X Y Z and parent, then needs IDs separated by spaces";}
     }
     private void label(GuiGraphicsExtractor g,String text,int x,int y,int w,int color){
         g.text(font,Component.literal(font.plainSubstrByWidth(text,Math.max(1,w))),x,y,color,false);
@@ -161,7 +161,7 @@ public final class ProjectScreen extends Screen {
         }else if(tab==3)growth(g,x,w,write);else map(g,f);
     }
     private boolean blocked(Item i,Frame f){
-        return i.needs()!=0 && f.items().stream().anyMatch(t->t.id()==i.needs()&&!Projects.finished(t));
+        return i.needs()!=0 && f.items().stream().anyMatch(t->i.requirements().contains(t.id())&&!Projects.finished(t));
     }
     private String stats(Frame f){
         var tasks=f.items().stream().filter(i->i.kind()==Kind.TASK&&(f.active()==0||i.parent()==f.active())).toList();

@@ -61,13 +61,23 @@ final class WorkspaceUpgrade {
         for(var entry:data.getListOrEmpty("tasks")){
             var t=entry.asCompound().orElseThrow();
             var deps=t.getListOrEmpty("dependencies");
-            int needs=deps.isEmpty()?0:ref("tasks",deps.getFirst().asString().orElseThrow());
+            var links=new LinkedHashSet<Integer>();
+            for(var dep:deps){
+                int key=ref("tasks",dep.asString().orElseThrow());
+                if(key==0)throw new IOException("Empty dependency");
+                links.add(key);
+            }
+            int needs=links.isEmpty()?0:links.removeFirst();
             String note=text(t,"notes");
             for(var row:t.getListOrEmpty("checklist")){
                 var c=row.asCompound().orElseThrow();
                 note+=" "+(c.getBooleanOr("complete",false)?"[x] ":"[ ] ")+text(c,"text");
             }
             add(ref("tasks",text(t,"id")),Kind.TASK,text(t,"title"),note,t,ref("projects",text(t,"projectId")),needs);
+            if(!links.isEmpty()){
+                var a=items.removeLast();
+                items.add(new Item(a.id(),a.kind(),a.title(),a.note(),a.x(),a.y(),a.z(),a.parent(),a.needs(),a.stage(),List.copyOf(links)));
+            }
         }
         for(String key:List.of("journal","viewpoints","atlasFeatures","scenarios","nextSession"))
             for(var entry:data.getListOrEmpty(key)){
@@ -109,6 +119,7 @@ final class WorkspaceUpgrade {
         var area=NativeCanvas.geometry();
         String grid=session.protection.grid(area,session.vanilla),zones=session.protection.zones(area);
         var book=Files.exists(file)?Projects.load(file):new Book(1,0,1,List.of(new Frame("Start",0,List.of(),0,grid,zones)));
+        if(args.length>1&&args[1].equals("links"))return links(root,file,book,args,grid,zones);
         if(book.history().stream().anyMatch(f->f.event().startsWith("Workspace upgrade "))||Files.exists(root.resolve("workspace.done")))
             return "Workspace already imported";
         var upgrade=new WorkspaceUpgrade(book);
@@ -150,5 +161,59 @@ final class WorkspaceUpgrade {
         Projects.store(file,new Book(1,book.sequence()+1,upgrade.next,history));
         Expansion.publish(root.resolve("workspace.done"),archive.getFileName().toString().getBytes(UTF_8));
         return "Imported workspace "+count;
+    }
+
+    /** Replay just the archived task links for projects imported by V1.10-12. */
+    private static String links(Path root,Path file,Book book,String[] args,String grid,String zones)throws Exception{
+        String name=Files.readString(root.resolve("workspace.done")).strip();
+        if(!name.matches("workspace-[a-f0-9-]{36}[.]zip"))throw new IOException("Unknown workspace archive");
+        Path archive=root.resolve(name);
+        if(!Files.isRegularFile(archive,LinkOption.NOFOLLOW_LINKS))throw new IOException("Missing workspace archive");
+        var upgrade=new WorkspaceUpgrade(book);
+        CompoundTag data;
+        try(var zip=new ZipFile(archive.toFile())){
+            var map=zip.getEntry("id-map.json");
+            var source=zip.getEntry("workspace_data.dat");
+            if(source==null||map==null||map.getSize()>64000000||map.getSize()<0)throw new IOException("Missing historical task map");
+            try(var reader=new InputStreamReader(zip.getInputStream(map),UTF_8)){
+                var entries=PlanChannel.JSON.fromJson(reader,com.google.gson.JsonObject.class);
+                entries.entrySet().forEach(e->upgrade.ids.put(e.getKey(),e.getValue().getAsInt()));
+            }
+            try(var in=zip.getInputStream(source)){
+                data=NbtIo.readCompressed(in,NbtAccounter.create(128000000)).getCompound("data").orElseThrow();
+            }
+        }
+        var positions=new HashMap<Integer,Integer>();
+        for(int i=0;i<upgrade.items.size();i++)if(upgrade.items.get(i).kind()==Kind.TASK)
+            positions.put(upgrade.items.get(i).id(),i);
+        int added=0;
+        for(var entry:data.getListOrEmpty("tasks")){
+            var task=entry.asCompound().orElseThrow();
+            var deps=task.getListOrEmpty("dependencies");
+            if(deps.size()<2)continue;
+            Integer pos=positions.get(upgrade.ref("tasks",text(task,"id")));
+            if(pos==null)throw new IOException("Historical task is missing");
+            var item=upgrade.items.get(pos);
+            var links=new LinkedHashSet<>(item.requirements());
+            for(var dep:deps){
+                int id=upgrade.ref("tasks",dep.asString().orElseThrow());
+                if(!positions.containsKey(id))throw new IOException("Missing task dependency");
+                if(links.add(id))added++;
+            }
+            upgrade.items.set(pos,new Item(item.id(),item.kind(),item.title(),item.note(),item.x(),item.y(),item.z(),
+                item.parent(),links.removeFirst(),item.stage(),List.copyOf(links)));
+        }
+        if(added==0)return "No missing workspace links";
+        Projects.validate(upgrade.items);
+        var digest=MessageDigest.getInstance("SHA-256");
+        digest.update(PlanChannel.JSON.toJson(book).getBytes(UTF_8));
+        String token=HexFormat.of().formatHex(digest.digest(PlanChannel.JSON.toJson(upgrade.items).getBytes(UTF_8))).substring(0,32);
+        if(args.length==2)return "Restore "+added+" workspace links. Confirm "+token;
+        if(args.length!=3||!args[2].equals(token))throw new IOException("Stale links");
+        var history=new ArrayList<>(book.history());
+        history.addFirst(new Frame("Workspace links "+token,System.currentTimeMillis(),upgrade.items,upgrade.active,grid,zones));
+        if(history.size()>32)history.removeLast();
+        Projects.store(file,new Book(1,book.sequence()+1,book.next(),history));
+        return "Restored workspace links "+added;
     }
 }

@@ -41,7 +41,7 @@ abstract class GenerationStagesMixin {
             CallbackInfoReturnable<CompletableFuture<ChunkAccess>> result) {
         if (!NativeCanvas.inCanvas(context.level(),chunk.getPos())
                 || OceanStructures.interior(context.level(),chunk.getPos())) return;
-        var area=NativeCanvas.geometry();
+        var area=NativeCanvas.geometry(context.level());
         var keep=new java.util.HashMap<>(chunk.getAllStarts());
         keep.values().removeIf(start -> {
             if (!start.isValid()) return true;
@@ -66,7 +66,7 @@ abstract class GenerationStagesMixin {
             CallbackInfoReturnable<CompletableFuture<ChunkAccess>> result) {
         if (!NativeCanvas.usesNativeTerrain(context.level(), chunk.getPos())) return;
         if (!(context.generator() instanceof NoiseBasedChunkGenerator)
-                || !NativeOceanGeneration.install(chunk, NativeCanvas.geometry(), NativeCanvas.PLAN,
+                || !NativeOceanGeneration.install(chunk, NativeCanvas.geometry(context.level()), NativeCanvas.PLAN,
                         true, false)) {
             throw new IllegalStateException("Native noise admission failed at " + chunk.getPos());
         }

@@ -150,6 +150,18 @@ public final class PlanChannel {
         boolean remove=q.action.startsWith("drop");
         Runnable commit;
         switch(q.action){
+            case "parts" -> {
+                var parts=JSON.fromJson(q.body,PlanningObject[].class);
+                require(parts.length>=2&&parts.length<=128);
+                var ids=new HashSet<String>();
+                for(var v:parts){
+                    validate(v);
+                    require(!v.locked()&&v.guideData().isEmpty()&&ids.add(v.id())&&data.object(v.id())==null);
+                    require(v.points().size()>=3);
+                    paths.add(v);
+                }
+                commit=()->data.replaceObjects(paths);
+            }
             case "path","dropPath" -> {
                 var v=JSON.fromJson(q.body,PlanningObject.class);
                 validate(v);
