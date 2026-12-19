@@ -4,6 +4,20 @@
 
 Ocean Canvas is a Fabric mod for Minecraft 26.2 that creates a configurable, expandable ocean build region while preserving vanilla world data, retaining restore provenance, and avoiding save lock-in.
 
+## V1.13 for Minecraft Java 26.2
+
+[Installable JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.13/oceancanvas-26.2-v253.125.67.0.jar) | [Optional Studio data pack](https://github.com/trim316/OceanCanvas/releases/download/v1.13/OceanCanvas-Studio-26.2.zip) | [Commands](release/v1.13/README.md) | [Evidence](release-evidence/v1.13)
+
+Source 7d56e0d1b91bcae33ef586115a58752e20aba92a. Install matching builds on both sides. Java 25, Fabric Loader 0.19.3 and API 0.157.0+26.2. Back up the stopped world before upgrading. Earlier headings record historical scope.
+
+| Original area | Delivered and checked | Boundary |
+|---|---|---|
+| Task relationships | Direct workspace import, upgrade of a V1.12 import, repeat-safe link restoration, completion and cycle checks. Project packages remap all prerequisite IDs. | Compatible workspace schemas only. New project JSON adds extraNeeds. No downgrade after editing. Package remapping for multiple prerequisites has no dedicated multiplayer round trip. |
+| Complex planning | Client/server subtraction preserved a courtyard as four editable parts. Unit tests checked islands, nested islands and multiple holes. | Integer vertices and simple input contours. The result is a group of parts. No general curved mesh or single editable hole primitive. |
+| Watershed and drainage advisory | Client ran the spill solver and switched layers. Random grids checked runoff conservation. | Loaded samples only. Open boundaries, no dynamic water or erosion model. |
+| Additional canvases | Optional Studio dimension generated and persisted independently of the Overworld. A sampled exterior matched section states, biomes, light and heightmaps. | Studio uses the initial square on demand. Manager operations, expansion, recovery and pregen remain Overworld-only. Arbitrary dimension sets and independent per-dimension policies remain open. |
+| Prior generation and recovery | Prior V1.0 scale measurements and V1.12 fault tests retained with their original build identities. | No V1.13 scale recertification. Arbitrary historical schemas, external asset restoration, complete feature catalog and broader policy inheritance remain open. |
+
 ## V1.12 for Minecraft Java 26.2
 
 [Download the JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.12/oceancanvas-26.2-v253.125.66.0.jar) | [Install and use](release/v1.12/README.md) | [Test evidence](release-evidence/v1.12)
