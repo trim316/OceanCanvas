@@ -30,6 +30,29 @@ public class MapTest implements ClientModInitializer {
             if(mc.player==null||mc.getConnection()==null)return;
             try{
                 var screen=mc.gui.screen();
+                if(java.nio.file.Files.exists(mc.gameDirectory.toPath().resolve("atlas-test"))){
+                    String key="oceancanvas:canvas_ruby";
+                    if(!mc.level.dimension().identifier().toString().equals(key))return;
+                    if(step==0){
+                        var ctor=ProjectScreen.class.getDeclaredConstructor(Screen.class);
+                        ctor.setAccessible(true);
+                        mc.gui.setScreen(ctor.newInstance((Screen)null));step++;return;
+                    }
+                    if(!(screen instanceof ProjectScreen projects))return;
+                    var view=(Projects.View)get(projects,"view");
+                    if(view==null)return;
+                    check(key.equals(view.frame().dimension()),"wrong map");
+                    if(step==1){
+                        var tab=ProjectScreen.class.getDeclaredField("tab");tab.setAccessible(true);tab.setInt(projects,1);
+                        step++;return;
+                    }
+                    var frame=view.frame();
+                    var export=ProjectScreen.class.getDeclaredMethod("export",Projects.Frame.class,int.class,String[].class);
+                    export.setAccessible(true);
+                    export.invoke(projects,frame,(int)Math.sqrt(frame.grid().length()),frame.zones().split(",",-1));
+                    System.out.println("ATLAS UI PASS "+frame.dimension()+" "+get(projects,"message"));
+                    mc.stop();return;
+                }
                 if(step==0){mc.getConnection().sendCommand("oceancanvas manager");step++;return;}
                 if(step>=7&&screen instanceof PlanningScreen plan){
                     Path folder=mc.gameDirectory.toPath().resolve("oceancanvas/imports");

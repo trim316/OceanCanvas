@@ -14,6 +14,8 @@ for folder in (lab,client):
         shutil.copy2(item,folder/'mods')
 (client/'oceancanvas/imports').mkdir(parents=True)
 shutil.copyfile(runtime.parent/'production-src/src/main/resources/assets/oceancanvas/icon.png',client/'oceancanvas/imports/chart.png')
+atlas=sys.argv[4:]==["atlas"]
+if atlas:(client/"atlas-test").touch()
 shutil.copytree(base/'world',lab/'world')
 shutil.copy2(base/'eula.txt',lab)
 (lab/'server.properties').write_text(f'level-name=world\nlevel-seed=4182026\nserver-ip=127.0.0.1\nserver-port={port}\nonline-mode=false\ngamemode=creative\nview-distance=3\nsimulation-distance=2\npause-when-empty-seconds=-1\n')
@@ -43,12 +45,20 @@ with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as cliento
                 send('weather clear')
                 send('gamemode spectator MapProbe')
                 send('forceload add -64 -64 64 64')
-                send('tp MapProbe 0 181 0 180 90')
+                send(('execute in oceancanvas:canvas_ruby run ' if atlas else '')+'tp MapProbe 0 181 0 180 90')
                 tp=True
             time.sleep(1)
-        assert p.wait(timeout=60)==0 and 'MULTI UI PASS' in log('client.log')
+        assert p.wait(timeout=60)==0 and ('ATLAS UI PASS' if atlas else 'MULTI UI PASS') in log('client.log')
+        if atlas:
+            import json
+            svg=next((client/"oceancanvas/atlas").glob("*/atlas.svg"))
+            assert svg.read_text().count("<circle ")==2
+            assert "oceancanvas:canvas_ruby" in svg.with_name("index.html").read_text()
+            frame=json.loads(svg.with_name("projects.json").read_text())
+            assert frame["dimension"]=="oceancanvas:canvas_ruby" and len(frame["items"])==6
+            print("RUBY EXPORT PASS")
     finally:
         if server.poll() is None:send('stop')
         server.wait(timeout=120)
 assert server.returncode==0
-print("PASS",hashlib.sha256(jar.read_bytes()).hexdigest())
+print("PASS",hashlib.sha256((lab/"mods"/jar.name).read_bytes()).hexdigest())

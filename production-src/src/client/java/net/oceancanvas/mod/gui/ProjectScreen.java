@@ -71,12 +71,15 @@ public final class ProjectScreen extends Screen {
         select(list.stream().filter(i->i.id()==id).findFirst().orElse(list.isEmpty()?null:list.getLast()));
         offset=0;
     }
+    private String entryScope;
     private void here(){
+        entryScope=view.current().dimension();
         var p=minecraft.player.blockPosition();
         fields[2].setValue(p.getX()+" "+p.getY()+" "+p.getZ());
     }
     private void select(Item i){
         confirm=false;
+        entryScope=i==null?view.current().dimension():i.dimension();
         id=i==null?view.next():i.id();
         kind=i==null?Kind.PROJECT:i.kind();
         stage=i==null?RegionStage.RESERVED:i.stage();
@@ -100,7 +103,7 @@ public final class ProjectScreen extends Screen {
             if(info==null&&parent>0)info=new Projects.TaskInfo(parent,1,1,"","","",java.util.List.of());
             if(info!=null)info=new Projects.TaskInfo(parent,info.priority(),info.weight(),info.phase(),info.plan(),info.region(),info.checks());
             send("save",Projects.JSON.toJson(new Item(id,kind,fields[0].getValue(),fields[1].getValue(),
-                a[0],a[1],a[2],b[0],b[1],stage,Arrays.stream(b).skip(2).boxed().toList(),info)));
+                a[0],a[1],a[2],b[0],b[1],stage,Arrays.stream(b).skip(2).boxed().toList(),info,entryScope)));
         }catch(IllegalArgumentException e){message="Enter X Y Z and parent, then needs IDs separated by spaces";}
     }
     private void label(GuiGraphicsExtractor g,String text,int x,int y,int w,int color){
@@ -141,7 +144,7 @@ public final class ProjectScreen extends Screen {
             for(int n=0;n<rows && offset+n<f.items().size();n++){
                 var t=f.items().get(offset+n);
                 String flag=Projects.finished(t)?"[+]":blocked(t,f)?"[!]":"[ ]";
-                button(g,5,42+n*16,x-10,(id==t.id()?">":"")+flag+" "+t.id()+" "+t.title(),()->select(t));
+                button(g,5,42+n*16,x-10,(id==t.id()?">":"")+flag+" "+t.id()+" "+(t.dimension()==null?"":t.dimension().substring(12)+"/")+t.title(),()->select(t));
             }
             button(g,5,height-35,43,"Prev",()->offset=Math.max(0,offset-rows));
             button(g,49,height-35,43,"Next",()->{if(offset+rows<f.items().size())offset+=rows;});
@@ -160,6 +163,7 @@ public final class ProjectScreen extends Screen {
             if(height>=272){
                 button(g,x,232,h,"Capture",()->{
                     if(id>=view.next()){message="Save this entry before capturing";return;}
+                    if(!Objects.equals(entryScope,view.current().dimension())){message="Visit the entry dimension first";return;}
                     if(AtlasJournal.capture(id))minecraft.gui.setScreen(null);
                     else message="Journal storage unavailable";
                 });
@@ -188,13 +192,14 @@ public final class ProjectScreen extends Screen {
             if(!hidden&&d/side>=30)label(g,zones[i],l+3,t+4,d/side-5,WHITE);
         }
         for(Item item:f.items()){
+            if(!item.worldKey().equals(f.worldKey()))continue;
             int l=6+coord(item.x(),side,d),t=28+coord(item.z(),side,d);
             g.fill(l-3,t-3,l+4,t+4,item.id()==id?0xffffbd58:MINT);
             if(!hidden&&known(item))label(g,item.title(),l+5,t-5,x-l-7,WHITE);
             buttons.addFirst(new Button(l-5,t-7,11,()->{select(item);switchTab(0);}));
         }
         label(g,tab==1?"ATLAS":"TIMELINE  "+(view.index()+1)+" / "+view.count(),x,29,w,MINT);
-        label(g,f.event(),x,43,w,WHITE);
+        label(g,(f.dimension()==null?"":f.dimension().substring(12)+" / ")+f.event(),x,43,w,WHITE);
         label(g,f.time()==0?"Initial":new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm").format(new Date(f.time())),x,56,w,WHITE);
         label(g,stats(f),x,70,w,MINT);
         if(tab==1){
@@ -215,7 +220,7 @@ public final class ProjectScreen extends Screen {
             long removed=f.items().stream().filter(a->now.items().stream().noneMatch(b->a.id()==b.id())).count();
             long changed=now.items().stream().filter(a->!f.items().contains(a)).count()-added;
             label(g,"To present: +"+added+" -"+removed+" edited "+changed,x,86,w,WHITE);
-            label(g,now.grid().equals(f.grid())&&now.zones().equals(f.zones())?"Same region map":"Region map changed",x,100,w,WHITE);
+            label(g,now.worldKey().equals(f.worldKey())&&now.grid().equals(f.grid())&&now.zones().equals(f.zones())?"Same region map":"Region map changed",x,100,w,WHITE);
             button(g,x,116,w/2,"Older",()->read(view.index()+1));
             button(g,x+w/2,116,w/2,"Newer",()->read(view.index()-1));
             button(g,x,134,w,"Present",()->read(0));
@@ -226,9 +231,13 @@ public final class ProjectScreen extends Screen {
         }
     }
     private boolean known(Item item){
-        return visibility==0|| (visibility==1?minecraft.level.hasChunk(item.x()>>4,item.z()>>4):AtlasJournal.known(item.x(),item.z()));
+        return visibility==0|| (item.worldKey().equals(minecraft.level.dimension().identifier().toString())&&visibleHere(item));
+    }
+    private boolean visibleHere(Item item){
+        return (visibility==1?minecraft.level.hasChunk(item.x()>>4,item.z()>>4):AtlasJournal.known(item.x(),item.z()));
     }
     private void gallery(){
+        if(!Objects.equals(entryScope,view.current().dimension())){message="Visit the entry dimension first";return;}
         var pictures=AtlasJournal.pictures(id);
         if(pictures.isEmpty()){message="No photos for this entry yet";return;}
         try{
@@ -250,7 +259,7 @@ public final class ProjectScreen extends Screen {
                 svg.append(String.format(Locale.ROOT,"<rect x='%d' y='%d' width='%d' height='%d' fill='#%06x'/>",a,b,4096/side+1,4096/side+1,color(f.grid().charAt(i),zones[i])&0xffffff));
                 if(!hidden)text(svg,a+5,b+34,zones[i]);
             }
-            if(view.index()==0&&view.sheet()!=null)for(var plan:view.sheet().paths()){
+            if(f.dimension()==null&&view.index()==0&&view.sheet()!=null)for(var plan:view.sheet().paths()){
                 if(!plan.visible())continue;
                 String tag=net.oceancanvas.mod.planning.OceanCanvasBlueprintOverlay.isClosed(plan.type())?"polygon":"polyline";
                 svg.append("<"+tag+" fill='none' stroke='#"+String.format(Locale.ROOT,"%06x",plan.strokeArgb()&0xffffff)+"' stroke-width='5' points='");
@@ -258,13 +267,14 @@ public final class ProjectScreen extends Screen {
                 svg.append("'/>");
             }
             for(Item item:f.items()){
+                if(!item.worldKey().equals(f.worldKey()))continue;
                 int x=coord(item.x(),side,4096),y=coord(item.z(),side,4096);
                 svg.append("<circle cx='"+x+"' cy='"+y+"' r='14' fill='orange'/>");
                 if(!hidden&&known(item))text(svg,x+20,y,item.title());
             }
             Files.writeString(dir.resolve("atlas.svg"),svg.append("</svg>"));
             Files.writeString(dir.resolve("projects.json"),Projects.JSON.toJson(f));
-            Files.writeString(dir.resolve("index.html"),"<!doctype html><meta charset=utf-8><title>OceanCanvas Atlas</title><style>body{margin:0;background:#091c2b;color:white;font:16px system-ui}header{padding:1em}svg{display:block;margin:auto;width:min(100vw,90vh)}</style><header>OceanCanvas Atlas | North up | 512 blocks per cell | "+stats(f)+"</header>"+svg);
+            Files.writeString(dir.resolve("index.html"),"<!doctype html><meta charset=utf-8><title>OceanCanvas Atlas</title><style>body{margin:0;background:#091c2b;color:white;font:16px system-ui}header{padding:1em}svg{display:block;margin:auto;width:min(100vw,90vh)}</style><header>OceanCanvas Atlas | "+f.worldKey()+" | North up | 512 blocks per cell | "+stats(f)+"</header>"+svg);
             message="Exported to oceancanvas/atlas/"+dir.getFileName();
         }catch(Exception e){message="Export failed. Check client storage.";}
     }

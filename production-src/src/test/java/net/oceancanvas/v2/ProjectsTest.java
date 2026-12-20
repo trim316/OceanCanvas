@@ -7,6 +7,27 @@ import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
 
 class ProjectsTest {
+    @Test void legacyAndNamedMapsRoundTrip(){
+        var old=new Frame("Start",0,List.of(item(1,0,0,false)),0,"C","");
+        var original=Projects.JSON.fromJson(Projects.JSON.toJson(old),Frame.class);
+        assertEquals("minecraft:overworld",original.worldKey());
+        assertEquals("minecraft:overworld",original.items().getFirst().worldKey());
+        var marker=new Item(2,Kind.BOOKMARK,"Port","",0,65,0,0,0,COMPLETE,List.of(),null,"oceancanvas:canvas_ruby");
+        var book=Projects.change(new Book(1,0,2,List.of(old)),new Request("save","0",Projects.JSON.toJson(marker)),
+            "Tester","L","Bay",marker.dimension());
+        assertEquals(marker.dimension(),book.history().getFirst().worldKey());
+        var pack=new Projects.Package("OceanCanvas/1",List.of(marker),0,null);
+        var imported=Projects.change(book,new Request("import","1",Projects.JSON.toJson(pack)),"Tester","C","");
+        assertEquals(marker.dimension(),imported.history().getFirst().items().getLast().dimension());
+        assertEquals(old,imported.history().getLast());
+    }
+    @Test void unsupportedScopeRejected(){
+        for(String invalid:List.of("minecraft:the_end","oceancanvas:canvas_../other","oceancanvas:canvas_")){
+            var marker=new Item(1,Kind.BOOKMARK,"Port","",0,65,0,0,0,COMPLETE,List.of(),null,invalid);
+            assertThrows(IllegalArgumentException.class,()->Projects.validate(List.of(marker)));
+        }
+    }
+
     Item item(int id,int parent,int needs,boolean complete){
         return new Item(id,Kind.PROJECT,"Site","",0,64,0,parent,needs,complete?COMPLETE:RESERVED);
     }

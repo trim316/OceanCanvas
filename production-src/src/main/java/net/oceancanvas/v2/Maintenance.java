@@ -87,7 +87,11 @@ final class Maintenance {
             RecoveryTransaction.check(root);
             String message;
             if(a[0].equals("studio")){
-                if(a.length>1&&a[1].equals("entities"))
+                if(a.length>1&&Set.of("atlas","catalog").contains(a[1])){
+                    session.completedIdentity();
+                    dimension.identity();
+                    message=FeatureCatalog.run(s,root,Arrays.copyOfRange(a,1,a.length),dimension);
+                }else if(a.length>1&&a[1].equals("entities"))
                     message=LivingRecovery.entities(s,Arrays.copyOfRange(a,1,a.length),dimension);
                 else if(a.length>1&&(a[1].equals("recover")||a[1].equals("transfer")))
                     message=TerrainTransfer.run(src,root,Arrays.copyOfRange(a,1,a.length),dimension);

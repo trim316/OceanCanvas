@@ -74,6 +74,36 @@ with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as cliento
             command(text+" "+key,result)
         red="dimension ruby "
         blue="dimension cove "
+        if mode in ("atlas","again"):
+            import json
+            for name,prefix in (("ruby",red),("cove",blue)):
+                dest="execute in oceancanvas:canvas_"+name+" run "
+                send(dest+"forceload add 32 32")
+                time.sleep(2)
+                if mode=="atlas":
+                    send(dest+"setblock 35 105 35 minecraft:stone")
+                    send(dest+"execute if block 35 105 35 minecraft:stone run say RELIEF_"+name)
+                    expect("RELIEF_"+name)
+                    confirm(prefix+"atlas 2 2 0","Catalog saved")
+                command(prefix+"atlas 2 2 0","No new Atlas entries in 1")
+            history=json.loads((lab/"world/oceancanvas-native/projects-v1.json").read_text())["history"]
+            for key in ("oceancanvas:canvas_ruby","oceancanvas:canvas_cove"):
+                assert any(frame.get("dimension")==key for frame in history)
+                notes=[item["note"] for item in history[0]["items"] if item.get("dimension")==key]
+                assert any(note.startswith("Biome ") for note in notes),notes
+                assert any(note.startswith("Shoreline") for note in notes),notes
+            assert history[0]["items"][1]["info"]["parentTask"]==1
+            print("SCOPED HISTORY PASS")
+            if mode=="again":
+                confirm(red+"protect 0 0","locks=1")
+                send("tick sprint 6100")
+                for _ in range(180):
+                    frame=json.loads((lab/"world/oceancanvas-native/projects-v1.json").read_text())["history"][0]
+                    if frame.get("dimension")=="oceancanvas:canvas_ruby" and "Region change" in frame["event"] and "L" in frame["grid"]:break
+                    time.sleep(1)
+                else:raise AssertionError(frame["event"])
+                send("tick sprint stop")
+                print("REGION CHECKPOINT PASS",frame["event"],frame["grid"])
         if mode=="old":
             confirm("workspace","Imported workspace 2")
         if mode=="links":
@@ -138,4 +168,4 @@ with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as cliento
         server.wait(timeout=240)
 assert server.returncode==0
 if mode=="create":assert original==f.read_bytes()
-print(mode,"PASS",hashlib.sha256(jar.read_bytes()).hexdigest())
+print(mode,"PASS",hashlib.sha256((lab/"mods"/jar.name).read_bytes()).hexdigest())

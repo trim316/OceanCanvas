@@ -11,6 +11,7 @@ import net.minecraft.world.level.Level;
 final class AtlasJournal {
     private static Object connection;
     private static Path folder;
+    private static String world,scope;
     private static BitSet explored=new BitSet(1600);
     private static int delay;
     private static String photo;
@@ -21,7 +22,9 @@ final class AtlasJournal {
             if(connection!=mc.getConnection()){
                 flush();connection=null;photo=null;folder=null;return;
             }
-            if(mc.player==null||mc.level==null||mc.level.dimension()!=Level.OVERWORLD)return;
+            if(mc.player==null||mc.level==null)return;
+            if(!mc.level.dimension().identifier().toString().equals(scope))open(mc,world);
+            if(folder==null)return;
             if(photo!=null && --delay<=0){
                 String name=photo;photo=null;
                 Screenshot.grab(folder.toFile(),name,mc.gameRenderer.mainRenderTarget(),1,
@@ -37,9 +40,15 @@ final class AtlasJournal {
         });
     }
     static void open(Minecraft mc,String id){
-        if(connection==mc.getConnection()&&folder!=null)return;
+        if(mc.level==null)return;
+        String key=mc.level.dimension().identifier().toString();
+        if(connection==mc.getConnection()&&folder!=null&&key.equals(scope)&&id.equals(world))return;
+        flush();
+        world=id;scope=key;photo=null;folder=null;
+        if(mc.level.dimension()!=Level.OVERWORLD&&!key.matches("oceancanvas:(studio|canvas_[a-z][a-z0-9_]{0,31})"))return;
         try{
             folder=mc.gameDirectory.toPath().resolve("oceancanvas/journal").resolve(UUID.fromString(id).toString());
+            if(mc.level.dimension()!=Level.OVERWORLD)folder=folder.resolve(key.substring(12));
             Files.createDirectories(folder);
             Path path=folder.resolve("visited.bin");
             explored=Files.isRegularFile(path)&&Files.size(path)<=200?BitSet.valueOf(Files.readAllBytes(path)):new BitSet(1600);

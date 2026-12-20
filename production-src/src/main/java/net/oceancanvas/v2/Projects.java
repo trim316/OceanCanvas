@@ -15,6 +15,9 @@ import net.oceancanvas.mod.project.OceanCanvasProjectData.RegionStage;
 import net.oceancanvas.mod.project.OceanCanvasPlanningData;
 
 public final class Projects {
+    static boolean validScope(String key){
+        return key==null||key.matches("oceancanvas:(studio|canvas_[a-z][a-z0-9_]{0,31})");
+    }
     public enum Kind { PROJECT, TASK, JOURNAL, BOOKMARK }
     public record Check(String id,String text,boolean complete){}
     public record TaskInfo(int parentTask,int priority,double weight,String phase,String plan,String region,List<Check> checks){
@@ -26,12 +29,15 @@ public final class Projects {
         }
         TaskInfo parent(int id){return new TaskInfo(id,priority,weight,phase,plan,region,checks);}
     }
-    public record Item(int id,Kind kind,String title,String note,int x,int y,int z,int parent,int needs,RegionStage stage,List<Integer> extraNeeds,TaskInfo info){
+    public record Item(int id,Kind kind,String title,String note,int x,int y,int z,int parent,int needs,RegionStage stage,List<Integer> extraNeeds,TaskInfo info,String dimension){
+        public Item(int id,Kind kind,String title,String note,int x,int y,int z,int parent,int needs,RegionStage stage,List<Integer> extraNeeds,TaskInfo info){this(id,kind,title,note,x,y,z,parent,needs,stage,extraNeeds,info,null);}
+        public String worldKey(){return dimension==null?"minecraft:overworld":dimension;}
+
         public Item(int id,Kind kind,String title,String note,int x,int y,int z,int parent,int needs,RegionStage stage,List<Integer> extraNeeds){
             this(id,kind,title,note,x,y,z,parent,needs,stage,extraNeeds,null);
         }
         public int parentTask(){return info==null?0:info.parentTask;}
-        public Item details(TaskInfo value){return new Item(id,kind,title,note,x,y,z,parent,needs,stage,extraNeeds,value);}
+        public Item details(TaskInfo value){return new Item(id,kind,title,note,x,y,z,parent,needs,stage,extraNeeds,value,dimension);}
 
         public Item{
             extraNeeds=extraNeeds==null?List.of():List.copyOf(extraNeeds);
@@ -48,7 +54,10 @@ public final class Projects {
             return refs;
         }
     }
-    public record Frame(String event,long time,List<Item> items,int active,String grid,String zones){}
+    public record Frame(String event,long time,List<Item> items,int active,String grid,String zones,String dimension){
+        public Frame(String event,long time,List<Item> items,int active,String grid,String zones){this(event,time,items,active,grid,zones,null);}
+        public String worldKey(){return dimension==null?"minecraft:overworld":dimension;}
+}
     public record Book(int schema,int sequence,int next,List<Frame> history){}
     public record View(int sequence,int next,int index,int count,Frame frame,Frame current,String bounds,String forecast,PlanChannel.Sheet sheet,String world){}
     public static final Gson JSON=new Gson();
@@ -86,14 +95,28 @@ public final class Projects {
             var path=server.getWorldPath(LevelResource.ROOT).resolve("oceancanvas-native/projects-v1.json");
             if(!Files.isRegularFile(path))return;
             try{
-                if(!WorldHealth.get().writable())return;
+                if(!WorldHealth.get().writable(server.createCommandSourceStack()))return;
                 var s=NativeCanvas.session();
                 var area=NativeCanvas.geometry();
                 var book=load(path);
-                var head=book.history.getFirst();
+                int priorSequence=book.sequence;
+                var head=book.history.stream().filter(f->f.dimension==null).findFirst().orElse(null);
                 String grid=s.protection.grid(area,s.vanilla),zones=s.protection.zones(area);
-                if(!head.grid.equals(grid)||!head.zones.equals(zones))
-                    store(path,change(book,new Request("snapshot","","Region change"),"Server",grid,zones));
+                if(head==null||!head.grid.equals(grid)||!head.zones.equals(zones))
+                    book=change(book,new Request("snapshot","","Region change"),"Server",grid,zones);
+                // Check only canvases with a map baseline in the retained timeline.
+                // Creating a frame per idle pack could evict the entire undo history.
+                var seen=new HashSet<String>();
+                for(var frame:book.history){
+                    if(frame.dimension==null||!seen.add(frame.dimension))continue;
+                    var canvas=s.dimensions.get(frame.dimension);
+                    if(canvas==null)continue;
+                    String cells=canvas.protection.grid(canvas.area,Set.of());
+                    String labels=canvas.protection.zones(canvas.area);
+                    if(!cells.equals(frame.grid)||!labels.equals(frame.zones))
+                        book=change(book,new Request("snapshot","","Region change"),"Server",cells,labels,canvas.id);
+                }
+                if(book.sequence!=priorSequence)store(path,book);
             }catch(Exception ex){
                 System.getLogger("OceanCanvas").log(System.Logger.Level.WARNING,"Project map checkpoint skipped",ex);
             }
@@ -119,7 +142,13 @@ public final class Projects {
                 var s=NativeCanvas.session();
                 var area=NativeCanvas.geometry();
                 String grid=s.protection.grid(area,s.vanilla),zones=s.protection.zones(area);
-                var initial=new Frame("Start",0,List.of(),0,grid,zones);
+                var canvas=s.dimensions.get(player.level().dimension().identifier().toString());
+                String scope=canvas==null?null:canvas.id;
+                if(canvas!=null){
+                    grid=canvas.protection.grid(canvas.area,Set.of());
+                    zones=canvas.protection.zones(canvas.area);
+                }
+                var initial=new Frame("Start",0,List.of(),0,grid,zones,scope);
                 Book book=!Files.notExists(file)?load(file):
                     new Book(1,0,1,List.of(initial));
                 require(book.schema==1 && !book.history.isEmpty());
@@ -143,7 +172,7 @@ public final class Projects {
                 }
                 else{
                     try{
-                        var updated=change(book,operation,player.getName().getString(),grid,zones);
+                        var updated=change(book,operation,player.getName().getString(),grid,zones,scope);
                         Runnable apply=()->{};
                         if(operation.action.equals("import"))apply=prepare(plans,unpack(operation.body).plans);
                         store(file,updated);
@@ -153,7 +182,7 @@ public final class Projects {
                     }catch(IllegalArgumentException ex){message="Rejected. Check links, stages, text and limits.";}
                 }
                 var head=book.history.getFirst();
-                var live=new Frame(head.event,head.time,head.items,head.active,grid,zones);
+                var live=new Frame(head.event,head.time,head.items,head.active,grid,zones,scope);
                 var sheet=new PlanChannel.Sheet(plans.objects(),plans.referenceLayers());
                 if(plans.schema()!=OceanCanvasPlanningData.CURRENT_SCHEMA||JSON.toJson(sheet).length()>120000)sheet=null;
                 String worldId;
@@ -174,6 +203,7 @@ public final class Projects {
         var book=JSON.fromJson(Files.readString(file),Book.class);
         require(book.schema==1 && book.next>0 && book.sequence>=0 && !book.history.isEmpty() && book.history.size()<=32);
         for(Frame f:book.history){
+            require(validScope(f.dimension));
             validate(f.items);
             require(f.grid.matches("[ELVC]+") && f.grid.length()<=1600 && f.zones.length()<=27200);
             require(f.zones.split(",",-1).length==f.grid.length());
@@ -194,6 +224,7 @@ public final class Projects {
         Map<Integer,Item> ids=new HashMap<>();
         for(Item t:items){
             require(t.id>0 && ids.put(t.id,t)==null && t.kind!=null && t.stage!=null);
+            require(validScope(t.dimension));
             require(t.title!=null && !t.title.isBlank() && t.title.length()<=48 && t.note!=null && t.note.length()<=192);
             require((t.title+t.note).chars().noneMatch(Character::isISOControl));
             require(Math.abs((long)t.x)<=10000 && Math.abs((long)t.z)<=10000 && t.y>=-64 && t.y<=319);
@@ -280,6 +311,9 @@ public final class Projects {
     }
     public static boolean finished(Item t){return t.stage==RegionStage.COMPLETE||t.stage==RegionStage.ARCHIVED;}
     static Book change(Book book,Request q,String actor,String grid,String zones){
+        return change(book,q,actor,grid,zones,null);
+    }
+    static Book change(Book book,Request q,String actor,String grid,String zones,String scope){
         var history=new ArrayList<>(book.history);
         var last=history.getFirst();
         var items=new ArrayList<>(last.items);
@@ -292,7 +326,7 @@ public final class Projects {
                 ids.put(0,0);
                 for(var t:pack.items)ids.put(t.id,next++);
                 for(var t:pack.items)items.add(new Item(ids.get(t.id),t.kind,t.title,t.note,t.x,t.y,t.z,
-                    ids.get(t.parent),ids.get(t.needs),t.stage,t.extraNeeds.stream().map(ids::get).toList(),t.info==null?null:t.info.parent(ids.get(t.parentTask()))));
+                    ids.get(t.parent),ids.get(t.needs),t.stage,t.extraNeeds.stream().map(ids::get).toList(),t.info==null?null:t.info.parent(ids.get(t.parentTask())),t.dimension));
                 if(active==0)active=ids.get(pack.active);
                 event+=" "+pack.items.size()+" records";
             }
@@ -329,7 +363,7 @@ public final class Projects {
             default -> throw new IllegalArgumentException();
         }
         validate(items);
-        history.addFirst(new Frame(actor+" / "+event,System.currentTimeMillis(),items,active,grid,zones));
+        history.addFirst(new Frame(actor+" / "+event,System.currentTimeMillis(),items,active,grid,zones,scope));
         if(history.size()>32)history.removeLast();
         return new Book(1,book.sequence+1,next,history);
     }
