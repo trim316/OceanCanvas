@@ -35,6 +35,17 @@ final class WorkspaceUpgrade {
         if(id==null)throw new IOException("Unresolved "+key+" link "+raw);
         return id;
     }
+    private TaskInfo details(CompoundTag task)throws IOException{
+        var checks=new ArrayList<Check>();
+        for(var row:task.getListOrEmpty("checklist")){
+            var c=row.asCompound().orElseThrow();
+            checks.add(new Check(text(c,"id"),text(c,"text"),c.getBooleanOr("complete",false)));
+        }
+        int parent=ref("tasks",text(task,"parentTaskId"));
+        if(parent==0&&checks.isEmpty()&&List.of("priority","weight","phaseId","planningObjectId","regionName").stream().noneMatch(task::contains))return null;
+        return new TaskInfo(parent,task.getIntOr("priority",1),task.getDoubleOr("weight",1),text(task,"phaseId"),
+            text(task,"planningObjectId"),text(task,"regionName"),checks);
+    }
     private void add(int id,Kind kind,String title,String note,CompoundTag t,int parent,int needs){
         var stage=switch(text(t,"status").toUpperCase(Locale.ROOT)){
             case "DONE","COMPLETE","COMPLETED" -> RegionStage.COMPLETE;
@@ -69,15 +80,9 @@ final class WorkspaceUpgrade {
             }
             int needs=links.isEmpty()?0:links.removeFirst();
             String note=text(t,"notes");
-            for(var row:t.getListOrEmpty("checklist")){
-                var c=row.asCompound().orElseThrow();
-                note+=" "+(c.getBooleanOr("complete",false)?"[x] ":"[ ] ")+text(c,"text");
-            }
             add(ref("tasks",text(t,"id")),Kind.TASK,text(t,"title"),note,t,ref("projects",text(t,"projectId")),needs);
-            if(!links.isEmpty()){
-                var a=items.removeLast();
-                items.add(new Item(a.id(),a.kind(),a.title(),a.note(),a.x(),a.y(),a.z(),a.parent(),a.needs(),a.stage(),List.copyOf(links)));
-            }
+            var a=items.removeLast();
+            items.add(new Item(a.id(),a.kind(),a.title(),a.note(),a.x(),a.y(),a.z(),a.parent(),a.needs(),a.stage(),List.copyOf(links),details(t)));
         }
         for(String key:List.of("journal","viewpoints","atlasFeatures","scenarios","nextSession"))
             for(var entry:data.getListOrEmpty(key)){
@@ -119,6 +124,31 @@ final class WorkspaceUpgrade {
         var area=NativeCanvas.geometry();
         String grid=session.protection.grid(area,session.vanilla),zones=session.protection.zones(area);
         var book=Files.exists(file)?Projects.load(file):new Book(1,0,1,List.of(new Frame("Start",0,List.of(),0,grid,zones)));
+        if(args.length>=3&&args[1].equals("task")){
+            int id=Integer.parseInt(args[2]);
+            var head=book.history().getFirst();
+            var items=new ArrayList<>(head.items());
+            var item=items.stream().filter(i->i.id()==id&&i.info()!=null).findFirst().orElseThrow(()->new IOException("No migrated task details"));
+            var info=item.info();
+            if(args.length==3)return "Task "+id+" parent="+info.parentTask()+" phase="+info.phase()+" plan="+info.plan()+
+                " region="+info.region()+" priority="+info.priority()+" weight="+info.weight()+" checks="+info.checks().size();
+            int index=Integer.parseInt(args[3])-1;
+            var checks=new ArrayList<>(info.checks());
+            var check=checks.get(index);
+            if(args.length==4)return check.text()+" complete="+check.complete();
+            if(!Set.of("done","open").contains(args[4]))throw new IOException("Expected done or open");
+            checks.set(index,new Check(check.id(),check.text(),args[4].equals("done")));
+            items.set(items.indexOf(item),item.details(new TaskInfo(info.parentTask(),info.priority(),info.weight(),info.phase(),info.plan(),info.region(),checks)));
+            Projects.validate(items);
+            String token=UUID.nameUUIDFromBytes((book.sequence()+Projects.JSON.toJson(items)).getBytes(UTF_8)).toString();
+            if(args.length==5)return "Update "+check.text()+". Confirm "+token;
+            if(args.length!=6||!args[5].equals(token))throw new IOException("Stale checklist");
+            var history=new ArrayList<>(book.history());
+            history.addFirst(new Frame("Checklist "+id,System.currentTimeMillis(),items,head.active(),grid,zones));
+            if(history.size()>32)history.removeLast();
+            Projects.store(file,new Book(1,book.sequence()+1,book.next(),history));
+            return "Checklist saved";
+        }
         if(args.length>1&&args[1].equals("links"))return links(root,file,book,args,grid,zones);
         if(book.history().stream().anyMatch(f->f.event().startsWith("Workspace upgrade "))||Files.exists(root.resolve("workspace.done")))
             return "Workspace already imported";
@@ -190,10 +220,13 @@ final class WorkspaceUpgrade {
         for(var entry:data.getListOrEmpty("tasks")){
             var task=entry.asCompound().orElseThrow();
             var deps=task.getListOrEmpty("dependencies");
-            if(deps.size()<2)continue;
+            TaskInfo details=upgrade.details(task);
+            if(deps.size()<2&&details==null)continue;
             Integer pos=positions.get(upgrade.ref("tasks",text(task,"id")));
             if(pos==null)throw new IOException("Historical task is missing");
             var item=upgrade.items.get(pos);
+            if(item.info()!=null)details=item.info();
+            else if(details!=null)added++;
             var links=new LinkedHashSet<>(item.requirements());
             for(var dep:deps){
                 int id=upgrade.ref("tasks",dep.asString().orElseThrow());
@@ -201,7 +234,7 @@ final class WorkspaceUpgrade {
                 if(links.add(id))added++;
             }
             upgrade.items.set(pos,new Item(item.id(),item.kind(),item.title(),item.note(),item.x(),item.y(),item.z(),
-                item.parent(),links.removeFirst(),item.stage(),List.copyOf(links)));
+                item.parent(),links.isEmpty()?0:links.removeFirst(),item.stage(),List.copyOf(links),details));
         }
         if(added==0)return "No missing workspace links";
         Projects.validate(upgrade.items);

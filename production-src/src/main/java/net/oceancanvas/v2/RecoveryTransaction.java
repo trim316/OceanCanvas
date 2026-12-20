@@ -17,14 +17,15 @@ final class RecoveryTransaction {
     private RecoveryTransaction(Path world,Path folder){this.world=world;this.folder=folder;}
     private static Path world(MinecraftServer server){return server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();}
     static Set<String> regions(int x,int z,int u,int w,boolean terrain){
-        return regions(x,z,u,w,terrain,false);
+        return regions(x,z,u,w,terrain,null);
     }
-    static Set<String> regions(int x,int z,int u,int w,boolean terrain,boolean studio){
+    static Set<String> regions(int x,int z,int u,int w,boolean terrain,StudioCanvas dimension){
+        boolean studio=dimension!=null;
         var paths=new TreeSet<String>();
         if(terrain&&!studio)paths.addAll(List.of("oceancanvas-native/chunk-policy","oceancanvas-native/chunk-policy.id"));
         for(int j=z>>5;j<=w>>5;j++)for(int i=x>>5;i<=u>>5;i++)
             for(String kind:terrain?List.of("region","poi","entities"):List.of("entities"))
-                paths.add((studio?"dimensions/oceancanvas/studio/":"dimensions/minecraft/overworld/")+kind+"/r."+i+"."+j+".mca");
+                paths.add((studio?dimension.path+"/":"dimensions/minecraft/overworld/")+kind+"/r."+i+"."+j+".mca");
         return paths;
     }
     static Path base(Path world){return world.resolve("oceancanvas-native/maintenance");}
@@ -75,7 +76,7 @@ final class RecoveryTransaction {
         return tx;
     }
     Path safe(String name)throws IOException{
-        if(!name.matches("dimensions/(minecraft/overworld|oceancanvas/studio)/(region|poi|entities)/r[.]-?[0-9]+[.]-?[0-9]+[.]mca|oceancanvas-native/chunk-policy([.]id)?|players/data/[a-f0-9-]{36}[.]dat(_old)?"))
+        if(!name.matches("dimensions/(minecraft/overworld|oceancanvas/(studio|canvas_[a-z][a-z0-9_]{0,31}))/(region|poi|entities)/r[.]-?[0-9]+[.]-?[0-9]+[.]mca|oceancanvas-native/chunk-policy([.]id)?|players/data/[a-f0-9-]{36}[.]dat(_old)?"))
             throw new IOException("Invalid recovery path");
         var path=world.resolve(name);
         for(var p=path;!p.equals(world);p=p.getParent())if(Files.isSymbolicLink(p))throw new IOException("Link in recovery path");

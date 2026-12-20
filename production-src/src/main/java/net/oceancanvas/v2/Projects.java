@@ -16,7 +16,23 @@ import net.oceancanvas.mod.project.OceanCanvasPlanningData;
 
 public final class Projects {
     public enum Kind { PROJECT, TASK, JOURNAL, BOOKMARK }
-    public record Item(int id,Kind kind,String title,String note,int x,int y,int z,int parent,int needs,RegionStage stage,List<Integer> extraNeeds){
+    public record Check(String id,String text,boolean complete){}
+    public record TaskInfo(int parentTask,int priority,double weight,String phase,String plan,String region,List<Check> checks){
+        public TaskInfo{
+            checks=List.copyOf(checks);
+            require(parentTask>=0&&Double.isFinite(weight)&&checks.size()<=128);
+            require(phase!=null&&plan!=null&&region!=null);
+            for(var row:checks)require(row.id()!=null&&row.text()!=null);
+        }
+        TaskInfo parent(int id){return new TaskInfo(id,priority,weight,phase,plan,region,checks);}
+    }
+    public record Item(int id,Kind kind,String title,String note,int x,int y,int z,int parent,int needs,RegionStage stage,List<Integer> extraNeeds,TaskInfo info){
+        public Item(int id,Kind kind,String title,String note,int x,int y,int z,int parent,int needs,RegionStage stage,List<Integer> extraNeeds){
+            this(id,kind,title,note,x,y,z,parent,needs,stage,extraNeeds,null);
+        }
+        public int parentTask(){return info==null?0:info.parentTask;}
+        public Item details(TaskInfo value){return new Item(id,kind,title,note,x,y,z,parent,needs,stage,extraNeeds,value);}
+
         public Item{
             extraNeeds=extraNeeds==null?List.of():List.copyOf(extraNeeds);
             require(extraNeeds.isEmpty()||needs>0);
@@ -190,10 +206,16 @@ public final class Projects {
         require(path.add(t.id));
         var refs=t.requirements();
         refs.add(t.parent);
+        refs.add(t.parentTask());
+        require(t.info==null||t.kind==Kind.TASK);
         for(int ref:refs){
             if(ref==0)continue;
             Item other=ids.get(ref);
             require(other!=null);
+            if(ref==t.parentTask()){
+                require(other.kind==Kind.TASK&&other.parent==t.parent);
+                if(finished(other))require(finished(t));
+            }
             if(ref==t.parent){
                 require(other.kind==Kind.PROJECT);
                 if(finished(other) && (t.kind==Kind.TASK||t.kind==Kind.PROJECT))require(finished(t));
@@ -270,7 +292,7 @@ public final class Projects {
                 ids.put(0,0);
                 for(var t:pack.items)ids.put(t.id,next++);
                 for(var t:pack.items)items.add(new Item(ids.get(t.id),t.kind,t.title,t.note,t.x,t.y,t.z,
-                    ids.get(t.parent),ids.get(t.needs),t.stage,t.extraNeeds.stream().map(ids::get).toList()));
+                    ids.get(t.parent),ids.get(t.needs),t.stage,t.extraNeeds.stream().map(ids::get).toList(),t.info==null?null:t.info.parent(ids.get(t.parentTask()))));
                 if(active==0)active=ids.get(pack.active);
                 event+=" "+pack.items.size()+" records";
             }

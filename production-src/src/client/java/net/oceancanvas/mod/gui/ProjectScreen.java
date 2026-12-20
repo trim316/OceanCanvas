@@ -82,18 +82,25 @@ public final class ProjectScreen extends Screen {
         stage=i==null?RegionStage.RESERVED:i.stage();
         fields[0].setValue(i==null?"":i.title());fields[1].setValue(i==null?"":i.note());
         if(i==null)here();else fields[2].setValue(i.x()+" "+i.y()+" "+i.z());
-        fields[3].setValue(i==null?view.frame().active()+" 0":i.parent()+" "+i.needs()+i.extraNeeds().stream().map(n->" "+n).collect(java.util.stream.Collectors.joining()));
+        fields[3].setValue(i==null?view.frame().active()+" 0":i.parent()+(i.parentTask()==0?"":"/"+i.parentTask())+" "+i.needs()+i.extraNeeds().stream().map(n->" "+n).collect(java.util.stream.Collectors.joining()));
     }
     private int[] numbers(int i,int count){
-        int[] a=Arrays.stream(fields[i].getValue().trim().split("\\s+")).mapToInt(Integer::parseInt).toArray();
+        String input=fields[i].getValue().trim();
+        if(i==3)input=input.replaceFirst("^([0-9]+)/[0-9]+(?= )","$1");
+        int[] a=Arrays.stream(input.split("\\s+")).mapToInt(Integer::parseInt).toArray();
         if(i==3?a.length<2:a.length!=count)throw new IllegalArgumentException();
         return a;
     }
     private void save(){
         try{
             int[] a=numbers(2,3),b=numbers(3,2);
+            var info=view.frame().items().stream().filter(item->item.id()==id).findFirst().map(Item::info).orElse(null);
+            String first=fields[3].getValue().strip().split(" ")[0];
+            int parent=first.contains("/")?Integer.parseInt(first.substring(first.indexOf('/')+1)):0;
+            if(info==null&&parent>0)info=new Projects.TaskInfo(parent,1,1,"","","",java.util.List.of());
+            if(info!=null)info=new Projects.TaskInfo(parent,info.priority(),info.weight(),info.phase(),info.plan(),info.region(),info.checks());
             send("save",Projects.JSON.toJson(new Item(id,kind,fields[0].getValue(),fields[1].getValue(),
-                a[0],a[1],a[2],b[0],b[1],stage,Arrays.stream(b).skip(2).boxed().toList())));
+                a[0],a[1],a[2],b[0],b[1],stage,Arrays.stream(b).skip(2).boxed().toList(),info)));
         }catch(IllegalArgumentException e){message="Enter X Y Z and parent, then needs IDs separated by spaces";}
     }
     private void label(GuiGraphicsExtractor g,String text,int x,int y,int w,int color){

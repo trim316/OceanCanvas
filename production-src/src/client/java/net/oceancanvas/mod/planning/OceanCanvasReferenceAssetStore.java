@@ -47,6 +47,27 @@ public final class OceanCanvasReferenceAssetStore {
         return Minecraft.getInstance().gameDirectory.toPath().resolve("oceancanvas").resolve("planning-assets");
     }
 
+    /** Only relink missing, referenced local assets. Never follow a dropped directory symlink. */
+    public static int recoverFolder(Path folder,java.util.Set<String> ids)throws IOException{
+        var missing=new java.util.HashSet<>(ids);
+        missing.removeIf(id->!id.matches("[0-9a-f]{64}")||exists(id));
+        int count=0;
+        if(!Files.isDirectory(folder,java.nio.file.LinkOption.NOFOLLOW_LINKS))throw new IOException("Select a local directory");
+        try(var paths=Files.walk(folder,5)){
+            var it=paths.iterator();
+            while(!missing.isEmpty()&&it.hasNext()){
+                Path file=it.next();
+                if(!Files.isRegularFile(file,java.nio.file.LinkOption.NOFOLLOW_LINKS))continue;
+                String name=file.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
+                if(!(name.endsWith(".jpg")||name.endsWith(".jpeg")||name.endsWith(".png"))||Files.size(file)>512L*1024*1024)continue;
+                String hash=sha256(file);
+                if(!missing.contains(hash))continue;
+                if(!importImage(file).assetId().equals(hash))throw new IOException("Source changed during import");
+                missing.remove(hash);count++;
+            }
+        }
+        return count;
+    }
     public static ImportedAsset importImage(Path source) throws IOException {
         if (source == null || !Files.isRegularFile(source)) throw new IOException("Image file does not exist");
         String lower = source.getFileName().toString().toLowerCase(java.util.Locale.ROOT);

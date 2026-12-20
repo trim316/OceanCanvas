@@ -1,0 +1,141 @@
+"""Test in disposable copies of a completed 500 stage. Requires cached Loom 26.2 assets."""
+from pathlib import Path
+import subprocess,sys,shutil,time,hashlib,socket
+lab,base,jar=map(lambda s:Path(s).resolve(),sys.argv[1:4])
+runtime=Path('runtime-src').resolve()
+lab.mkdir()
+client=lab/'client'
+with socket.socket() as sock:
+    sock.bind(('127.0.0.1',0))
+    port=sock.getsockname()[1]
+for folder in (lab,client):
+    (folder/'mods').mkdir(parents=True)
+    for item in (jar,next((base/'mods').glob('fabric-api*.jar'))):
+        shutil.copy2(item,folder/'mods')
+(client/'oceancanvas/imports').mkdir(parents=True)
+shutil.copyfile(runtime.parent/'production-src/src/main/resources/assets/oceancanvas/icon.png',client/'oceancanvas/imports/chart.png')
+import re,nbtlib
+shutil.copytree(Path(sys.argv[4]),lab/'world')
+mode=sys.argv[5]
+if mode=="recover":
+    (lab/"oceancanvas-donors").mkdir()
+    shutil.copy2(sys.argv[6],lab/"oceancanvas-donors/source.zip")
+if mode in ("create","old"):
+    from nbtlib import File,Compound,Int,String,List,Byte
+    root=lab/"world/dimensions/minecraft/overworld/data/oceancanvas"
+    root.mkdir(parents=True,exist_ok=True)
+    f=root/"workspace_data.dat"
+    assert not f.exists()
+    check=Compound(id=String("seal"),text=String("Fit seals"),complete=Byte(0))
+    tasks=List[Compound]([Compound(id=String("build"),title=String("Build")),
+        Compound(id=String("dock"),title=String("Dock"),parentTaskId=String("build"),
+            phaseId=String("hull"),priority=Int(3),weight=Int(4),regionName=String("Bay"),
+            checklist=List[Compound]([check]))])
+    File({"data":Compound(schema=Int(3),tasks=tasks),"DataVersion":Int(5000)},gzipped=True).save(f)
+    original=f.read_bytes()
+shutil.copy2(base/'eula.txt',lab)
+(lab/'server.properties').write_text(f'level-name=world\nlevel-seed=4182026\nserver-ip=127.0.0.1\nserver-port={port}\nonline-mode=false\ngamemode=creative\nview-distance=3\nsimulation-distance=2\npause-when-empty-seconds=-1\n')
+(client/'options.txt').write_text('tutorialStep:none\nonboardAccessibility:false\nguiScale:2\nrenderDistance:7\nmaxFps:30\nmusic:0.0\n')
+init=lab/'server.gradle'
+init.write_text((base/('harness.gradle' if (base/'harness.gradle').exists() else 'server.gradle')).read_text().replace(base.as_posix(),lab.as_posix()).replace('5G','2G'))
+cmd=[str(runtime/'gradlew.bat'),'--offline']
+def log(name):
+    return (lab/name).read_text(errors='replace')
+def send(message):
+    server.stdin.write(message+'\n');server.stdin.flush()
+with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as clientout:
+    server=subprocess.Popen(cmd+['-I',str(init),'acceptWorld'],cwd=runtime,stdin=subprocess.PIPE,text=True,stdout=out,stderr=subprocess.STDOUT)
+    try:
+        for _ in range(120):
+            if 'Done (' in log('server.log'):break
+            assert server.poll() is None
+            time.sleep(1)
+        else:raise TimeoutError('server')
+
+        def expect(pattern):
+            for _ in range(180):
+                found=re.search(pattern,log("server.log"))
+                if found:return found
+                time.sleep(.25)
+            raise AssertionError(pattern)
+        def task(text):send("oceancanvas manager workflow "+text)
+        def command(text,pattern):
+            offset=len(log("server.log"))
+            task(text)
+            for _ in range(180):
+                lines=log("server.log")[offset:]
+                found=re.search(pattern,lines)
+                if found:return found
+                if "Maintenance refused" in lines:raise AssertionError(lines[-450:])
+                time.sleep(.2)
+            raise AssertionError(text)
+        def confirm(text,result):
+            key=command(text,r"Confirm ([a-f0-9-]+)")[1]
+            command(text+" "+key,result)
+        red="dimension ruby "
+        blue="dimension cove "
+        if mode=="old":
+            confirm("workspace","Imported workspace 2")
+        if mode=="links":
+            confirm("workspace links","Restored workspace links 1")
+            command("workspace task 2","parent=1 phase=hull .*priority=3 weight=4.0 checks=1")
+            command("workspace task 2 1","Fit seals complete=false")
+            command("workspace links","No missing workspace links")
+        if mode=="create":
+            confirm("create ruby 128","Created oceancanvas:canvas_ruby")
+            confirm("create cove 256","Created oceancanvas:canvas_cove")
+            command("create ruby 128","Canvas already exists")
+            command("create ../escape 90","Maintenance refused")
+            confirm("workspace","Imported workspace 2")
+            command("workspace task 2","parent=1 phase=hull .*priority=3 weight=4.0 checks=1")
+            command("workspace task 2 1","Fit seals complete=false")
+            confirm("workspace task 2 1 done","Checklist saved")
+        if mode=="generate":
+            command("workspace task 2 1","Fit seals complete=true")
+            confirm(red+"zone -1 -1 Bay/Dock","zone=Bay/Dock")
+            confirm(red+"policy Bay both","Policy saved")
+            command(red+"explain -1 -1","locked=true protectedBy=Bay quietBy=Bay")
+            key=command(red+"unlock -1 -1",r"Confirm ([a-f0-9-]+)")[1]
+            command(red+"unlock -1 -1 "+key,"inherited protection")
+            command(blue+"explain -1 -1","locked=false")
+            confirm(red+"pregen","canvas_ruby RUNNING")
+            confirm(blue+"pregen","canvas_cove RUNNING")
+            expect("canvas_ruby COMPLETE 64/64")
+            expect("canvas_cove COMPLETE 256/256")
+            for name in ("ruby","cove"):
+                send("execute in oceancanvas:canvas_"+name+" run forceload add 32 32")
+            time.sleep(4)
+            send("execute in oceancanvas:canvas_ruby run setblock 33 90 33 minecraft:gold_block")
+            send("execute in oceancanvas:canvas_cove run setblock 33 90 33 minecraft:iron_block")
+            confirm(blue+"expand 0 0 64 64","expansion scheduled")
+        if mode=="recover":
+            send("gamerule minecraft:spawn_mobs false")
+            time.sleep(4)
+            ruby="execute in oceancanvas:canvas_ruby run "
+            send(ruby+"kill @e[type=!minecraft:player]")
+            send("tick freeze")
+            send(ruby+"setblock 33 90 33 minecraft:stone")
+            send(ruby+"execute if block 33 90 33 minecraft:stone run say RUBY_CHANGED")
+            expect("RUBY_CHANGED")
+            confirm(red+"recover source 2 2 2 2","canvas_ruby Terrain transfer saved 1")
+            send(ruby+"execute if block 33 90 33 minecraft:gold_block run say RUBY_RESTORED")
+            send("execute in oceancanvas:canvas_cove if block 33 90 33 minecraft:iron_block run say COVE_INTACT")
+            expect("RUBY_RESTORED");expect("COVE_INTACT")
+        if mode=="verify":
+            expect("canvas_cove COMPLETE 400/400")
+            command(red+"explain -1 -1","locked=true protectedBy=Bay quietBy=Bay")
+            command(red+"status","canvas_ruby COMPLETE 64/64")
+            for name,material in (("ruby","gold"),("cove","iron")):
+                send(f"execute in oceancanvas:canvas_{name} if block 33 90 33 minecraft:{material}_block run say ISOLATED_{name}")
+                expect("ISOLATED_"+name)
+            confirm(red+"policy Bay clear","Policy saved")
+            command(red+"explain -1 -1","locked=true protectedBy= quietBy= ")
+            confirm(red+"unlock -1 -1","locks=0")
+        send("save-all flush")
+        expect("Saved the game")
+    finally:
+        if server.poll() is None:send("stop")
+        server.wait(timeout=240)
+assert server.returncode==0
+if mode=="create":assert original==f.read_bytes()
+print(mode,"PASS",hashlib.sha256(jar.read_bytes()).hexdigest())

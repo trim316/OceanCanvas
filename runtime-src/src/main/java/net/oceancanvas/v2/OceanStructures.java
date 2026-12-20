@@ -80,7 +80,9 @@ public final class OceanStructures {
         if(start.isValid()) {
             var bb=start.getBoundingBox();
             for(int x=bb.minX()>>4;x<=bb.maxX()>>4;x++)for(int z=bb.minZ()>>4;z<=bb.maxZ()>>4;z++){
-                if((rule!=null&&rule.chance(x,z)==0)||(NativeCanvas.studio(level)?NativeCanvas.session().secondary.restricted(x,z):NativeCanvas.session().restricted(x*16,z*16)))return;
+                var session=NativeCanvas.session();
+                var protection=NativeCanvas.studio(level)?session.dimension(level).protection:session.protection;
+                if(protection.quiet(x,z)||(rule!=null&&rule.chance(x,z)==0)||(NativeCanvas.studio(level)?NativeCanvas.session().dimension(level).restricted(x,z):NativeCanvas.session().restricted(x*16,z*16)))return;
             }
             if(NativeCanvas.usesNativeTerrain(level,new ChunkPos(bb.minX()>>4,bb.minZ()>>4))
                 && NativeCanvas.usesNativeTerrain(level,new ChunkPos(bb.maxX()>>4,bb.maxZ()>>4)))

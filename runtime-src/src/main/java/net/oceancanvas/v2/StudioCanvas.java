@@ -14,10 +14,12 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 final class StudioCanvas {
     private static final TicketType LOAD=new TicketType(TicketType.NO_TIMEOUT,TicketType.FLAG_LOADING);
     private final Path dir,file,regions;
+    final String id,path,label;
+    private boolean matches(ServerLevel level){return id.equals(level.dimension().identifier().toString());}
     private final CanvasGeometry initial;
     CanvasGeometry area;
     final BitSet exclusions=new BitSet();
-    private final RegionProtection protection;
+    final RegionProtection protection;
     private volatile Set<RegionJob.Region> locks;
     private final Map<ChunkPos,Long> pending=new LinkedHashMap<>();
     private String phase="IDLE",delta="-";
@@ -80,11 +82,15 @@ final class StudioCanvas {
     private String problem="";
     private String signature="";
     private int[] order;
-    StudioCanvas(Path world,CanvasGeometry initial)throws Exception{
+    StudioCanvas(Path world,CanvasGeometry initial,String name)throws Exception{
+        if(!name.matches("studio|canvas_[a-z][a-z0-9_]{0,31}"))throw new IOException("Unsafe dimension");
+        id="oceancanvas:"+name;
+        path="dimensions/oceancanvas/"+name;
+        label=name.equals("studio")?"Studio":name;
         this.initial=area=initial;
-        dir=world.resolve("oceancanvas-native/studio");
+        dir=world.resolve("oceancanvas-native").resolve(name);
         file=dir.resolve("state-v1");
-        regions=world.resolve("dimensions/oceancanvas/studio");
+        regions=world.resolve(path);
         protection=new RegionProtection(dir);
         locks=Set.copyOf(protection.locks());
         if(!Files.notExists(file)){
@@ -142,16 +148,16 @@ final class StudioCanvas {
     String identity()throws Exception{
         if(!problem.isEmpty()||!pending.isEmpty()||!Set.of("IDLE","COMPLETE").contains(phase))
             throw new IOException("Studio must be idle");
-        if(!signature.equals(Files.notExists(file)?"":hash(Files.readString(file)))||!locks.equals(RegionJob.read(dir.resolve(RegionJob.LOCKS))))
+        if(!signature.equals(Files.notExists(file)?"":hash(Files.readString(file)))||!protection.intact())
             throw new IOException("Studio state changed. Restart");
-        return "oceancanvas:studio "+Expansion.bounds(area)+" "+signature+" "+protection.revision();
+        return id+" "+Expansion.bounds(area)+" "+signature+" "+protection.revision();
     }
     String status(){
-        return "Studio "+phase+" "+cursor+"/"+area.intersectingChunks()+" queued="+pending.size()+
+        return label+" "+phase+" "+cursor+"/"+area.intersectingChunks()+" queued="+pending.size()+
             " bounds="+Expansion.bounds(area)+" retained="+exclusions.cardinality()+" locks="+locks.size()+" "+problem;
     }
-    static ServerLevel level(MinecraftServer s)throws IOException{
-        for(var level:s.getAllLevels())if(NativeCanvas.studio(level)){
+    ServerLevel level(MinecraftServer s)throws IOException{
+        for(var level:s.getAllLevels())if(matches(level)){
             if(level.getMinY()!=NativeCanvas.PLAN.minY()||level.getMaxY()+1!=NativeCanvas.PLAN.maxYExclusive())
                 throw new IOException("Unsupported Studio height");
             return level;
@@ -163,13 +169,17 @@ final class StudioCanvas {
         if(a.length<2||a[1].equals("status"))return status();
         if(!NativeCanvas.session().storageHealthy())throw new IOException("Storage error");
         if(a[1].equals("pause")&&phase.equals("RUNNING")){
-            pause=true;return "Studio draining";
+            pause=true;return label+" draining";
         }
         if(a[1].equals("resume")&&phase.equals("PAUSED")&&problem.isEmpty()){
             phase="RUNNING";pause=false;persist();return status();
         }
         String id=identity();
-        if(a[1].equals("locks"))return "Studio regions "+locks;
+        if(Set.of("policy","explain","zone").contains(a[1])){
+            try{return protection.regionCommand(area,Arrays.copyOfRange(a,1,a.length));}
+            finally{locks=Set.copyOf(protection.locks());}
+        }
+        if(a[1].equals("locks"))return label+" regions "+locks;
         int size=switch(a[1]){
             case "protect","unlock" -> 4;
             case "expand" -> 6;
@@ -193,7 +203,7 @@ final class StudioCanvas {
         }
         if(size==2)reserve(area.intersectingChunks());
         String token=hash(id+info).substring(0,32);
-        if(a.length==size)return "Studio "+info+". Confirm "+token;
+        if(a.length==size)return label+" "+info+". Confirm "+token;
         if(!a[size].equals(token))throw new IOException("Stale Studio preview");
         Files.createDirectories(dir);
         if(region!=null){
@@ -201,7 +211,7 @@ final class StudioCanvas {
             locks=Set.copyOf(protection.locks());
             return status();
         }
-        if(size==6){phase="EXPAND";delta=args;persist();return "Studio expansion scheduled. Restart server";}
+        if(size==6){phase="EXPAND";delta=args;persist();return label+" expansion scheduled. Restart server";}
         phase="RUNNING";saved=cursor=0;pause=false;persist();return status();
     }
     void tick(MinecraftServer s,boolean healthy){
@@ -218,7 +228,7 @@ final class StudioCanvas {
             }
             long now=System.nanoTime();
             if(last!=0&&now-last>120_000_000L)limit=Math.max(2,limit/2);
-            else if(limit<96)limit++;
+            else if(limit<192)limit++;
             last=now;
             for(var it=pending.entrySet().iterator();it.hasNext();){
                 var item=it.next();
@@ -229,7 +239,7 @@ final class StudioCanvas {
                     it.remove();
                 }else if(now-item.getValue()>180_000_000_000L)throw new IOException("Studio stalled "+pos);
             }
-            if(pause||cursor==order.length||cursor-saved>=4096){
+            if(pause||cursor==order.length||cursor-saved>=16384){
                 if(!pending.isEmpty())return;
                 if(!s.saveEverything(true,true,true)||!NativeCanvas.session().storageHealthy())throw new IOException("Studio save refused");
                 saved=cursor;
@@ -247,7 +257,7 @@ final class StudioCanvas {
             }
         }catch(Exception failure){
             phase="FAILED";problem=failure.toString();
-            for(var level:s.getAllLevels())if(NativeCanvas.studio(level))
+            for(var level:s.getAllLevels())if(matches(level))
                 for(var p:pending.keySet())level.getChunkSource().removeTicketWithRadius(LOAD,p,radius(p));
             pending.clear();
             org.slf4j.LoggerFactory.getLogger("OceanCanvas").error("Studio stopped. Restart to retry",failure);

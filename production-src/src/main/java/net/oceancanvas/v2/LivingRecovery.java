@@ -120,20 +120,21 @@ final class LivingRecovery {
         for(var child:tag.getListOrEmpty("Passengers"))conflicts(child.asCompound().orElseThrow(),ids);
     }
     static String entities(MinecraftServer server,String[] args)throws Exception{
-        return entities(server,args,false);
+        return entities(server,args,null);
     }
-    static String entities(MinecraftServer server,String[] args,boolean studio)throws Exception{
+    static String entities(MinecraftServer server,String[] args,StudioCanvas dimension)throws Exception{
+        boolean studio=dimension!=null;
         if(args.length!=6&&args.length!=7)throw new IOException("entities SOURCE minCX minCZ maxCX maxCZ [confirmation]");
         int x=Integer.parseInt(args[2]),z=Integer.parseInt(args[3]),u=Integer.parseInt(args[4]),w=Integer.parseInt(args[5]);
         if(x< -625||z< -625||u>624||w>624||x>u||z>w)throw new IOException("Invalid area");
-        var level=studio?StudioCanvas.level(server):server.overworld();
+        var level=studio?dimension.level(server):server.overworld();
         var digest=digest(args,6);
-        if(studio)digest.update(NativeCanvas.session().secondary.identity().getBytes(UTF_8));
+        if(studio)digest.update(dimension.identity().getBytes(UTF_8));
         var targets=new ArrayList<Entity>();
         var ids=new HashSet<UUID>();
         try(var zip=open(server,args[1],studio)){
             for(int rz=z>>5;rz<=w>>5;rz++)for(int rx=x>>5;rx<=u>>5;rx++){
-                String file=(studio?"dimensions/oceancanvas/studio":"dimensions/minecraft/overworld")+"/entities/r."+rx+"."+rz+".mca";
+                String file=(studio?dimension.path:"dimensions/minecraft/overworld")+"/entities/r."+rx+"."+rz+".mca";
                 if(zip.getEntry(file)==null||zip.getEntry(file).getSize()==0)continue;
                 byte[] bytes=TerrainTransfer.read(zip,file,128*1024*1024);
                 for(int i=0;i<1024;i++){
@@ -151,8 +152,8 @@ final class LivingRecovery {
                             if(!group.remove(e.getUUID())||!ids.add(e.getUUID())||e instanceof net.minecraft.world.entity.player.Player||
                                pos.x()<x||pos.x()>u||pos.z()<z||pos.z()>w||level.getChunkSource().getChunkNow(pos.x(),pos.z())==null||
                                NativeCanvas.geometry(level).coverage(pos.x(),pos.z())!=CanvasGeometry.Coverage.FULL||
-                               (studio?NativeCanvas.session().secondary.restricted(pos.x(),pos.z()):NativeCanvas.session().restricted(pos.getMinBlockX(),pos.getMinBlockZ())))throw new IOException("Unsafe entity group");
-                            for(var dimension:server.getAllLevels())if(dimension.getEntity(e.getUUID())!=null)throw new IOException("Entity already loaded");
+                               (studio?dimension.restricted(pos.x(),pos.z()):NativeCanvas.session().restricted(pos.getMinBlockX(),pos.getMinBlockZ())))throw new IOException("Unsafe entity group");
+                            for(var otherLevel:server.getAllLevels())if(otherLevel.getEntity(e.getUUID())!=null)throw new IOException("Entity already loaded");
                         }
                         if(!group.isEmpty())throw new IOException("Incomplete passengers");
                         digest.update(tag.toString().getBytes(UTF_8));targets.add(entity);
@@ -173,7 +174,7 @@ final class LivingRecovery {
                 for(int i=0;i<1024;i++)for(var t:records(bytes,i))conflicts(t.asCompound().orElseThrow(),ids);
             }
         }
-        var tx=RecoveryTransaction.begin(server,RecoveryTransaction.regions(x,z,u,w,false,studio));
+        var tx=RecoveryTransaction.begin(server,RecoveryTransaction.regions(x,z,u,w,false,dimension));
         try{
             for(var e:targets)if(!level.tryAddFreshEntityWithPassengers(e))throw new IOException("Spawn failed");
             if(!server.saveEverything(true,true,true))throw new IOException("Entity save failed");

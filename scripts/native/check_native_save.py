@@ -1,5 +1,5 @@
 """Read-only checks for freshly completed centered native worlds. Use Python 3.12 and nbtlib.
-Usage: python check_native_save.py WORLD SIZE GENERATION_LOG
+Usage: python check_native_save.py WORLD SIZE GENERATION_LOG [--studio]
 Checks serialized signatures for all chunks and parses samples and structure starts.
 """
 import io
@@ -17,11 +17,22 @@ size=int(sys.argv[2])
 if size<32 or size>20000 or size%2:
     raise ValueError("Expected an even native size")
 radius=(size+31)//32
-root=Path(sys.argv[1])/'dimensions/minecraft/overworld/region'
+studio=sys.argv[4:]==["--studio"]
+root=Path(sys.argv[1])/("dimensions/oceancanvas/studio/region" if studio else "dimensions/minecraft/overworld/region")
 log=Path(sys.argv[3]).read_text(errors='replace')
 expected=(2*radius)**2
 mask=None
-if len(sys.argv)>4:
+if studio:
+    import hashlib
+    state=(Path(sys.argv[1])/"oceancanvas-native/studio/state-v1").read_text()
+    body,signature=state.rsplit("\n",1)
+    assert hashlib.sha256(body.encode()).hexdigest()==signature
+    original,bounds,excluded,phase,cursor,delta=body.split("\n")
+    r=size//2
+    assert original==bounds==f"{-r} {-r} {r} {r}"
+    assert excluded=="" and phase=="COMPLETE" and int(cursor)==expected and delta=="-"
+    assert f"Studio COMPLETE {expected}/{expected} queued=0 bounds={bounds} retained=0 locks=0" in log
+elif len(sys.argv)>4:
     # Audit an expansion against its own durable target set. Parent terrain has
     # its own evidence and may intentionally include saved vanilla or player edits.
     import hashlib,uuid
@@ -40,7 +51,7 @@ def included(x,z):
     key=(z+625)*1250+x+625
     return key//8<len(mask) and bool(mask[key//8] & (1<<(key%8)))
 
-assert f'OC finished COMPLETE {expected}/{expected} queued=0' in log
+if not studio: assert f'OC finished COMPLETE {expected}/{expected} queued=0' in log
 spawners={(int(x)//16,int(z)//16) for x,y,z in re.findall(r'Failed to fetch mob spawner entity at \((-?\d+), (-?\d+), (-?\d+)\)',log)}
 reads={(int(x),int(z)) for x,z in re.findall(r'(?:reading from|generating) chunk \[(-?\d+), (-?\d+)\]',log)}
 warnings={p for p in reads|spawners if min(p)>=-radius and max(p)<radius and included(*p)}

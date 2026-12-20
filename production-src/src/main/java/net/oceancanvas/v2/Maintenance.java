@@ -73,17 +73,29 @@ final class Maintenance {
         try{
             String[] a=text.trim().split("\\s+");
             var s=src.getServer();
-            if(!a[0].equals("studio"))NativeCanvas.session().completedIdentity();
+            var session=NativeCanvas.session();
+            StudioCanvas dimension=session.secondary;
+            if(a[0].equals("dimension")){
+                if(a.length<2)throw new IOException("dimension NAME [action]");
+                dimension=session.dimensions.get("oceancanvas:canvas_"+a[1]);
+                if(dimension==null)throw new IOException("Unknown dimension");
+                a=Arrays.copyOfRange(a,1,a.length);
+                a[0]="studio";
+            }
+            if(!a[0].equals("studio"))session.completedIdentity();
             Path root=folder(s);
             RecoveryTransaction.check(root);
             String message;
             if(a[0].equals("studio")){
                 if(a.length>1&&a[1].equals("entities"))
-                    message=LivingRecovery.entities(s,Arrays.copyOfRange(a,1,a.length),true);
+                    message=LivingRecovery.entities(s,Arrays.copyOfRange(a,1,a.length),dimension);
                 else if(a.length>1&&(a[1].equals("recover")||a[1].equals("transfer")))
-                    message=TerrainTransfer.run(src,root,Arrays.copyOfRange(a,1,a.length),true);
-                else message=NativeCanvas.session().secondary.command(s,a);
+                    message=TerrainTransfer.run(src,root,Arrays.copyOfRange(a,1,a.length),dimension);
+                else message=dimension.command(s,a);
             }
+            else if(Set.of("policy","explain","zone").contains(a[0]))message=session.protection.regionCommand(NativeCanvas.geometry(),a);
+            else if(a[0].equals("create"))message=CanvasPacks.create(root.getParent().getParent(),a);
+            else if(a[0].equals("dimensions"))message=String.join(", ",new TreeSet<>(session.dimensions.keySet()));
             else if(a[0].equals("records"))message=LegacyRecords.run(s.overworld(),root,a);
             else if(a[0].equals("inventory"))message=LivingRecovery.inventory(s,a);
             else if(a[0].equals("entities"))message=LivingRecovery.entities(s,a);

@@ -30,6 +30,10 @@ public final class NativeCanvas {
     private final MinecraftServer server;
     private final CanvasGeometry area;
     final StudioCanvas secondary;
+    final Map<String,StudioCanvas> dimensions;
+    StudioCanvas dimension(ServerLevel level){
+        return dimensions.get(level.dimension().identifier().toString());
+    }
     private final CanvasCreationCheckpoint checkpoint;
     private final int side;
     final Expansion expansion;
@@ -146,7 +150,7 @@ public final class NativeCanvas {
         ServerTickEvents.START_SERVER_TICK.register(s -> {
             if(current!=null && current.server==s) current.tickStart=System.nanoTime();
         });
-        ServerTickEvents.END_SERVER_TICK.register(s -> { if (current != null) {current.tick();current.secondary.tick(s,current.storageHealthy());} });
+        ServerTickEvents.END_SERVER_TICK.register(s -> { if (current != null) {current.tick();for(var canvas:current.dimensions.values())canvas.tick(s,current.storageHealthy());} });
         CommandRegistrationCallback.EVENT.register((d,r,e) -> d.register(Commands.literal("oceancanvas")
             .then(StructureRepair.command())
             .then(Commands.literal("pause").requires(NativeCanvas::admin).executes(c -> current.pause(true)))
@@ -225,7 +229,8 @@ public final class NativeCanvas {
         }
         expansion=Expansion.open(dir,spec,initial,protection);
         area=expansion.area;
-        secondary=new StudioCanvas(root,original);
+        secondary=new StudioCanvas(root,original,"studio");
+        dimensions=CanvasPacks.load(root,secondary);
         checkpoint=expansion.receipt;
         for(var r:vanilla)if(!r.inside(area))throw new IllegalStateException("Invalid vanilla region");
         if(job!=null && (!job.inside(area)||expansion.work!=null))throw new IllegalStateException("Conflicting jobs");
@@ -272,15 +277,15 @@ public final class NativeCanvas {
         return count+" "+scan.existing()+" "+scan.locked()+" "+area.intersectingChunks()+" "+space+" "+rate();
     }
     public static boolean studio(ServerLevel level) {
-        return level.dimension().identifier().toString().equals("oceancanvas:studio");
+        return current!=null&&level.dimension()!=Level.OVERWORLD&&current.dimension(level)!=null;
     }
     public static CanvasGeometry geometry(ServerLevel level){
-        return studio(level)?current.secondary.area:current.area;
+        return studio(level)?current.dimension(level).area:current.area;
     }
     private boolean inside(ServerLevel level, ChunkPos p) {
         if(studio(level))return level.getServer()==server && level.getMinY()==PLAN.minY()
             && level.getMaxY()+1==PLAN.maxYExclusive()
-            && !secondary.excluded(p.x(),p.z()) && secondary.area.coverage(p.x(),p.z())!=CanvasGeometry.Coverage.OUTSIDE;
+            && !dimension(level).excluded(p.x(),p.z()) && dimension(level).area.coverage(p.x(),p.z())!=CanvasGeometry.Coverage.OUTSIDE;
         return level.getServer()==server && level.dimension()==Level.OVERWORLD &&
             !expansion.excluded(p.x(),p.z()) && area.coverage(p.x(),p.z())!=CanvasGeometry.Coverage.OUTSIDE &&
             !policy.vanilla(p.x(),p.z(),vanilla);
@@ -291,9 +296,9 @@ public final class NativeCanvas {
     }
     public static boolean usesNativeTerrain(ServerLevel level, ChunkPos p) {
         var n=current;
-        if(n!=null&&studio(level)&&!n.secondary.exclusions.isEmpty()){
+        if(n!=null&&studio(level)&&!n.dimension(level).exclusions.isEmpty()){
             for(int dx=-4;dx<=4;dx++)for(int dz=-4;dz<=4;dz++)
-                if(n.secondary.excluded(p.x()+dx,p.z()+dz))return false;
+                if(n.dimension(level).excluded(p.x()+dx,p.z()+dz))return false;
         }
         if(n!=null && !studio(level) && n.expansion.depth>0){
             for(int dx=-4;dx<=4;dx++)for(int dz=-4;dz<=4;dz++)

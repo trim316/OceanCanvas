@@ -44,7 +44,7 @@ public final class NativeManagerScreen extends Screen {
             ClientPlayNetworking.send(new ManagerNetwork.Edit(data.revision(),"scan","",selection.toByteArray()));
         }else send("health scan "+SCANS[scanMode]);
     }
-    private net.minecraft.client.gui.components.EditBox studioInput;
+    private net.minecraft.client.gui.components.EditBox studioInput,canvasName;
     private String studioRequest="",studioToken="";
     private net.minecraft.client.gui.components.EditBox anchorBox;
     private int anchor=-1,page;
@@ -78,6 +78,12 @@ public final class NativeManagerScreen extends Screen {
         studioInput.setValue(studioText);
         studioInput.setResponder(v->{studioToken="";studioRequest="";});
         studioInput.visible=page==7;
+        String target=canvasName==null?"":canvasName.getValue();
+        canvasName=addRenderableWidget(new net.minecraft.client.gui.components.EditBox(font,78,6,Math.min(155,width-221),16,Component.literal("Dimension name, blank for Studio")));
+        canvasName.setMaxLength(32);
+        canvasName.setValue(target);
+        canvasName.setResponder(v->{studioRequest=studioToken="";note="Select status to inspect this dimension";});
+        canvasName.visible=page==7;
         if(data==null)send("refresh");
     }
     @Override public void onClose(){minecraft.gui.setScreen(parent);}
@@ -129,7 +135,9 @@ public final class NativeManagerScreen extends Screen {
 
     private void studio(String action,boolean args){
         studioToken="";
-        studioRequest="workflow studio "+action+(args?" "+studioInput.getValue().trim():"");
+        String target=canvasName.getValue().trim();
+        if(!target.isEmpty()&&!target.matches("[a-z][a-z0-9_]{0,31}")){note="Invalid dimension name";return;}
+        studioRequest=(target.isEmpty()?"workflow studio ":"workflow dimension "+target+" ")+action+(args?" "+studioInput.getValue().trim():"");
         note="Waiting for Studio";
         send(studioRequest);
     }
@@ -216,7 +224,7 @@ public final class NativeManagerScreen extends Screen {
         }catch(IllegalArgumentException ex){note="Enter one or two region pairs inside the map.";}
     }
     private void tab(int i){
-        studioInput.visible=i==7;studioToken=studioRequest="";
+        studioInput.visible=canvasName.visible=i==7;studioToken=studioRequest="";
         page=i;confirmation=null;note="";name.visible=i==1;coords.visible=i==3;anchorBox.visible=i==5;approved="";setFocused(null);
     }
     private void pick(java.util.function.IntPredicate test){
@@ -236,7 +244,7 @@ public final class NativeManagerScreen extends Screen {
         g.fill(0,0,width,31,0xff102d40);
         g.fill(x-5,32,width,height-25,0xff10283b);
         if(page==7&&data!=null){
-            label(g,"OCEANCANVAS   /   STUDIO",10,9,width-20,mint);
+            label(g,canvasName.getValue().isBlank()?"Studio":"Dimension",10,9,65,mint);
             button(g,width-134,5,"Overworld",()->tab(2));
             label(g,"Protect / unlock: region X Z    Expand: west north east south",10,34,width-20,white);
             label(g,"Recovery: archive name and chunk X Z X Z",10,48,width-20,muted);
@@ -412,7 +420,7 @@ public final class NativeManagerScreen extends Screen {
             label(g,"Shipwrecks  "+((rules&4)==0?"On":"Off"),x,102,124,muted);
             button(g,x,119,paused?"Resume":"Pause",data.operator() && (paused||data.status().startsWith("RUNNING"))
                 ? ()->send(paused?"resume":"pause"):null);
-            button(g,x,139,"Studio dimension",data.operator()?()->{tab(7);studio("status",false);}:null);
+            button(g,x,139,"Studio dimension",data.operator()?()->{tab(7);canvasName.setValue("");studio("status",false);}:null);
             label(g,"Bounds X Z X Z",x,162,124,muted);
             label(g,health[15],x,173,124,muted);
             button(g,x,189,"Back to regions",()->tab(0));

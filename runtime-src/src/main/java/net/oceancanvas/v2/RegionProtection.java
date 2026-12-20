@@ -9,9 +9,10 @@ import net.oceancanvas.v2.RegionJob.Region;
 
 /** Server thread owns mutations. A stale map cannot overwrite a newer lock set. */
 final class RegionProtection {
-    private Set<Region> locks;
-    private final Path file, zonesFile;
-    private Map<Region,String> zones;
+    private volatile Set<Region> locks;
+    private final Path file, zonesFile, policiesFile;
+    private volatile Map<String,String> policies;
+    private volatile Map<Region,String> zones;
     private Map<Region,String> readZones() throws IOException {
         if(Files.notExists(zonesFile))return Map.of();
         if(!Files.isRegularFile(zonesFile,LinkOption.NOFOLLOW_LINKS)||Files.size(zonesFile)>65536)
@@ -39,16 +40,18 @@ final class RegionProtection {
     private UUID revision=UUID.randomUUID();
 
     RegionProtection(Path directory) throws IOException {
+        policiesFile=directory.resolve("folder-policies");
+        policies=readPolicies();
         file=directory.resolve(RegionJob.LOCKS);
         locks=RegionJob.read(file);
         zonesFile=directory.resolve("zones.regions");
         zones=readZones();
-        for(var entry:zones.entrySet())if(archive(entry.getValue())&&!locks.contains(entry.getKey()))
+        for(var entry:zones.entrySet())if((archive(entry.getValue())||locked(entry.getValue(),policies))&&!locks.contains(entry.getKey()))
             throw new IOException("Missing archive lock on "+entry.getKey());
     }
 
     boolean intact() throws IOException {
-        return locks.equals(RegionJob.read(file)) && zones.equals(readZones());
+        return locks.equals(RegionJob.read(file)) && zones.equals(readZones())&&policies.equals(readPolicies());
     }
 
     Set<Region> locks(){return locks;}
@@ -67,20 +70,20 @@ final class RegionProtection {
         if(!revision.equals(expected))throw new IOException("Stale selection. Refresh the map.");
         if(targets.isEmpty() || targets.stream().anyMatch(r->!intersects(area,r)))
             throw new IOException("Invalid selection");
-        if(!locks.equals(RegionJob.read(file)) || !zones.equals(readZones()))
+        if(!intact())
             throw new IOException("Region files changed. Restart before editing.");
         var next=new HashSet<>(locks);
         var changed=new HashMap<>(zones);
         switch(action){
             case "protect" -> next.addAll(targets);
             case "unlock" -> {
-                if(targets.stream().anyMatch(r->archive(zones.get(r))))throw new IOException("Remove archive assignment before unlocking");
+                if(targets.stream().anyMatch(r->archive(zones.get(r))||locked(zones.get(r),policies)))throw new IOException("Remove archive or inherited protection before unlocking");
                 next.removeAll(targets);
             }
             case "assign" -> {
                 if(!validName(name))throw new IOException("Use letters, digits, - or _");
                 // Write physical locks first. Clearing a folder never clears an existing lock.
-                if(archive(name))next.addAll(targets);
+                if(archive(name)||locked(name,policies))next.addAll(targets);
                 targets.forEach(r->changed.put(r,name));
             }
             case "clear" -> targets.forEach(changed::remove);
@@ -98,6 +101,83 @@ final class RegionProtection {
         revision=UUID.randomUUID();
     }
 
+    private static final Set<String> RULES=Set.of("protect","quiet","both");
+    private Map<String,String> readPolicies()throws IOException{
+        if(Files.notExists(policiesFile))return Map.of();
+        if(!Files.isRegularFile(policiesFile,LinkOption.NOFOLLOW_LINKS)||Files.size(policiesFile)>65536)
+            throw new IOException("Invalid folder policies");
+        var map=new TreeMap<String,String>();
+        for(var row:Files.readAllLines(policiesFile)){
+            if(row.isBlank())continue;
+            var parts=row.split(" ");
+            if(parts.length!=2||!validName(parts[0])||archive(parts[0])||!RULES.contains(parts[1])
+                ||map.put(parts[0],parts[1])!=null)throw new IOException("Invalid policy");
+        }
+        return Map.copyOf(map);
+    }
+    private static String source(String name,Map<String,String> map,String property){
+        if(name==null||map.isEmpty())return "";
+        if(archive(name))name=name.substring(1);
+        while(true){
+            String rule=map.get(name);
+            if(property.equals(rule)||"both".equals(rule))return name;
+            int split=name.lastIndexOf('/');
+            if(split<0)return "";
+            name=name.substring(0,split);
+        }
+    }
+    private static boolean locked(String name,Map<String,String> map){
+        return !source(name,map,"protect").isEmpty();
+    }
+    boolean quiet(int chunkX,int chunkZ){
+        var rules=policies;
+        return !rules.isEmpty()&&!source(zones.get(new Region(chunkX>>5,chunkZ>>5)),rules,"quiet").isEmpty();
+    }
+    String explain(Region r){
+        String zone=zones.getOrDefault(r,"");
+        return "Region "+r+" zone="+zone+" locked="+locks.contains(r)+" protectedBy="+
+            source(zone,policies,"protect")+" quietBy="+source(zone,policies,"quiet")+" archived="+archive(zone);
+    }
+    String policy(String[] args)throws IOException{
+        if(args.length!=3&&args.length!=4)throw new IOException("policy FOLDER protect|quiet|both|clear [token]");
+        String folder=args[1],rule=args[2];
+        if(!validName(folder)||archive(folder)||!intact())throw new IOException("Invalid folder or changed region records");
+        var map=new TreeMap<>(policies);
+        if(rule.equals("clear"))map.remove(folder);
+        else if(RULES.contains(rule))map.put(folder,rule);
+        else throw new IOException("Expected protect, quiet, both or clear");
+        if(map.size()>1600)throw new IOException("Folder limit");
+        var next=new HashSet<>(locks);
+        zones.forEach((r,z)->{if(locked(z,map))next.add(r);});
+        String token=UUID.nameUUIDFromBytes((revision+" "+folder+" "+rule).getBytes(StandardCharsets.UTF_8)).toString();
+        if(args.length==3)return "Policy "+folder+" "+rule+" adds "+(next.size()-locks.size())+" locks. Confirm "+token;
+        if(!token.equals(args[3]))throw new IOException("Stale policy");
+        Files.createDirectories(file.getParent());
+        if(!next.equals(locks)){
+            persist(file,next.stream().map(Region::toString).sorted().toList());
+            locks=Set.copyOf(next);
+            revision=UUID.randomUUID();
+        }
+        persist(policiesFile,map.entrySet().stream().map(e->e.getKey()+" "+e.getValue()).toList());
+        policies=Map.copyOf(map);revision=UUID.randomUUID();
+        return "Policy saved "+folder+" "+rule;
+    }
+    String regionCommand(CanvasGeometry area,String[] args)throws IOException{
+        if(args[0].equals("policy"))return policy(args);
+        if(args.length<3)throw new IOException("Expected region X Z");
+        Region r=Region.parse(args[1]+" "+args[2]);
+        if(!intersects(area,r))throw new IOException("Outside canvas");
+        if(args[0].equals("explain"))return explain(r);
+        if(args.length!=4&&args.length!=5)throw new IOException("zone RX RZ NAME|- [token]");
+        String name=args[3];
+        if(!name.equals("-")&&!validName(name))throw new IOException("Invalid folder");
+        String token=UUID.nameUUIDFromBytes((revision+" "+r+" "+name).getBytes(StandardCharsets.UTF_8)).toString();
+        if(args.length==4)return "Assign "+r+" to "+name+". Confirm "+token;
+        if(!args[4].equals(token))throw new IOException("Stale region");
+        Files.createDirectories(file.getParent());
+        update(area,Set.of(r),revision,name.equals("-")?"clear":"assign",name);
+        return explain(r);
+    }
     private static void persist(Path file,List<String> lines)throws IOException{
         Path tmp=Files.createTempFile(file.getParent(),"manager-", ".tmp");
         try {

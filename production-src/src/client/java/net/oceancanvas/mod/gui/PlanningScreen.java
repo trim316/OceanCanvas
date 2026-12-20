@@ -158,6 +158,23 @@ public final class PlanningScreen extends Screen {
         delete=false;
     }
     @Override public void onFilesDrop(List<Path> files){
+        if(files.size()==1&&Files.isDirectory(files.getFirst(),LinkOption.NOFOLLOW_LINKS)){
+            if(importing)return;
+            var folder=files.getFirst();
+            var ids=new HashSet<String>();
+            for(var layer:sheet.images())ids.add(layer.assetId());
+            if(image!=null)ids.add(image.assetId());
+            importing=true;message="Looking for matching reference images...";
+            CompletableFuture.supplyAsync(()->{
+                try{return OceanCanvasReferenceAssetStore.recoverFolder(folder,ids);}
+                catch(Exception e){throw new IllegalArgumentException(e);}
+            }).whenComplete((count,error)->minecraft.execute(()->{
+                importing=false;
+                assets.clear();OceanCanvasReferenceTextureCache.clear();
+                message=error==null?"Recovered "+count+" local references":"Cannot read legacy image folder";
+            }));
+            return;
+        }
         if(files.size()==1)load(files.getFirst(),false);
         else message="Drop one PNG or JPEG at a time";
     }
