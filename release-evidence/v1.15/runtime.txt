@@ -1,0 +1,62 @@
+old 4dca17d65ddcdda6923cb7c8569d43b5bb1ff5f397fac6fe2b1c5932241d2ab8
+[20:27:33] [Server thread/INFO]: Imported workspace 2
+[20:27:34] [Server thread/INFO]: Saved the game
+BUILD SUCCESSFUL in 13s
+links 8d224bacd4369e5a4727beeeb57719f2ca170eea3fac746fc89d6b392d9d1884
+[20:27:48] [Server thread/INFO]: Restored workspace links 1
+[20:27:48] [Server thread/INFO]: Task 2 parent=1 phase=hull plan= region=Bay priority=3 weight=4.0 checks=1
+[20:27:48] [Server thread/INFO]: Fit seals complete=false
+[20:27:48] [Server thread/INFO]: No missing workspace links
+[20:27:50] [Server thread/INFO]: Saved the game
+BUILD SUCCESSFUL in 14s
+a f074c5955060a5b94b97ed927750a7c5fe4a6a233ac88c7ef5c21a9c836bb880
+[20:22:43] [Server thread/INFO]: Imported workspace 2
+[20:22:43] [Server thread/INFO]: Task 2 parent=1 phase=hull plan= region=Bay priority=3 weight=4.0 checks=1
+[20:22:43] [Server thread/INFO]: Fit seals complete=false
+[20:22:45] [Server thread/INFO]: Saved the game
+BUILD SUCCESSFUL in 35s
+b f074c5955060a5b94b97ed927750a7c5fe4a6a233ac88c7ef5c21a9c836bb880
+[20:23:03] [Server thread/INFO]: Fit seals complete=true
+[20:23:04] [Server thread/INFO]: Policy saved Bay both
+[20:23:04] [Server thread/INFO]: Region -1 -1 zone=Bay/Dock locked=true protectedBy=Bay quietBy=Bay archived=false
+[20:23:05] [Server thread/INFO]: Maintenance refused Remove archive or inherited protection before unlocking
+[20:23:16] [Server thread/INFO]: canvas_ruby COMPLETE 64/64 queued=0 bounds=-64 -64 64 64 retained=0 locks=1
+[20:23:24] [Server thread/INFO]: canvas_cove COMPLETE 256/256 queued=0 bounds=-128 -128 128 128 retained=0 locks=0
+[20:23:33] [Server thread/INFO]: Saved the game
+BUILD SUCCESSFUL in 47s
+c f074c5955060a5b94b97ed927750a7c5fe4a6a233ac88c7ef5c21a9c836bb880
+[20:23:59] [Server thread/INFO]: canvas_cove COMPLETE 400/400 queued=0 bounds=-128 -128 192 192 retained=144 locks=0
+[20:23:59] [Server thread/INFO]: Region -1 -1 zone=Bay/Dock locked=true protectedBy=Bay quietBy=Bay archived=false
+[20:23:59] [Server thread/INFO]: canvas_ruby COMPLETE 64/64 queued=0 bounds=-64 -64 64 64 retained=0 locks=1
+[20:24:00] [Server thread/INFO]: [Not Secure] [Server] ISOLATED_ruby
+[20:24:00] [Server thread/INFO]: [Not Secure] [Server] ISOLATED_cove
+[20:24:00] [Server thread/INFO]: Policy saved Bay clear
+[20:24:01] [Server thread/INFO]: canvas_ruby COMPLETE 64/64 queued=0 bounds=-64 -64 64 64 retained=0 locks=0
+[20:24:03] [Server thread/INFO]: Saved the game
+BUILD SUCCESSFUL in 24s
+ui 8d224bacd4369e5a4727beeeb57719f2ca170eea3fac746fc89d6b392d9d1884
+[20:26:24] [Render thread/INFO]: [System] [CHAT] canvas_ruby COMPLETE 64/64 queued=0 bounds=-64 -64 64 64 retained=0 locks=0
+[20:26:25] [Render thread/INFO]: [STDOUT]: STUDIO UI step=3 page=7 canvas_ruby COMPLETE 64/64 queued=0 bounds=-64 -64 64 64 retained=0 locks=0
+[20:26:26] [Render thread/INFO]: [STDOUT]: STUDIO UI step=4 page=7 canvas_ruby protect 0 0.
+[20:26:26] [Render thread/INFO]: [System] [CHAT] canvas_ruby COMPLETE 64/64 queued=0 bounds=-64 -64 64 64 retained=0 locks=1
+[20:26:26] [Render thread/INFO]: [STDOUT]: STUDIO UI step=5 page=7 canvas_ruby COMPLETE 64/64 queued=0 bounds=-64 -64 64 64 retained=0 locks=1
+[20:26:29] [Render thread/INFO]: [STDOUT]: MULTI UI PASS Recovered 1 local references
+BUILD SUCCESSFUL in 42s
+final 395323eb6e3a53e37e69fbd3e48180d25ab7c62db27778073467170e1d52bc14
+[20:30:39] [Server thread/INFO]: [Not Secure] [Server] RUBY_CHANGED
+[20:30:43] [Server thread/INFO]: canvas_ruby Terrain transfer saved 1
+[20:30:43] [Server thread/INFO]: [Not Secure] [Server] RUBY_RESTORED
+[20:30:43] [Server thread/INFO]: [Not Secure] [Server] COVE_INTACT
+[20:30:44] [Server thread/INFO]: Saved the game
+BUILD SUCCESSFUL in 25s
+max 6cec7c61d225301d78df60d741eaecd32ac2b22be4e292c2c4d187d97738ab49
+[21:31:12] [Server thread/INFO]: Studio COMPLETE 1562500/1562500 queued=0 bounds=-10000 -10000 10000 10000 retained=0 locks=0
+[21:31:13] [Server thread/INFO]: Saved the game
+BUILD SUCCESSFUL in 1h 15m 2s
+reopen 395323eb6e3a53e37e69fbd3e48180d25ab7c62db27778073467170e1d52bc14
+[21:39:35] [Server thread/INFO]: Studio COMPLETE 1562500/1562500 queued=0 bounds=-10000 -10000 10000 10000 retained=0 locks=0
+[21:39:37] [Server thread/INFO]: [Not Secure] [Server] WATER_0_0
+[21:39:38] [Server thread/INFO]: [Not Secure] [Server] WATER_-10000_-10000
+[21:39:38] [Server thread/INFO]: [Not Secure] [Server] WATER_9999_9999
+[21:39:41] [Server thread/INFO]: Saved the game
+BUILD SUCCESSFUL in 26s

@@ -1,5 +1,18 @@
 # Release reconciliation for Minecraft Java 26.2
 
+## V1.15 for Minecraft Java 26.2
+
+[Installable JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.15/oceancanvas-26.2-v253.125.69.0.jar) | [Studio ZIP](https://github.com/trim316/OceanCanvas/releases/download/v1.15/OceanCanvas-Studio-26.2.zip) | [Commands](../release/v1.15/README.md) | [Evidence](../release-evidence/v1.15)
+
+Source c561d1d59f4c48da1e57aeddf0ef24c15a3ca580. Install Java 25, Fabric Loader 0.19.3 and Fabric API 0.157.0+26.2 on client and server. Back up the stopped world and all data packs first.
+
+| Scope | Verified | Limits |
+|---|---|---|
+| Studio | 20,000 square in 4,450 s, saved chunk audit and final JAR restart | Timed on an earlier V1.15 build with the same scheduler. Peak delay 72.45 s with a 120 s watchdog. |
+| Named canvases | Two independently generated dimensions, retained expansion, region locks, in-game selection and isolated recovery | OceanCanvas data packs only. No simultaneous maximum-scale certification. |
+| Policies | Inherited protection and quiet flags, restart, blocked unlock and explicit release | Quiet applies to future managed structures. |
+| Migration | Historical task links, checklist updates, V1.14 reimport and local image lookup | Only supported schemas and available source files. |
+
 ## V1.14 for Minecraft Java 26.2
 
 [Installable JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.14/oceancanvas-26.2-v253.125.68.0.jar) | [Studio ZIP](https://github.com/trim316/OceanCanvas/releases/download/v1.14/OceanCanvas-Studio-26.2.zip) | [Commands](../release/v1.14/README.md) | [Evidence](../release-evidence/v1.14)

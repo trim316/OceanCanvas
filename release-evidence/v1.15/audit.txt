@@ -1,0 +1,11 @@
+Checking worldgen diagnostics 0 inside 0 outside
+Checked 181250
+Checked 501250
+Checked 821250
+Checked 1141250
+Checked 1461250
+PASS 1562500 FULL, lit, coordinates, ocean cells and 4 heightmaps; 0 masked chunks; 400000000 columns
+Open-water sky profiles checked 398800821 structure or obstructed columns excluded 1199179 uniform chunks 1546512 decoded chunks 15988
+Sky samples 1425 worldgen diagnostic chunks cleared []
+Structure records Counter({'minecraft:shipwreck': 2534, 'minecraft:monument': 1466, 'minecraft:mineshaft': 75, 'minecraft:trial_chambers': 16, 'minecraft:ancient_city': 3, 'minecraft:village_desert': 2, 'minecraft:village_savanna': 2, 'minecraft:trail_ruins': 1, 'minecraft:ocean_ruin_cold': 1})
+Verified lateral sky cells 35912
