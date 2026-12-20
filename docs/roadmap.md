@@ -1,5 +1,15 @@
 # Release reconciliation for Minecraft Java 26.2
 
+## V1.16 for Minecraft Java 26.2
+
+[Installable JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.16/oceancanvas-26.2-v253.125.70.0.jar) | [Studio ZIP](https://github.com/trim316/OceanCanvas/releases/download/v1.16/OceanCanvas-Studio-26.2.zip) | [Commands](../release/v1.16/README.md) | [Evidence](../release-evidence/v1.16)
+
+Source cdf531c5ac5c9907d600b70aeba3681482fb0ee5. Install Java 25, Fabric Loader 0.19.3 and Fabric API 0.157.0+26.2 on client and server. Back up the stopped world and all data packs first.
+
+The shared project book now tracks dimension identity across Atlas, Timeline and portable records. Existing entries default to the Overworld. Keep the complete backup and use matching V1.16 clients. Storage adds optional dimension keys to entries and frames, plus local visit folders per ocean. No terrain format or generation changes.
+
+57 automated tests passed. Minecraft fixtures cover identical coordinates in Ruby and Cove, duplicate suppression, a headless region checkpoint, and an in-game Ruby Atlas export. Earlier generation and storage evidence retains its original build identity. Limits include the shared 32-frame history, loaded-only surveys, Overworld planning layers and recognized historical schemas. Separate dimension planning layers and simultaneous maximum workloads have no certification.
+
 ## V1.15 for Minecraft Java 26.2
 
 [Installable JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.15/oceancanvas-26.2-v253.125.69.0.jar) | [Studio ZIP](https://github.com/trim316/OceanCanvas/releases/download/v1.15/OceanCanvas-Studio-26.2.zip) | [Commands](../release/v1.15/README.md) | [Evidence](../release-evidence/v1.15)
