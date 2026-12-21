@@ -29,6 +29,27 @@ public class MapTest implements ClientModInitializer {
             if(tick>1800){mc.stop();return;}
             if(mc.player==null||mc.getConnection()==null)return;
             try{
+                if(java.nio.file.Files.exists(mc.gameDirectory.toPath().resolve("repair-test"))){
+                    var original=mc.gameDirectory.toPath().resolve("oceancanvas/imports/chart.png");
+                    var item=OceanCanvasReferenceAssetStore.importImage(original);
+                    var cache=item.directory().resolve("source.png");
+                    var backups=java.nio.file.Files.createTempDirectory(mc.gameDirectory.toPath(),"backups");
+                    try(var out=new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(backups.resolve("saved.oceanproject")))){
+                        out.putNextEntry(new java.util.zip.ZipEntry("../redirect.png"));
+                        out.write(new byte[]{1,2});
+                        out.putNextEntry(new java.util.zip.ZipEntry("nested/renamed.png"));
+                        java.nio.file.Files.copy(original,out);
+                    }
+                    var ids=java.util.Set.of(item.assetId());
+                    java.nio.file.Files.writeString(cache,"damaged");
+                    check(OceanCanvasReferenceAssetStore.recoverFolder(backups,ids)==1,"damaged");
+                    check(java.nio.file.Files.mismatch(cache,original)==-1,"bytes");
+                    check(!java.nio.file.Files.exists(backups.getParent().resolve("redirect.png")),"traversal");
+                    java.nio.file.Files.delete(OceanCanvasReferenceAssetStore.tilePath(item.assetId(),0,0,0));
+                    check(OceanCanvasReferenceAssetStore.recoverFolder(backups,ids)==1,"tile");
+                    check(OceanCanvasReferenceAssetStore.recoverFolder(backups,ids)==0,"duplicate");
+                    System.out.println("REPAIR PASS");mc.stop();return;
+                }
                 var screen=mc.gui.screen();
                 var incoming=mc.gameDirectory.toPath().resolve("target.oceanproject");
                 boolean merge=java.nio.file.Files.exists(incoming);

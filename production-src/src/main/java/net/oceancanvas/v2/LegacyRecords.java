@@ -156,19 +156,26 @@ final class LegacyRecords {
             }
             default -> throw new IOException("Unknown database");
         }
+        fields(raw);
+    }
+    private void fields(CompoundTag raw)throws IOException{
         for(String field:new TreeSet<>(raw.keySet())){
             var value=raw.get(field);
             if(value instanceof ListTag items){
                 int i=0;
                 for(var entry:items){
-                    writer.write(JSON.toJson(new Row(name,"raw."+field,i++,NbtOps.INSTANCE.convertTo(JsonOps.INSTANCE,entry))));
+                    String line=JSON.toJson(new Row(name,"raw."+field,i++,NbtOps.INSTANCE.convertTo(JsonOps.INSTANCE,entry)));
+                    if(line.length()>8000000)throw new IOException("Record too large");
+                    writer.write(line);
                     writer.newLine();count++;
                 }
             }else rows("field."+field,List.of(NbtOps.INSTANCE.convertTo(JsonOps.INSTANCE,value)));
         }
     }
     static String run(ServerLevel level,Path root,String[] a)throws Exception{
-        Path output=root.resolve("records-v1.jsonl");
+        boolean archive=a.length>1&&a[1].equals("archive");
+        if(archive)a=Arrays.copyOfRange(a,1,a.length);
+        Path output=root.resolve(archive?"archive-v1.jsonl":"records-v1.jsonl");
         if(a.length>=2&&a[1].equals("find")){
             if(a.length<3)throw new IOException("find text [page]");
             int page=a.length>3?Integer.parseInt(a[3]):1;
@@ -185,6 +192,10 @@ final class LegacyRecords {
             try(var out=Files.newBufferedWriter(tmp)){
                 index=new LegacyRecords(out);
                 index.digest.update(session.completedIdentity());
+                if(archive){
+                    stores=index.archive(source,"current/");
+                    stores+=index.archive(root.getParent().getParent().resolve("data/oceancanvas"),"classic/");
+                }else {
                 var names=new TreeSet<>(legacySources());
                 for(String name:names){
                     var path=source.resolve(name+".dat");
@@ -197,6 +208,7 @@ final class LegacyRecords {
                     if(name.equals("forever_world_data")&&OceanCanvasForeverWorldData.TYPE.codec().parse(NbtOps.INSTANCE,raw).getOrThrow().protectedBuilds().size()!=raw.getListOrEmpty("protectedBuilds").size())
                         throw new IOException("Malformed historical protection");
                 }
+                }
             }
             if(stores==0)throw new IOException("No legacy stores");
             index.locks.removeAll(session.protection.locks());
@@ -207,8 +219,29 @@ final class LegacyRecords {
             if(!index.locks.isEmpty())session.protection.update(NativeCanvas.geometry(),index.locks,session.protection.revision(),"protect","");
             RecoveryTransaction.sync(tmp);
             Files.move(tmp,output,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
-            return "Converted "+stores+" stores into records-v1.jsonl";
+            return "Converted "+stores+" stores into "+output.getFileName();
         }finally{Files.deleteIfExists(tmp);}
+    }
+    // Preserve field types in the original files. Never execute archived jobs or infer locks.
+    private int archive(Path dir,String prefix)throws Exception{
+        if(Files.notExists(dir))return 0;
+        if(!Files.isDirectory(dir,LinkOption.NOFOLLOW_LINKS)||Files.isSymbolicLink(dir.getParent()))
+            throw new IOException("Invalid archive directory");
+        int total=0;
+        try(var files=Files.list(dir)){
+            for(Path path:files.filter(p->p.toString().endsWith(".dat")).limit(513).sorted().toList()){
+                if(++total>512||!Files.isRegularFile(path,LinkOption.NOFOLLOW_LINKS)||Files.size(path)>64000000)
+                    throw new IOException("Invalid archive store");
+                name=prefix+path.getFileName();
+                String hash=RecoveryTransaction.hash(path);
+                var tag=NbtIo.readCompressed(path,NbtAccounter.create(128000000));
+                if(!hash.equals(RecoveryTransaction.hash(path)))throw new IOException("Store changed");
+                rows("source",List.of(hash));
+                // Prefixed names deliberately bypass the typed decoder, even for newer schemas.
+                fields(tag.getCompound("data").orElse(tag));
+            }
+        }
+        return total;
     }
     private static List<String> legacySources(){
         var names=new ArrayList<>(WorkspaceUpgrade.SOURCES);

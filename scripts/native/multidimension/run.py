@@ -17,6 +17,15 @@ shutil.copyfile(runtime.parent/'production-src/src/main/resources/assets/oceanca
 import re,nbtlib
 shutil.copytree(Path(sys.argv[4]),lab/'world')
 mode=sys.argv[5]
+if mode=="archive":
+    from nbtlib import File,Compound,Int,String,List
+    originals={}
+    for path,word in (("data","ClassicHarbor"),("dimensions/minecraft/overworld/data","FutureHarbor")):
+        f=lab/"world"/path/"oceancanvas/unknown.dat"
+        f.parent.mkdir(parents=True,exist_ok=True)
+        assert not f.exists()
+        File({"data":Compound(schema=Int(999),ports=List[Compound]([Compound(name=String(word))]))},gzipped=True).save(f)
+        originals[f]=f.read_bytes()
 if mode=="recover":
     (lab/"oceancanvas-donors").mkdir()
     shutil.copy2(sys.argv[6],lab/"oceancanvas-donors/source.zip")
@@ -95,6 +104,11 @@ with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as cliento
             command(text+" "+key,result)
         red="dimension ruby "
         blue="dimension cove "
+        if mode=="archive":
+            confirm("records archive",r"Converted .*archive-v1.jsonl")
+            for word in ("ClassicHarbor","FutureHarbor"):
+                command("records archive find "+word,word)
+            assert all(f.read_bytes()==data for f,data in originals.items())
         if mode=="growth":
             expect(r"canvas_ruby COMPLETE 144/144 queued=0 bounds=-64 -64 128 128")
             command(blue+"status",r"canvas_cove COMPLETE 400/400 queued=0 bounds=-128 -128 192 192")

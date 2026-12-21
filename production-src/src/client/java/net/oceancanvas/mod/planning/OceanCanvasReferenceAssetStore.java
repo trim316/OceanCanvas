@@ -50,15 +50,19 @@ public final class OceanCanvasReferenceAssetStore {
     /** Only relink missing, referenced local assets. Never follow a dropped directory symlink. */
     public static int recoverFolder(Path folder,java.util.Set<String> ids)throws IOException{
         var missing=new java.util.HashSet<>(ids);
-        missing.removeIf(id->!id.matches("[0-9a-f]{64}")||exists(id));
+        missing.removeIf(id->!id.matches("[0-9a-f]{64}")||intact(id));
         int count=0;
         if(!Files.isDirectory(folder,java.nio.file.LinkOption.NOFOLLOW_LINKS))throw new IOException("Select a local directory");
-        try(var paths=Files.walk(folder,5)){
+        try(var paths=Files.walk(folder,16)){
             var it=paths.iterator();
             while(!missing.isEmpty()&&it.hasNext()){
                 Path file=it.next();
                 if(!Files.isRegularFile(file,java.nio.file.LinkOption.NOFOLLOW_LINKS))continue;
                 String name=file.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
+                if(name.endsWith(".zip")||name.endsWith(".oceanproject")){
+                    count+=recoverArchive(file,missing);
+                    continue;
+                }
                 if(!(name.endsWith(".jpg")||name.endsWith(".jpeg")||name.endsWith(".png"))||Files.size(file)>512L*1024*1024)continue;
                 String hash=sha256(file);
                 if(!missing.contains(hash))continue;
@@ -68,7 +72,53 @@ public final class OceanCanvasReferenceAssetStore {
         }
         return count;
     }
-    public static ImportedAsset importImage(Path source) throws IOException {
+    private static boolean intact(String id){
+        Path dir=root().resolve(id);
+        if(Files.isSymbolicLink(root())||Files.isSymbolicLink(dir)||Files.isSymbolicLink(dir.resolve("manifest.txt"))||!exists(id))return false;
+        try{
+            var info=readManifest(id,dir,dir.resolve("manifest.txt"));
+            if(info.width()>MAX_SOURCE_DIMENSION||info.height()>MAX_SOURCE_DIMENSION||info.width()<1||info.height()<1||info.levels()<1||info.levels()>16)return false;
+            int w=info.width(),h=info.height();
+            for(int level=0;level<info.levels();level++){
+                if(Files.isSymbolicLink(dir.resolve("L"+level)))return false;
+                for(int x=0;x*TILE_SIZE<w;x++)for(int y=0;y*TILE_SIZE<h;y++)
+                    if(!Files.isRegularFile(tilePath(id,level,x,y),java.nio.file.LinkOption.NOFOLLOW_LINKS))return false;
+                w=(w+1)/2;h=(h+1)/2;
+            }
+            Path source=sourcePath(id);
+            return Files.isRegularFile(source,java.nio.file.LinkOption.NOFOLLOW_LINKS)&&sha256(source).equals(id);
+        }catch(Exception e){return false;}
+    }
+    private static int recoverArchive(Path file,java.util.Set<String> missing)throws IOException{
+        if(Files.size(file)>512L*1024*1024)return 0;
+        int count=0;
+        long budget=512L*1024*1024;
+        try(var zip=new java.util.zip.ZipFile(file.toFile())){
+            var entries=zip.entries();
+            while(entries.hasMoreElements()&&!missing.isEmpty()){
+                var entry=entries.nextElement();
+                String name=entry.getName().toLowerCase(java.util.Locale.ROOT);
+                if(entry.isDirectory()||!name.matches(".*[.](png|jpe?g)")||entry.getSize()>budget)continue;
+                Path tmp=Files.createTempFile("oc-reference-",extension(name));
+                try{
+                    try(var in=zip.getInputStream(entry);var out=Files.newOutputStream(tmp)){
+                        byte[] buf=new byte[32768];
+                        for(int n;(n=in.read(buf))!=-1;){
+                            if((budget-=n)<0)return count;
+                            out.write(buf,0,n);
+                        }
+                    }
+                    String id=sha256(tmp);
+                    if(missing.contains(id)&&importImage(tmp).assetId().equals(id)){
+                        missing.remove(id);count++;
+                    }
+                }finally{Files.deleteIfExists(tmp);}
+            }
+        }catch(java.util.zip.ZipException ignored){ /* plain JSON packages */ }
+        return count;
+    }
+
+    public static synchronized ImportedAsset importImage(Path source) throws IOException {
         if (source == null || !Files.isRegularFile(source)) throw new IOException("Image file does not exist");
         String lower = source.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
         if (!(lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg")))
@@ -79,7 +129,30 @@ public final class OceanCanvasReferenceAssetStore {
         String assetId = sha256(source);
         Path dir = root().resolve(assetId);
         Path manifest = dir.resolve("manifest.txt");
-        if (Files.isRegularFile(manifest)) return readManifest(assetId, dir, manifest);
+        if(Files.isSymbolicLink(root())||Files.isSymbolicLink(dir))throw new IOException("Linked cache");
+        if(intact(assetId))return readManifest(assetId,dir,manifest);
+        Files.createDirectories(root());
+        Path stage=Files.createTempDirectory(root(),".repair-");
+        try{
+            var built=build(source,lower,assetId,stage);
+            if(!sha256(stage.resolve("source"+extension(lower))).equals(assetId))throw new IOException("Changed reference");
+            Path old=stage.resolveSibling(".previous-"+java.util.UUID.randomUUID());
+            if(Files.exists(dir))Files.move(dir,old,java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            try{Files.move(stage,dir,java.nio.file.StandardCopyOption.ATOMIC_MOVE);}
+            catch(IOException failure){
+                if(Files.exists(old))Files.move(old,dir);
+                throw failure;
+            }
+            SAMPLE_TILE_CACHE.clear();
+            return new ImportedAsset(assetId,built.width(),built.height(),built.levels(),dir);
+        }finally{
+            if(Files.exists(stage))try(var files=Files.walk(stage)){
+                for(Path item:files.sorted(java.util.Comparator.reverseOrder()).toList())Files.deleteIfExists(item);
+            }
+        }
+    }
+    private static ImportedAsset build(Path source,String lower,String assetId,Path dir)throws IOException{
+        Path manifest=dir.resolve("manifest.txt");
 
         validateDecodeDimensions(source);
         BufferedImage original = ImageIO.read(source.toFile());

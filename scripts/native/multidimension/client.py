@@ -16,6 +16,7 @@ for folder in (lab,client):
 shutil.copyfile(runtime.parent/'production-src/src/main/resources/assets/oceancanvas/icon.png',client/'oceancanvas/imports/chart.png')
 bundle=len(sys.argv)>4 and sys.argv[4]=="bundle"
 merge=len(sys.argv)>4 and sys.argv[4]=="merge"
+if sys.argv[4:]==["repair"]:(client/"repair-test").touch()
 if bundle:(client/"bundle-test").touch()
 if merge:shutil.copyfile(Path(sys.argv[5]),client/"target.oceanproject")
 plans=sys.argv[4:]==["plans"] or bundle
@@ -54,7 +55,7 @@ with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as cliento
                 send(('execute in oceancanvas:canvas_ruby run ' if atlas or plans or merge else '')+'tp MapProbe 0 181 0 180 90')
                 tp=True
             time.sleep(1)
-        assert p.wait(timeout=60)==0 and ('BUNDLE PASS' if bundle or merge else 'PLANES PASS' if plans else 'ATLAS UI PASS' if atlas else 'MULTI UI PASS') in log('client.log')
+        assert p.wait(timeout=60)==0 and ('REPAIR PASS' if sys.argv[4:]==['repair'] else 'BUNDLE PASS' if bundle or merge else 'PLANES PASS' if plans else 'ATLAS UI PASS' if atlas else 'MULTI UI PASS') in log('client.log')
         if atlas:
             import json
             svg=next((client/"oceancanvas/atlas").glob("*/atlas.svg"))
