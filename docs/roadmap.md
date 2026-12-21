@@ -1,5 +1,29 @@
 # Release reconciliation for Minecraft Java 26.2
 
+## V1.18 for Minecraft Java 26.2
+
+[Installable JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.18/oceancanvas-26.2-v253.125.72.0.jar) | [Studio ZIP](https://github.com/trim316/OceanCanvas/releases/download/v1.18/OceanCanvas-Studio-26.2.zip) | [Commands](../release/v1.18/README.md) | [Evidence](../release-evidence/v1.18)
+
+Source d3523d75368ca4c75b9c9e260c91cd7de16308a1. Install Java 25, Fabric Loader 0.19.3 and Fabric API 0.157.0+26.2 on client and server. Back up the stopped world and all data packs first.
+
+V1.18 bounds sculk probes, adds a multi-sheet .oceanproject format, scopes visual expansion to the active dimension and protects raid, ticket and plan files against interrupted replacement. Version 1 packages remain readable. The server and client should match. The native terrain format is unchanged.
+
+62 tests passed. Controlled V1.17 runs each reproduced 14 unsafe terrain reads. V1.18 produced zero. The two-canvas run included two restarts and completed in 10,207.618 seconds on development builds with the same guard. See the evidence for the exact build sequence and saved-data incident.
+
+### Reconciliation with the seven original priorities
+
+| Original priority | Implemented and exercised | Scope of evidence |
+|---|---|---|
+| Physical health | Loaded block and biome sampling, heatmap, repair preview, protected exclusions, diagnostics and trend history | V1.2 and later recovery fixtures. Offline save checks cover substantially more chunks than the interactive loaded scan. |
+| Adaptive pregen | Profiles, adaptive queue, resource telemetry, ETA range, scheduling, resume, reporting and concurrent job budgets | V1.0 Overworld measurements, V1.17 parallel generation, V1.18 interrupted runs. Estimates vary by host. |
+| Reference and drawing tools | Registration, clipping, image replacement, lasso, brush, boolean paths, Bezier handles, taper, parent links, scenarios and solo mode | Prior planning and migration fixtures plus V1.18 cross-world image transfer. No claim that every combination was exercised. |
+| Blueprint and terrain analysis | Textured images, vector and volume guides, elevation, slope, shoreline, runoff and watershed tools, scales and stamps | Loaded terrain samples are advisory. V1.17 and V1.18 clients switched dimensions with identical object IDs. |
+| Organization and recovery | Region inheritance, locks, archive, projects, dependencies, project checklists, history, snapshots and transfers | Earlier fault tests retained. V1.18 checks partial writes of tickets and raids. Unknown schemas and lost external assets remain outside automatic conversion. |
+| Atlas and portability | Atlas feature registration, Timeline, static SVG and HTML, project packages and optional reference originals across managed dimensions | V1.18 transfers the current project and sheets. Terrain, full version history and player-local media require backup separately. |
+| Expansion | Asymmetric bounds, named oceans, preflight counts, space estimates and per-dimension visual queueing | V1.18 tests Ruby queue isolation. ETA for secondary canvases remains unavailable without a measured rate. |
+
+Historical handoffs below are preserved for provenance. Their old incomplete lists and build numbers refer to those milestones.
+
 ## V1.17 for Minecraft Java 26.2
 
 [Installable JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.17/oceancanvas-26.2-v253.125.71.0.jar) | [Studio ZIP](https://github.com/trim316/OceanCanvas/releases/download/v1.17/OceanCanvas-Studio-26.2.zip) | [Commands](../release/v1.17/README.md) | [Evidence](../release-evidence/v1.17)

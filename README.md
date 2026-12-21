@@ -4,6 +4,16 @@
 
 Ocean Canvas is a Fabric mod for Minecraft 26.2 that creates a configurable, expandable ocean build region while preserving vanilla world data, retaining restore provenance, and avoiding save lock-in.
 
+## V1.18 for Minecraft Java 26.2
+
+[Installable JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.18/oceancanvas-26.2-v253.125.72.0.jar) | [Studio ZIP](https://github.com/trim316/OceanCanvas/releases/download/v1.18/OceanCanvas-Studio-26.2.zip) | [Commands](release/v1.18/README.md) | [Evidence](release-evidence/v1.18)
+
+Source d3523d75368ca4c75b9c9e260c91cd7de16308a1. Install Java 25, Fabric Loader 0.19.3 and Fabric API 0.157.0+26.2 on client and server. Back up the stopped world and all data packs first.
+
+V1.18 bounds sculk probes, adds a multi-sheet .oceanproject format, scopes visual expansion to the active dimension and protects raid, ticket and plan files against interrupted replacement. Version 1 packages remain readable. The server and client should match. The native terrain format is unchanged.
+
+62 tests passed. Controlled V1.17 runs each reproduced 14 unsafe terrain reads. V1.18 produced zero. The two-canvas run included two restarts and completed in 10,207.618 seconds on development builds with the same guard. See the evidence for the exact build sequence and saved-data incident.
+
 ## V1.17 for Minecraft Java 26.2
 
 [Installable JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.17/oceancanvas-26.2-v253.125.71.0.jar) | [Studio ZIP](https://github.com/trim316/OceanCanvas/releases/download/v1.17/OceanCanvas-Studio-26.2.zip) | [Commands](release/v1.17/README.md) | [Evidence](release-evidence/v1.17)

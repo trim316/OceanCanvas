@@ -1,0 +1,6 @@
+chunk 0 0 heightmaps equal True type changes 0 []
+chunk 1 0 heightmaps equal True type changes 0 []
+chunk 2 0 heightmaps equal True type changes 0 []
+chunk 3 0 heightmaps equal True type changes 0 []
+chunk 4 0 heightmaps equal True type changes 0 []
+chunk 5 0 heightmaps equal False type changes 46 ['minecraft:air', 'minecraft:birch_leaves', 'minecraft:leaf_litter', 'minecraft:oak_leaves']

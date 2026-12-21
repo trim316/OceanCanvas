@@ -10,6 +10,9 @@ assert "BUILD SUCCESSFUL" in log
 lines=[line for line in log.splitlines() if "Detected unsafe terrain read" in line]
 positions={(int(x),int(z)) for line in lines for x,z in re.findall(r'(?:reading from|generating) chunk \[(-?\d+), (-?\d+)\]',line)}
 print(len(lines),"read diagnostics",sorted(positions))
+if sys.argv[2:]==["--regression"]:
+    positions.update({(-624,307),(-624,308),(-622,307),(-374,624),(-373,624),(-374,626)})
+    print("Including V1.17 sculk locations")
 for scope in ("studio","canvas_ruby"):
     root=lab/"world/dimensions/oceancanvas"/scope/"region"
     for x,z in sorted(positions):

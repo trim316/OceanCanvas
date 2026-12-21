@@ -1,0 +1,14 @@
+0 read diagnostics []
+Including V1.17 sculk locations
+studio -624 307 PASS 98304 blocks
+studio -624 308 PASS 98304 blocks
+studio -622 307 PASS 98304 blocks
+studio -374 624 PASS 98304 blocks
+studio -374 626 outside canvas, vanilla terrain
+studio -373 624 PASS 98304 blocks
+canvas_ruby -624 307 PASS 98304 blocks
+canvas_ruby -624 308 PASS 98304 blocks
+canvas_ruby -622 307 PASS 98304 blocks
+canvas_ruby -374 624 PASS 98304 blocks
+canvas_ruby -374 626 outside canvas, vanilla terrain
+canvas_ruby -373 624 PASS 98304 blocks

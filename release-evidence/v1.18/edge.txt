@@ -1,0 +1,6 @@
+chunk 0 0 heightmaps equal True type changes 0 []
+chunk 1 0 heightmaps equal True type changes 0 []
+chunk 2 0 heightmaps equal True type changes 0 []
+chunk 3 0 heightmaps equal True type changes 0 []
+chunk 4 0 heightmaps equal True type changes 0 []
+chunk 5 0 heightmaps equal True type changes 0 []

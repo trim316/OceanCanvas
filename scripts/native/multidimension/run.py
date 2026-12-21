@@ -95,6 +95,11 @@ with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as cliento
             command(text+" "+key,result)
         red="dimension ruby "
         blue="dimension cove "
+        if mode=="growth":
+            expect(r"canvas_ruby COMPLETE 144/144 queued=0 bounds=-64 -64 128 128")
+            command(blue+"status",r"canvas_cove COMPLETE 400/400 queued=0 bounds=-128 -128 192 192")
+            assert not list((lab/"world/oceancanvas-native").glob("expand-*.txt"))
+            print("RUBY EXPANSION RESTART PASS")
         if mode=="edge":
             send("execute in oceancanvas:canvas_ruby run forceload add 32 0 64 0")
             for x in (2,4):expect(r"SCULK LOCAL PASS \["+str(x)+r", 0\]")

@@ -1,0 +1,88 @@
+control 6a316566db2dbbe6b2d4f50f6b455f78eece1e8345c8af49e6dbc2cbe3d3795a
+[09:24:31] [Worker-Main-8/INFO]: [STDOUT]: SCULK PROBE [2, 0] to BlockPos{x=8, y=250, z=8}
+[09:24:31] [Worker-Main-8/INFO]: [STDOUT]: SCULK LOCAL PASS [2, 0]
+[09:24:32] [Worker-Main-7/INFO]: [STDOUT]: SCULK PROBE [4, 0] to BlockPos{x=40, y=250, z=8}
+[09:24:32] [Worker-Main-7/INFO]: [STDOUT]: SCULK LOCAL PASS [4, 0]
+[09:24:35] [Server thread/INFO]: Saved the game
+BUILD SUCCESSFUL in 26s
+unsafe reads 14
+repeat 6a316566db2dbbe6b2d4f50f6b455f78eece1e8345c8af49e6dbc2cbe3d3795a
+[09:25:52] [Worker-Main-4/INFO]: [STDOUT]: SCULK PROBE [2, 0] to BlockPos{x=8, y=250, z=8}
+[09:25:52] [Worker-Main-4/INFO]: [STDOUT]: SCULK LOCAL PASS [2, 0]
+[09:25:52] [Worker-Main-4/INFO]: [STDOUT]: SCULK PROBE [4, 0] to BlockPos{x=40, y=250, z=8}
+[09:25:52] [Worker-Main-4/INFO]: [STDOUT]: SCULK LOCAL PASS [4, 0]
+[09:25:55] [Server thread/INFO]: Saved the game
+BUILD SUCCESSFUL in 25s
+unsafe reads 14
+edge a270d3c9c8f01e6be18751c6309afe2932eeff7e1d4b838bfd7e696d3ed11903
+[09:53:59] [Worker-Main-7/INFO]: [STDOUT]: SCULK PROBE [2, 0] to BlockPos{x=8, y=250, z=8}
+[09:53:59] [Worker-Main-7/INFO]: Bounded sculk probe oceancanvas:canvas_ruby [2, 0] -> [0, 0]
+[09:53:59] [Worker-Main-7/INFO]: [STDOUT]: SCULK LOCAL PASS [2, 0]
+[09:53:59] [Worker-Main-2/INFO]: [STDOUT]: SCULK PROBE [4, 0] to BlockPos{x=40, y=250, z=8}
+[09:53:59] [Worker-Main-2/INFO]: Bounded sculk probe oceancanvas:canvas_ruby [4, 0] -> [2, 0]
+[09:53:59] [Worker-Main-2/INFO]: [STDOUT]: SCULK LOCAL PASS [4, 0]
+[09:54:02] [Server thread/INFO]: Saved the game
+BUILD SUCCESSFUL in 25s
+unsafe reads 0
+both a270d3c9c8f01e6be18751c6309afe2932eeff7e1d4b838bfd7e696d3ed11903
+[09:53:38] [IO-Worker-2/ERROR]: Could not save data to raids.dat
+java.io.IOException: OC test interrupted temporary write
+[09:53:38] [IO-Worker-3/ERROR]: Could not save data to chunk_tickets.dat
+java.io.IOException: OC test interrupted temporary write
+[09:53:40] [Server thread/INFO]: Saved the game
+[09:53:42] [Server thread/INFO]: Saved the game
+BUILD SUCCESSFUL in 19s
+export a270d3c9c8f01e6be18751c6309afe2932eeff7e1d4b838bfd7e696d3ed11903
+[11:06:49] [Render thread/INFO]: [STDOUT]: PLANES oceancanvas:canvas_ruby lines=1 tiles=1
+[11:06:52] [Render thread/INFO]: [STDOUT]: PLANES oceancanvas:canvas_cove lines=1 tiles=0
+[11:06:53] [Render thread/INFO]: [STDOUT]: PLANES oceancanvas:canvas_ruby lines=1 tiles=1
+[11:06:53] [Render thread/INFO]: [STDOUT]: PLANES PASS
+[11:06:54] [Render thread/INFO]: [STDOUT]: BUNDLE step=12 Ready
+[11:06:55] [Render thread/INFO]: [STDOUT]: BUNDLE step=13 Ready
+[11:06:56] [Render thread/INFO]: [STDOUT]: BUNDLE step=14 oceancanvas/packages/project-81d5c438-1660-4c5d-b20a-fd3cea24b274.oceanproject
+[11:06:56] [Render thread/INFO]: [STDOUT]: BUNDLE PASS export
+BUILD SUCCESSFUL in 52s
+import a270d3c9c8f01e6be18751c6309afe2932eeff7e1d4b838bfd7e696d3ed11903
+[11:07:39] [Render thread/INFO]: [STDOUT]: BUNDLE step=12 Ready
+[11:07:40] [Render thread/INFO]: [STDOUT]: BUNDLE step=13 Ready
+[11:07:41] [Render thread/INFO]: [STDOUT]: BUNDLE step=14 Review merge: 2 records, 2 sheets, 1 image links
+[11:07:41] [Render thread/INFO]: [STDOUT]: BUNDLE step=15 Append as new records with remapped links?
+[11:07:42] [Render thread/INFO]: [STDOUT]: BUNDLE step=16 Saved
+[11:07:43] [Render thread/INFO]: [STDOUT]: BUNDLE step=17 Saved
+[11:07:46] [Render thread/INFO]: [STDOUT]: BUNDLE step=18 Preview based on saved chunks
+[11:07:47] [Render thread/INFO]: [STDOUT]: BUNDLE step=19 Back up first. Confirm to expand on next server startup.
+[11:07:50] [Render thread/INFO]: [STDOUT]: BUNDLE step=20 Queued. Back up, stop and restart with original settings.
+[11:07:50] [Render thread/INFO]: [STDOUT]: BUNDLE PASS merge and Ruby expansion
+BUILD SUCCESSFUL in 27s
+growth a270d3c9c8f01e6be18751c6309afe2932eeff7e1d4b838bfd7e696d3ed11903
+[11:08:24] [Server thread/INFO]: canvas_ruby COMPLETE 144/144 queued=0 bounds=-64 -64 128 128 retained=80 locks=0
+[11:08:24] [Server thread/INFO]: canvas_cove COMPLETE 400/400 queued=0 bounds=-128 -128 192 192 retained=144 locks=0
+[11:08:26] [Server thread/INFO]: Saved the game
+BUILD SUCCESSFUL in 22s
+fix ad622d1b310aae4c68265ff5ef2df49a1121f861712a147b0859110f2c4f40e8
+[09:29:35] [Server thread/ERROR]: Error loading saved data: SavedDataType[minecraft:chunk_tickets]
+[09:29:35] [Server thread/ERROR]: Error loading saved data: SavedDataType[minecraft:raids]
+[11:02:21] [Worker-Main-7/INFO]: Bounded sculk probe oceancanvas:studio [-374, 626] -> [-374, 624]
+[11:03:51] [Server thread/INFO]: Studio COMPLETE 1562500/1562500 queued=0 bounds=-10000 -10000 10000 10000 retained=0 locks=0
+[11:05:24] [Server thread/INFO]: canvas_ruby COMPLETE 1562500/1562500 queued=0 bounds=-10000 -10000 10000 10000 retained=0 locks=0
+[11:05:26] [Server thread/INFO]: Saved the game
+BUILD SUCCESSFUL in 1h 37m 26s
+initial 511b3546471f258cca6f9dd5eb47001d0b33fecdef87abe97e529dc877691a9b
+net/oceancanvas/mod/gui/PortableAssets.class
+net/oceancanvas/mod/gui/ProjectScreen.class
+net/oceancanvas/v2/Projects$Package.class
+net/oceancanvas/v2/Projects.class
+first unsafe reads 0
+second unsafe reads 0
+scale unsafe reads 0
+reopen a270d3c9c8f01e6be18751c6309afe2932eeff7e1d4b838bfd7e696d3ed11903
+[11:24:23] [Server thread/INFO]: Studio COMPLETE 1562500/1562500 queued=0 bounds=-10000 -10000 10000 10000 retained=0 locks=0
+[11:24:24] [Server thread/INFO]: canvas_ruby COMPLETE 1562500/1562500 queued=0 bounds=-10000 -10000 10000 10000 retained=0 locks=0
+[11:24:25] [Server thread/INFO]: [Not Secure] [Server] WATER_0_0_studio
+[11:24:26] [Server thread/INFO]: [Not Secure] [Server] WATER_-10000_-10000_studio
+[11:24:27] [Server thread/INFO]: [Not Secure] [Server] WATER_9999_9999_studio
+[11:24:28] [Server thread/INFO]: [Not Secure] [Server] WATER_0_0_canvas_ruby
+[11:24:29] [Server thread/INFO]: [Not Secure] [Server] WATER_-10000_-10000_canvas_ruby
+[11:24:30] [Server thread/INFO]: [Not Secure] [Server] WATER_9999_9999_canvas_ruby
+[11:24:33] [Server thread/INFO]: Saved the game
+BUILD SUCCESSFUL in 34s
