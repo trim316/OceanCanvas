@@ -68,6 +68,28 @@ public final class CanvasProtection {
         });
     }
 
+    /** Acquire exclusive admission before reading the inventory. The caller owns
+     * the returned lease and must retain it through mutation, lighting and save.
+     * A failed discovery or protected selection releases admission immediately. */
+    public static CanvasOperationLeases.Lease admitCreation(CanvasOperationLeases registry,
+            Path root, long seed, String version, String dimension, CanvasGeometry requested)
+            throws IOException {
+        Objects.requireNonNull(dimension);
+        Objects.requireNonNull(requested);
+        var lease = registry.tryAcquireExclusive()
+                .orElseThrow(() -> new IOException("Another canvas operation is active"));
+        boolean admitted = false;
+        try {
+            if (discover(root, seed, version).overlaps(dimension, requested)) {
+                throw new IOException("Requested creation overlaps protected terrain");
+            }
+            admitted = true;
+            return lease;
+        } finally {
+            if (!admitted) lease.close();
+        }
+    }
+
     public boolean protectsChunk(String dimension, int chunkX, int chunkZ) {
         Objects.requireNonNull(dimension);
         return creations.stream().anyMatch(creation -> creation.dimension().equals(dimension)
