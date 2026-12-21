@@ -47,7 +47,21 @@ with log.open('w') as out:
         cmd='oceancanvas manager workflow studio '
         send(cmd+'status')
         state=expect(r'Studio (IDLE|RUNNING|COMPLETE|PAUSED) \d+/1562500',60)[1]
-        if dual and not reopen:
+        if "--edges" in sys.argv:
+            elapsed=0
+            assert state=="IDLE"
+            for target in ("studio","canvas_ruby"):
+                for x,z in ((-622,307),(-374,626)):
+                    prefix=f"execute in oceancanvas:{target} run "
+                    send(prefix+f"forceload add {x*16-48} {z*16-48} {x*16+48} {z*16+48}")
+                    marker=f"LOADED_{target}_{x}"
+                    for attempt in range(180):
+                        send(prefix+f"execute if loaded {x*16} 40 {z*16} run say {marker}")
+                        time.sleep(1)
+                        if marker in read():break
+                    else:raise AssertionError(marker)
+            time.sleep(5)
+        elif dual and not reopen:
             ruby="oceancanvas manager workflow dimension ruby "
             send(ruby+"status")
             other=expect(r'canvas_ruby (IDLE|RUNNING|COMPLETE|PAUSED) \d+/1562500',60)[1]

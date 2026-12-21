@@ -71,6 +71,8 @@ public final class Projects {
 
     }
     private record Upload(String revision,StringBuilder text,long deadline){}
+    private record ExpansionPreview(String world,String delta,String token,long expires){}
+    private static final Map<Object,ExpansionPreview> previews=new WeakHashMap<>();
     private static final Map<Object,Upload> uploads=new WeakHashMap<>();
     static String append(Object connection,Request request){
         long now=System.nanoTime();
@@ -164,10 +166,31 @@ public final class Projects {
                     index=Math.clamp(Integer.parseInt(q.body),0,book.history.size()-1);
                 }else if(!edit)message="Operator and healthy storage required";
                 else if(!q.revision.equals(Integer.toString(book.sequence)))message="Stale project. Reload first.";
+                else if(q.action.equals("bundle")||q.action.equals("bundleImages")){
+                    try{
+                        ServerPlayNetworking.send(player,new Snapshot(true,q.action,bundle(c.server(),last)));
+                        return;
+                    }catch(IllegalArgumentException ex){message="Cannot export all sheets. Check size and plan versions.";}
+                }
                 else if(q.action.equals("preview")||q.action.equals("expand")){
                     try{
                         require(q.body.matches("[0-9 ]{7,32}"));
-                        forecast=s.forecast(q.body,q.action.equals("expand"));
+                        require(managed);
+                        String world=player.level().dimension().identifier().toString();
+                        boolean queue=q.action.equals("expand");
+                        var ticket=previews.remove(player);
+                        if(queue)require(ticket!=null&&ticket.expires>System.nanoTime()&&ticket.world.equals(world)&&ticket.delta.equals(q.body));
+                        String token="";
+                        if(canvas==null){
+                            forecast=s.forecast(q.body,queue);
+                        }else if(queue){
+                            canvas.command(c.server(),("studio expand "+q.body.strip()+" "+ticket.token).split(" +"));
+                        }else{
+                            var estimate=canvas.forecast(c.server(),String.join(" ",q.body.strip().split(" +")));
+                            forecast=estimate.summary();
+                            token=estimate.token();
+                        }
+                        if(!queue)previews.put(player,new ExpansionPreview(world,q.body,token,System.nanoTime()+120_000_000_000L));
                         message=q.action.equals("expand")?"Queued. Back up, stop and restart with original settings.":"Preview based on saved chunks";
                     }catch(Exception failed){message="Refused. Check limits, pending work and disk.";}
                 }
@@ -176,9 +199,9 @@ public final class Projects {
                         var updated=change(book,operation,player.getName().getString(),grid,zones,scope);
                         Runnable apply=()->{};
                         if(operation.action.equals("import")){
-                            var incoming=unpack(operation.body).plans;
-                            require(incoming==null||managed&&Objects.equals(incoming.dimension(),scope));
-                            apply=prepare(plans,incoming);
+                            var pack=unpack(operation.body);
+                            require(managed&&(pack.plans==null||Objects.equals(pack.plans.dimension(),scope)));
+                            apply=prepareBundle(c.server(),pack);
                         }
                         store(file,updated);
                         apply.run();
@@ -194,7 +217,7 @@ public final class Projects {
                 try(var input=new java.io.DataInputStream(Files.newInputStream(file.resolveSibling("creation.intent")))){
                     input.readInt();worldId=new UUID(input.readLong(),input.readLong()).toString();
                 }
-                var view=new View(book.sequence,book.next,index,book.history.size(),index==0?live:book.history.get(index),live,Expansion.bounds(area),forecast,sheet,worldId);
+                var view=new View(book.sequence,book.next,index,book.history.size(),index==0?live:book.history.get(index),live,Expansion.bounds(canvas==null?area:canvas.area),forecast,sheet,worldId);
                 String body=JSON.toJson(view);
                 require(body.length()<=250000);
                 ServerPlayNetworking.send(player,new Snapshot(edit,message,body));
@@ -261,7 +284,39 @@ public final class Projects {
         }
         path.remove(t.id);done.add(t.id);
     }
-    public record Package(String format,List<Item> items,int active,PlanChannel.Sheet plans){}
+    public record Package(String format,List<Item> items,int active,PlanChannel.Sheet plans,List<PlanChannel.Sheet> sheets){
+        public Package(String format,List<Item> items,int active,PlanChannel.Sheet plans){this(format,items,active,plans,null);}
+        public List<PlanChannel.Sheet> layers(){
+            return sheets!=null?sheets:plans==null?List.of():List.of(plans);
+        }
+    }
+    private static String bundle(net.minecraft.server.MinecraftServer server,Frame frame){
+        var sheets=new ArrayList<PlanChannel.Sheet>();
+        for(var level:server.getAllLevels()){
+            String scope=level==server.overworld()?null:level.dimension().identifier().toString();
+            if(scope!=null&&!NativeCanvas.session().dimensions.containsKey(scope))continue;
+            var data=OceanCanvasPlanningData.get(level);
+            require(data.schema()==OceanCanvasPlanningData.CURRENT_SCHEMA);
+            if(!data.objects().isEmpty()||!data.referenceLayers().isEmpty())
+                sheets.add(new PlanChannel.Sheet(data.objects(),data.referenceLayers(),scope));
+        }
+        String body=JSON.toJson(new Package("OceanCanvas/2",frame.items,frame.active,null,sheets));
+        unpack(body);
+        return body;
+    }
+    private static Runnable prepareBundle(net.minecraft.server.MinecraftServer server,Package pack){
+        var edits=new ArrayList<Runnable>();
+        for(var sheet:pack.layers()){
+            var level=server.overworld();
+            if(sheet.dimension()!=null){
+                var canvas=NativeCanvas.session().dimensions.get(sheet.dimension());
+                require(canvas!=null);
+                try{level=canvas.level(server);}catch(java.io.IOException problem){throw new IllegalArgumentException(problem);}
+            }
+            edits.add(prepare(OceanCanvasPlanningData.get(level),sheet));
+        }
+        return ()->edits.forEach(Runnable::run);
+    }
     static Runnable prepare(OceanCanvasPlanningData data,PlanChannel.Sheet incoming){
         if(incoming==null)return ()->{};
         require(data.schema()==OceanCanvasPlanningData.CURRENT_SCHEMA);
@@ -309,10 +364,19 @@ public final class Projects {
     public static Package unpack(String json){
         require(json.length()<=150000 && json.getBytes(java.nio.charset.StandardCharsets.UTF_8).length<=480000);
         var pack=JSON.fromJson(json,Package.class);
-        require(pack!=null && "OceanCanvas/1".equals(pack.format) && pack.items!=null);
+        require(pack!=null&&pack.items!=null);
+        require("OceanCanvas/1".equals(pack.format)&&pack.sheets==null
+                ||"OceanCanvas/2".equals(pack.format)&&pack.sheets!=null&&pack.plans==null);
         validate(pack.items);
-        if(pack.plans!=null)checkSheet(pack.plans);
-        require(!pack.items.isEmpty()||pack.plans!=null&&(!pack.plans.paths().isEmpty()||!pack.plans.images().isEmpty()));
+        var scopes=new HashSet<String>();
+        boolean content=!pack.items.isEmpty();
+        for(var sheet:pack.layers()){
+            require(sheet!=null&&scopes.add(sheet.worldKey()));
+            checkSheet(sheet);
+            require(JSON.toJson(sheet).length()<=120000);
+            content|=!sheet.paths().isEmpty()||!sheet.images().isEmpty();
+        }
+        require(content);
         require(pack.active==0||pack.items.stream().anyMatch(i->i.id==pack.active&&i.kind==Kind.PROJECT));
         return pack;
     }

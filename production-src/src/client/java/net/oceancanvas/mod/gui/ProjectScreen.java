@@ -61,6 +61,9 @@ public final class ProjectScreen extends Screen {
     }
     private void receive(Snapshot p){
         waiting=false;message=p.message();edit=p.edit();
+        if(message.equals("bundle")||message.equals("bundleImages")){
+            exportPackage(p.body(),message.equals("bundleImages"));return;
+        }
         if(p.body().isEmpty()){view=null;return;}
         if(message.startsWith("Rejected"))return;
         view=Projects.JSON.fromJson(p.body(),View.class);
@@ -297,7 +300,7 @@ public final class ProjectScreen extends Screen {
                 }
             }
         }catch(NumberFormatException ignored){}
-        label(g,"EXPANSION   /   NORTH UP",6,29,x-14,MINT);
+        label(g,"EXPANSION / "+view.current().worldKey(),6,29,x-14,MINT);
         int d=Math.min(height-102,x-20);
         double scale=d/(double)Math.max(b[2]-b[0],b[3]-b[1]);
         int l=6,t=46;
@@ -323,7 +326,10 @@ public final class ProjectScreen extends Screen {
             label(g,"Disk ~"+(1+stats[0]/128)+" MiB / "+stats[4]/1048576+" free",x,118,w,WHITE);
             label(g,stats[5]==0?"ETA unavailable":"~"+(1+stats[0]/stats[5])+" s at "+stats[5]+" chunks/s",x,130,w,MINT);
         }else label(g,write?"Blue existing / green proposed":"Read only",x,101,w,MINT);
-        label(g,view.sheet()==null?"RECORDS ONLY":"PROJECT + PLAN",x,150,w,MINT);
+        if(write){
+            button(g,x,145,w/2,"All plans",()->send("bundle",""));
+            button(g,x+w/2,145,w/2,"All + art",()->send("bundleImages",""));
+        }else label(g,view.sheet()==null?"RECORDS ONLY":"PROJECT + PLAN",x,150,w,MINT);
         button(g,x,163,w/2,"Export",()->pack(false));
         button(g,x+w/2,163,w/2,"+ Images",()->pack(true));
         if(write&&!incoming.isEmpty())button(g,x,181,w,armed.equals("import")?"Confirm merge":"Merge "+incomingCount+" records",()->{
@@ -348,6 +354,9 @@ public final class ProjectScreen extends Screen {
     private void pack(boolean images){
         var f=view.frame();
         String body=Projects.JSON.toJson(new Projects.Package("OceanCanvas/1",f.items(),f.active(),view.sheet()));
+        exportPackage(body,images);
+    }
+    private void exportPackage(String body,boolean images){
         var dir=minecraft.gameDirectory.toPath().resolve("oceancanvas/packages");
         transfer(()->PortableAssets.write(dir,body,images),path->message="oceancanvas/packages/"+path.getFileName());
     }
@@ -380,7 +389,8 @@ public final class ProjectScreen extends Screen {
             incomingCount=pack.items().size();
             incomingFile=file;
             incoming=raw;
-            message="Review merge: "+incomingCount+" records"+(pack.plans()==null?"":", "+pack.plans().paths().size()+" paths, "+pack.plans().images().size()+" image links");
+            message="Review merge: "+incomingCount+" records, "+pack.layers().size()+" sheets, "+
+                pack.layers().stream().mapToInt(s->s.images().size()).sum()+" image links";
         });
     }
 }

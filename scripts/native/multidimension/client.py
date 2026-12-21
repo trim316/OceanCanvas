@@ -14,7 +14,11 @@ for folder in (lab,client):
         shutil.copy2(item,folder/'mods')
 (client/'oceancanvas/imports').mkdir(parents=True)
 shutil.copyfile(runtime.parent/'production-src/src/main/resources/assets/oceancanvas/icon.png',client/'oceancanvas/imports/chart.png')
-plans=sys.argv[4:]==["plans"]
+bundle=len(sys.argv)>4 and sys.argv[4]=="bundle"
+merge=len(sys.argv)>4 and sys.argv[4]=="merge"
+if bundle:(client/"bundle-test").touch()
+if merge:shutil.copyfile(Path(sys.argv[5]),client/"target.oceanproject")
+plans=sys.argv[4:]==["plans"] or bundle
 if plans:(client/"plans-test").touch()
 atlas=sys.argv[4:]==["atlas"]
 if atlas:(client/"atlas-test").touch()
@@ -47,10 +51,10 @@ with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as cliento
                 send('weather clear')
                 send('gamemode spectator MapProbe')
                 send('forceload add -64 -64 64 64')
-                send(('execute in oceancanvas:canvas_ruby run ' if atlas or plans else '')+'tp MapProbe 0 181 0 180 90')
+                send(('execute in oceancanvas:canvas_ruby run ' if atlas or plans or merge else '')+'tp MapProbe 0 181 0 180 90')
                 tp=True
             time.sleep(1)
-        assert p.wait(timeout=60)==0 and ('PLANES PASS' if plans else 'ATLAS UI PASS' if atlas else 'MULTI UI PASS') in log('client.log')
+        assert p.wait(timeout=60)==0 and ('BUNDLE PASS' if bundle or merge else 'PLANES PASS' if plans else 'ATLAS UI PASS' if atlas else 'MULTI UI PASS') in log('client.log')
         if atlas:
             import json
             svg=next((client/"oceancanvas/atlas").glob("*/atlas.svg"))
@@ -64,3 +68,21 @@ with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as cliento
         server.wait(timeout=120)
 assert server.returncode==0
 print("PASS",hashlib.sha256((lab/"mods"/jar.name).read_bytes()).hexdigest())
+
+if bundle:
+    from zipfile import ZipFile
+    import json
+    with ZipFile(next((client/"oceancanvas/packages").glob("*.oceanproject"))) as z:
+        pack=json.loads(z.read("project.json"))
+        assert pack["format"]=="OceanCanvas/2" and len(pack["sheets"])==2 and len(z.namelist())==2
+if merge:
+    import nbtlib
+    for name in ("ruby","cove"):
+        data=nbtlib.load(lab/f"world/dimensions/oceancanvas/canvas_{name}/data/oceancanvas/planning_data.dat")["data"]
+        assert data["objects"][0]["name"]=="oceancanvas:canvas_"+name
+        assert len(data.get("referenceLayers",[]))==int(name=="ruby")
+    root=lab/"world/oceancanvas-native"
+    assert "EXPAND" in (root/"canvas_ruby/state-v1").read_text()
+    assert "COMPLETE" in (root/"canvas_cove/state-v1").read_text()
+    assert not list(root.glob("expand-*.txt"))
+    print("BUNDLE SAVE AND ISOLATION PASS")

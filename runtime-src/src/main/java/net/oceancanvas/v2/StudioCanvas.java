@@ -164,6 +164,21 @@ final class StudioCanvas {
         }
         throw new IOException("Install the Studio data pack and restart");
     }
+    record Forecast(String details,String token,String summary){}
+    Forecast forecast(MinecraftServer server,String args)throws Exception{
+        level(server);
+        String key=identity();
+        var target=Expansion.grow(area,args);
+        if(!server.saveEverything(true,true,true)||!NativeCanvas.session().storageHealthy())
+            throw new IOException("Flush refused");
+        var scan=Expansion.scanDimension(regions,area,target,protection);
+        int count=scan.fresh().cardinality();
+        reserve(count);
+        String details="expand "+args+" fresh="+count+" retained="+scan.existing()+" protected="+scan.locked();
+        long free=Files.getFileStore(dir.getParent()).getUsableSpace();
+        String summary=count+" "+scan.existing()+" "+scan.locked()+" "+area.intersectingChunks()+" "+free+" 0";
+        return new Forecast(details,hash(key+details).substring(0,32),summary);
+    }
     String command(MinecraftServer server,String[] a)throws Exception{
         level(server);
         if(a.length<2||a[1].equals("status"))return status();
@@ -194,13 +209,7 @@ final class StudioCanvas {
             region=RegionJob.Region.parse(args);
             if(!RegionProtection.intersects(area,region))throw new IOException("Outside Studio");
         }
-        if(size==6){
-            var target=Expansion.grow(area,args);
-            if(!server.saveEverything(true,true,true))throw new IOException("Flush refused");
-            var scan=Expansion.scanDimension(regions,area,target,protection);
-            reserve(scan.fresh().cardinality());
-            info+=" fresh="+scan.fresh().cardinality()+" retained="+scan.existing()+" protected="+scan.locked();
-        }
+        if(size==6)info=forecast(server,args).details();
         if(size==2)reserve(area.intersectingChunks());
         String token=hash(id+info).substring(0,32);
         if(a.length==size)return label+" "+info+". Confirm "+token;

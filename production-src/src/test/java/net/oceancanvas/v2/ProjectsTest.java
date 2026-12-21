@@ -7,6 +7,19 @@ import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
 
 class ProjectsTest {
+    @Test void bundleScopeMustBeUniqueAndVersioned(){
+        var a=new PlanChannel.Sheet(List.of(),List.of(),"oceancanvas:canvas_ruby");
+        var b=new PlanChannel.Sheet(List.of(),List.of(),"oceancanvas:canvas_cove");
+        var tasks=List.of(item(1,0,0,false));
+        var all=new Projects.Package("OceanCanvas/2",tasks,0,null,List.of(a,b));
+        assertEquals(all,Projects.unpack(Projects.JSON.toJson(all)));
+        for(var broken:List.of(new Projects.Package("OceanCanvas/2",tasks,0,null,List.of(a,a)),
+                               new Projects.Package("OceanCanvas/1",tasks,0,null,List.of(a)),
+                               new Projects.Package("OceanCanvas/2",tasks,0,a,List.of(b)))){
+            assertThrows(IllegalArgumentException.class,()->Projects.unpack(Projects.JSON.toJson(broken)));
+        }
+    }
+
     @Test void legacyAndNamedMapsRoundTrip(){
         var old=new Frame("Start",0,List.of(item(1,0,0,false)),0,"C","");
         var original=Projects.JSON.fromJson(Projects.JSON.toJson(old),Frame.class);

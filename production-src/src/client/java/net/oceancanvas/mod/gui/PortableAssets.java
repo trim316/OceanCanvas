@@ -15,7 +15,7 @@ final class PortableAssets {
     static final int JSON_LIMIT=480000;
     private static Set<String> keys(Projects.Package pack){
         Set<String> keys=new LinkedHashSet<>();
-        if(pack.plans()!=null)for(var image:pack.plans().images())keys.add(image.assetId());
+        for(var sheet:pack.layers())for(var image:sheet.images())keys.add(image.assetId());
         return keys;
     }
     private static long copy(InputStream in,OutputStream out,long left,String expected)throws Exception{

@@ -30,6 +30,46 @@ public class MapTest implements ClientModInitializer {
             if(mc.player==null||mc.getConnection()==null)return;
             try{
                 var screen=mc.gui.screen();
+                var incoming=mc.gameDirectory.toPath().resolve("target.oceanproject");
+                boolean merge=java.nio.file.Files.exists(incoming);
+                if(merge||step>=11){
+                    if(!mc.level.dimension().identifier().toString().equals("oceancanvas:canvas_ruby"))return;
+                    if(step==0||step==11){
+                        var ctor=ProjectScreen.class.getDeclaredConstructor(Screen.class);
+                        ctor.setAccessible(true);
+                        mc.gui.setScreen(ctor.newInstance((Screen)null));step=12;return;
+                    }
+                    if(!(screen instanceof ProjectScreen ps)||(boolean)get(ps,"waiting")||(boolean)get(ps,"busy"))return;
+                    var view=(Projects.View)get(ps,"view");
+                    if(view==null)return;
+                    check(view.bounds().equals("-64 -64 64 64"),"wrong bounds "+view.bounds());
+                    int left=ps.width/2+4,right=ps.width*3/4+3;
+                    String message=(String)get(ps,"message");
+                    System.out.println("BUNDLE step="+step+" "+message);
+                    switch(step){
+                        case 12 -> {click(ps,246,9);step++;}
+                        case 13 -> {if(merge)ps.onFilesDrop(List.of(incoming));else click(ps,right,150);step++;}
+                        case 14 -> {
+                            if(!merge){
+                                check(message.contains(".oceanproject"),"package missing");
+                                System.out.println("BUNDLE PASS export");mc.stop();return;
+                            }
+                            check(message.contains("2 sheets"),"bad preview");
+                            click(ps,left,185);step++;
+                        }
+                        case 15 -> {click(ps,left,185);step++;}
+                        case 16 -> {
+                            check(message.equals("Saved")&&view.sheet().paths().size()==1,"merge failed");
+                            ((EditBox)get(ps,"growth")).setValue("0 0 64 64");step++;
+                        }
+                        case 17 -> {click(ps,left,79);step++;}
+                        case 18 -> {check(view.forecast().split(" ")[3].equals("64"),"not Ruby");click(ps,right,79);step++;}
+                        case 19 -> {click(ps,right,79);step++;}
+                        case 20 -> {check(message.startsWith("Queued"),"queue failed");
+                            System.out.println("BUNDLE PASS merge and Ruby expansion");mc.stop();}
+                    }
+                    return;
+                }
                 if(java.nio.file.Files.exists(mc.gameDirectory.toPath().resolve("plans-test"))){
                     String ruby="oceancanvas:canvas_ruby",cove="oceancanvas:canvas_cove";
                     String wanted=step<5||step>=10?ruby:cove;
@@ -51,7 +91,12 @@ public class MapTest implements ClientModInitializer {
                         if(lines==0||step!=9&&tiles==0)return;
                         if(step==9)check(tiles==0,"Ruby reference leaked");
                         System.out.println("PLANES "+wanted+" lines="+lines+" tiles="+tiles);
-                        if(step==10){System.out.println("PLANES PASS");mc.stop();return;}
+                        if(step==10){
+                        System.out.println("PLANES PASS");
+                        if(java.nio.file.Files.exists(mc.gameDirectory.toPath().resolve("bundle-test")))step++;
+                        else mc.stop();
+                        return;
+                    }
                         mc.getConnection().sendCommand("execute in "+(step==4?cove:ruby)+" run tp @s 0 120 0 180 90");
                         step++;return;
                     }
