@@ -145,6 +145,22 @@ public final class CanvasCreationCheckpointTest {
             try (var held = CanvasProtection.admitCreation(registry, root, 261203, "26.2", dimension, free)) {
                 // Failed admissions and completed operations must not leak leases.
             }
+            // A failed or interrupted creation must block subsequent admissions even
+            // after its in-memory lease is released.
+            var interrupted = root.resolve("interrupted-admission");
+            try {
+                try (var held = CanvasProtection.admitCreation(registry, root, 261203, "26.2", dimension, free)) {
+                    CanvasCreationCheckpoint.begin(interrupted, new CanvasCreationCheckpoint.Spec(
+                            dimension, 261203, "26.2", free, profile, false));
+                }
+                refuses(() -> CanvasProtection.admitCreation(registry, root, 261203, "26.2", dimension,
+                        new CanvasGeometry(128, 128, 144, 144)));
+                try (var released = registry.tryAcquireExclusive().orElseThrow()) {
+                    // Failed discovery must not leak its exclusive lease.
+                }
+            } finally {
+                cleanCheckpoint(interrupted);
+            }
             refuses(() -> CanvasProtection.discover(root, 261204, "26.2"));
             refuses(() -> CanvasProtection.discover(root, 261203, "wrong-version"));
             Files.writeString(unexpected, "unknown inventory entry");
