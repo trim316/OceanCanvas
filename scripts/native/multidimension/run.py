@@ -20,7 +20,16 @@ mode=sys.argv[5]
 if mode=="recover":
     (lab/"oceancanvas-donors").mkdir()
     shutil.copy2(sys.argv[6],lab/"oceancanvas-donors/source.zip")
-if mode in ("create","old"):
+if mode=="plans":
+    folder=lab/"world/dimensions/oceancanvas"
+    ruby=folder/"canvas_ruby/data/oceancanvas/planning_data.dat"
+    cove=folder/"canvas_cove/data/oceancanvas/planning_data.dat"
+    legacy=nbtlib.load(ruby)
+    legacy["data"]["schema"]=nbtlib.Int(1)
+    legacy["data"]["objects"][0]["id"]=nbtlib.String("road_one")
+    legacy.save()
+    cove_original=nbtlib.load(cove)["data"]
+if mode in ("create","old","historical","before"):
     from nbtlib import File,Compound,Int,String,List,Byte
     root=lab/"world/dimensions/minecraft/overworld/data/oceancanvas"
     root.mkdir(parents=True,exist_ok=True)
@@ -31,7 +40,16 @@ if mode in ("create","old"):
         Compound(id=String("dock"),title=String("Dock"),parentTaskId=String("build"),
             phaseId=String("hull"),priority=Int(3),weight=Int(4),regionName=String("Bay"),
             checklist=List[Compound]([check]))])
-    File({"data":Compound(schema=Int(3),tasks=tasks),"DataVersion":Int(5000)},gzipped=True).save(f)
+    data=Compound(schema=Int(3),tasks=tasks)
+    if mode in ("historical","before"):
+        data["projects"]=List[Compound]([Compound(id=String("dockyard"),name=String("Dockyard"),
+            phases=List[Compound]([Compound(id=String("hull"),name=String("Hull"),status=String("DONE"))]),
+            milestoneRecords=List[Compound]([Compound(id=String("launch"),name=String("Launch"),targetDate=String("March"))]),
+            blockers=List[Compound]([Compound(id=String("fix"),text=String("Missing ore"),resolved=Byte(0))]))])
+        if mode=="historical":
+            route=String("r1\tUG9ydA\tV2F5\ts1,FREE,,R2F0ZQ,8,9,0")
+            File({"data":Compound(routes=List[String]([route])),"DataVersion":Int(5000)},gzipped=True).save(root/"atlas_routes.dat")
+    File({"data":data,"DataVersion":Int(5000)},gzipped=True).save(f)
     original=f.read_bytes()
 shutil.copy2(base/'eula.txt',lab)
 (lab/'server.properties').write_text(f'level-name=world\nlevel-seed=4182026\nserver-ip=127.0.0.1\nserver-port={port}\nonline-mode=false\ngamemode=creative\nview-distance=3\nsimulation-distance=2\npause-when-empty-seconds=-1\n')
@@ -104,6 +122,32 @@ with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as cliento
                 else:raise AssertionError(frame["event"])
                 send("tick sprint stop")
                 print("REGION CHECKPOINT PASS",frame["event"],frame["grid"])
+        if mode=="plans":
+            import json
+            confirm(red+"migrate","Plan migrated 1")
+            for name,prefix in (("ruby",red),("cove",blue)):
+                command(prefix+"migrate","Plan already current")
+                send("execute in oceancanvas:canvas_"+name+" run forceload add -12 0")
+                time.sleep(2)
+                confirm(prefix+"atlas -1 0 0","Catalog saved")
+                command(prefix+"atlas -1 0 0","No new Atlas entries")
+            items=json.loads((lab/"world/oceancanvas-native/projects-v1.json").read_text())["history"][0]["items"]
+            pins=[i for i in items if i["note"].startswith("Implemented plan ")]
+            assert len(pins)==2 and all(i["dimension"]==i["title"] for i in pins)
+            print("PLAN PROMOTION PASS")
+        if mode=="before":
+            confirm("workspace","Imported workspace 3")
+        if mode in ("historical","after"):
+            if mode=="historical":confirm("workspace","Imported workspace 4")
+            else:confirm("workspace links","Restored workspace links 1")
+            command("workspace task 1 1","Phase Hull status=DONE complete=true")
+            command("workspace task 1 2","Milestone Launch targetDate=March complete=false")
+            command("workspace task 1 3","Blocker Missing ore complete=false")
+            confirm("workspace task 1 3 done","Checklist saved")
+            command("workspace links","No missing workspace links")
+            command("workspace task 1 3","Blocker Missing ore complete=true")
+            if mode=="historical":
+                assert "Port / Gate" in (lab/"world/oceancanvas-native/projects-v1.json").read_text()
         if mode=="old":
             confirm("workspace","Imported workspace 2")
         if mode=="links":
@@ -167,5 +211,10 @@ with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as cliento
         if server.poll() is None:send("stop")
         server.wait(timeout=240)
 assert server.returncode==0
-if mode=="create":assert original==f.read_bytes()
+if mode=="plans":
+    assert nbtlib.load(cove)["data"]==cove_original
+    migrated=nbtlib.load(ruby)["data"]
+    assert migrated["objects"][0]["id"].startswith("v_") and len(migrated["referenceLayers"])==1
+    print("DIMENSION MIGRATION PASS")
+if mode in ("create","before","historical"):assert original==f.read_bytes()
 print(mode,"PASS",hashlib.sha256((lab/"mods"/jar.name).read_bytes()).hexdigest())

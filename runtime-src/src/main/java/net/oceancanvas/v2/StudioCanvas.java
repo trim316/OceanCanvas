@@ -214,7 +214,13 @@ final class StudioCanvas {
         if(size==6){phase="EXPAND";delta=args;persist();return label+" expansion scheduled. Restart server";}
         phase="RUNNING";saved=cursor=0;pause=false;persist();return status();
     }
-    void tick(MinecraftServer s,boolean healthy){
+    boolean running(){return phase.equals("RUNNING");}
+    // All dimensions retain dirty chunks on the same heap. Leave headroom for
+    // vanilla neighbors, pending lighting and the server-wide save itself.
+    static int checkpointInterval(int running){
+        return running<=1?16384:Math.max(1,8192/running);
+    }
+    void tick(MinecraftServer s,boolean healthy,int running){
         if(!phase.equals("RUNNING"))return;
         try{
             var level=level(s);
@@ -229,6 +235,7 @@ final class StudioCanvas {
             long now=System.nanoTime();
             if(last!=0&&now-last>120_000_000L)limit=Math.max(2,limit/2);
             else if(limit<192)limit++;
+            if(running>1)limit=Math.min(limit,Math.max(1,192/running));
             last=now;
             for(var it=pending.entrySet().iterator();it.hasNext();){
                 var item=it.next();
@@ -239,7 +246,7 @@ final class StudioCanvas {
                     it.remove();
                 }else if(now-item.getValue()>180_000_000_000L)throw new IOException("Studio stalled "+pos);
             }
-            if(pause||cursor==order.length||cursor-saved>=16384){
+            if(pause||cursor==order.length||cursor-saved>=checkpointInterval(running)){
                 if(!pending.isEmpty())return;
                 if(!s.saveEverything(true,true,true)||!NativeCanvas.session().storageHealthy())throw new IOException("Studio save refused");
                 saved=cursor;

@@ -15,9 +15,13 @@ final class LegacyPlan {
         return prefix+"_"+UUID.nameUUIDFromBytes(value.getBytes(UTF_8)).toString().replace("-","");
     }
     static String run(MinecraftServer server,Path root,String[] args)throws Exception{
-        var data=OceanCanvasPlanningData.get(server.overworld());
+        return run(server,root,args,null);
+    }
+    static String run(MinecraftServer server,Path root,String[] args,StudioCanvas canvas)throws Exception{
+        var data=OceanCanvasPlanningData.get(canvas==null?server.overworld():canvas.level(server));
+        String scope=canvas==null?null:canvas.id;
         if(data.schema()>OceanCanvasPlanningData.CURRENT_SCHEMA)throw new IOException("Newer plan");
-        var old=new PlanChannel.Sheet(data.objects(),data.referenceLayers());
+        var old=new PlanChannel.Sheet(data.objects(),data.referenceLayers(),scope);
         if(old.paths().size()>128||old.images().size()>16)throw new IOException("Oversize plan");
         var paths=new ArrayList<PlanningObject>();
         var images=new ArrayList<ReferenceLayer>();
@@ -41,7 +45,8 @@ final class LegacyPlan {
             if(!ids.add(next.id()))throw new IOException("Duplicate image");
             images.add(next);
         }
-        var result=new PlanChannel.Sheet(paths,images);
+        var result=new PlanChannel.Sheet(paths,images,scope);
+        Projects.checkSheet(result);
         if(JSON.toJson(result).length()>120000)throw new IOException("Oversize plan");
         if(result.equals(old)&&data.schema()==2)return "Plan already current";
         String archive=JSON.toJson(Map.of("schema",data.schema(),"sheet",old));

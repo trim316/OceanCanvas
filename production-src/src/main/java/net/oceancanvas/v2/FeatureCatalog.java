@@ -31,7 +31,7 @@ final class FeatureCatalog {
         int next=book.next(),loaded=0;
         var known=new HashSet<String>();
         for(var item:items)if(Objects.equals(scope,item.dimension()))known.add(item.note());
-        if(atlas&&canvas==null){
+        if(atlas){
             var plans=net.oceancanvas.mod.project.OceanCanvasPlanningData.get(level);
             for(var plan:plans.objects()){
                 if(!plan.implemented()||plan.points().isEmpty())continue;

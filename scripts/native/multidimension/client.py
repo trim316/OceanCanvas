@@ -14,6 +14,8 @@ for folder in (lab,client):
         shutil.copy2(item,folder/'mods')
 (client/'oceancanvas/imports').mkdir(parents=True)
 shutil.copyfile(runtime.parent/'production-src/src/main/resources/assets/oceancanvas/icon.png',client/'oceancanvas/imports/chart.png')
+plans=sys.argv[4:]==["plans"]
+if plans:(client/"plans-test").touch()
 atlas=sys.argv[4:]==["atlas"]
 if atlas:(client/"atlas-test").touch()
 shutil.copytree(base/'world',lab/'world')
@@ -45,10 +47,10 @@ with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as cliento
                 send('weather clear')
                 send('gamemode spectator MapProbe')
                 send('forceload add -64 -64 64 64')
-                send(('execute in oceancanvas:canvas_ruby run ' if atlas else '')+'tp MapProbe 0 181 0 180 90')
+                send(('execute in oceancanvas:canvas_ruby run ' if atlas or plans else '')+'tp MapProbe 0 181 0 180 90')
                 tp=True
             time.sleep(1)
-        assert p.wait(timeout=60)==0 and ('ATLAS UI PASS' if atlas else 'MULTI UI PASS') in log('client.log')
+        assert p.wait(timeout=60)==0 and ('PLANES PASS' if plans else 'ATLAS UI PASS' if atlas else 'MULTI UI PASS') in log('client.log')
         if atlas:
             import json
             svg=next((client/"oceancanvas/atlas").glob("*/atlas.svg"))

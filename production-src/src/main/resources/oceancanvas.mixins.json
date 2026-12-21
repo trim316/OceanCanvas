@@ -6,6 +6,7 @@
   "mixins": [
     "OceanCanvasMinecraftServerMixin",
     "ChunkMapAccessor",
+    "PaletteCacheMixin",
     "LevelChunkBlockEntityAccessor"
   ],
   "client": [

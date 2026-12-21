@@ -259,7 +259,7 @@ public final class ProjectScreen extends Screen {
                 svg.append(String.format(Locale.ROOT,"<rect x='%d' y='%d' width='%d' height='%d' fill='#%06x'/>",a,b,4096/side+1,4096/side+1,color(f.grid().charAt(i),zones[i])&0xffffff));
                 if(!hidden)text(svg,a+5,b+34,zones[i]);
             }
-            if(f.dimension()==null&&view.index()==0&&view.sheet()!=null)for(var plan:view.sheet().paths()){
+            if(view.index()==0&&view.sheet()!=null&&Objects.equals(view.sheet().dimension(),f.dimension()))for(var plan:view.sheet().paths()){
                 if(!plan.visible())continue;
                 String tag=net.oceancanvas.mod.planning.OceanCanvasBlueprintOverlay.isClosed(plan.type())?"polygon":"polyline";
                 svg.append("<"+tag+" fill='none' stroke='#"+String.format(Locale.ROOT,"%06x",plan.strokeArgb()&0xffffff)+"' stroke-width='5' points='");
@@ -374,6 +374,9 @@ public final class ProjectScreen extends Screen {
         Path file=paths.getFirst();
         transfer(()->PortableAssets.read(file,false,""),raw->{
             var pack=Projects.unpack(raw);
+            if(pack.plans()!=null&&!pack.plans().worldKey().equals(minecraft.level.dimension().identifier().toString())){
+                message="Open this package in "+pack.plans().worldKey();return;
+            }
             incomingCount=pack.items().size();
             incomingFile=file;
             incoming=raw;

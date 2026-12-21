@@ -150,7 +150,13 @@ public final class NativeCanvas {
         ServerTickEvents.START_SERVER_TICK.register(s -> {
             if(current!=null && current.server==s) current.tickStart=System.nanoTime();
         });
-        ServerTickEvents.END_SERVER_TICK.register(s -> { if (current != null) {current.tick();for(var canvas:current.dimensions.values())canvas.tick(s,current.storageHealthy());} });
+        ServerTickEvents.END_SERVER_TICK.register(s -> {
+            if(current==null)return;
+            current.tick();
+            int running=0;
+            for(var canvas:current.dimensions.values())if(canvas.running())running++;
+            for(var canvas:current.dimensions.values())canvas.tick(s,current.storageHealthy(),running);
+        });
         CommandRegistrationCallback.EVENT.register((d,r,e) -> d.register(Commands.literal("oceancanvas")
             .then(StructureRepair.command())
             .then(Commands.literal("pause").requires(NativeCanvas::admin).executes(c -> current.pause(true)))

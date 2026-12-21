@@ -1,5 +1,5 @@
 """Read-only checks for freshly completed centered native worlds. Use Python 3.12 and nbtlib.
-Usage: python check_native_save.py WORLD SIZE GENERATION_LOG [--studio]
+Usage: python check_native_save.py WORLD SIZE GENERATION_LOG [--studio | --ruby]
 Checks serialized signatures for all chunks and parses samples and structure starts.
 """
 import io
@@ -17,21 +17,24 @@ size=int(sys.argv[2])
 if size<32 or size>20000 or size%2:
     raise ValueError("Expected an even native size")
 radius=(size+31)//32
-studio=sys.argv[4:]==["--studio"]
-root=Path(sys.argv[1])/("dimensions/oceancanvas/studio/region" if studio else "dimensions/minecraft/overworld/region")
+ruby=sys.argv[4:]==["--ruby"]
+studio=ruby or sys.argv[4:]==["--studio"]
+key="canvas_ruby" if ruby else "studio"
+label="canvas_ruby" if ruby else "Studio"
+root=Path(sys.argv[1])/(f"dimensions/oceancanvas/{key}/region" if studio else "dimensions/minecraft/overworld/region")
 log=Path(sys.argv[3]).read_text(errors='replace')
 expected=(2*radius)**2
 mask=None
 if studio:
     import hashlib
-    state=(Path(sys.argv[1])/"oceancanvas-native/studio/state-v1").read_text()
+    state=(Path(sys.argv[1])/f"oceancanvas-native/{key}/state-v1").read_text()
     body,signature=state.rsplit("\n",1)
     assert hashlib.sha256(body.encode()).hexdigest()==signature
     original,bounds,excluded,phase,cursor,delta=body.split("\n")
     r=size//2
     assert original==bounds==f"{-r} {-r} {r} {r}"
     assert excluded=="" and phase=="COMPLETE" and int(cursor)==expected and delta=="-"
-    assert f"Studio COMPLETE {expected}/{expected} queued=0 bounds={bounds} retained=0 locks=0" in log
+    assert f"{label} COMPLETE {expected}/{expected} queued=0 bounds={bounds} retained=0 locks=0" in log
 elif len(sys.argv)>4:
     # Audit an expansion against its own durable target set. Parent terrain has
     # its own evidence and may intentionally include saved vanilla or player edits.

@@ -34,7 +34,16 @@ public final class NativePlans {
         return new PlanningReference(r.id(),r.name(),r.assetId(),r.visible(),r.opacity(),r.locked(),
             r.minX(),r.minZ(),r.maxX(),r.maxZ(),r.rotationDegrees(),r.drawOrder(),ties);
     }
+    private static String loadedKey="",lastKey="";
+    public static boolean matches(String key){return key.equals(loadedKey);}
+    private static void clear(){
+        scenario="";
+        OceanCanvasBlueprintOverlay.clearOperationPreview();
+        show(new Sheet(List.of(),List.of()));
+        loadedKey="";
+    }
     public static void show(Sheet sheet){
+        loadedKey=sheet.worldKey();
         vectors=sheet.paths().stream().map(o->new PlanningVector(o.id(),o.type(),o.name(),o.visible(),o.locked(),
             o.drawOrder(),o.parentId(),o.points().stream().map(a->a.x()+","+a.z()).collect(Collectors.joining(";")),
             o.strokeArgb(),o.fillArgb(),o.widthBlocks(),o.scenarioId(),o.implemented(),
@@ -51,23 +60,38 @@ public final class NativePlans {
     public static void register(){
         OceanCanvasBlueprintOverlay.register();
         ClientPlayConnectionEvents.DISCONNECT.register((handler,mc)->{
-            scenario="";
+            lastKey="";
+            clear();
             OceanCanvasBlueprintOverlay.setEnabled(false);
-            OceanCanvasBlueprintOverlay.clearOperationPreview();
-            show(new Sheet(List.of(),List.of()));
             mc.execute(OceanCanvasReferenceTextureCache::clear);
+        });
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc->{
+            if(mc.level==null||mc.player==null||mc.getConnection()==null)return;
+            String key=mc.level.dimension().identifier().toString();
+            if(key.equals(lastKey))return;
+            boolean moved=!lastKey.isEmpty();
+            lastKey=key;
+            if(!moved)return;
+            clear();
+            if(mc.gui.screen() instanceof PlanningScreen)mc.gui.setScreen(null);
+            if(OceanCanvasBlueprintOverlay.enabled()&&ClientPlayNetworking.canSend(Request.TYPE))
+                ClientPlayNetworking.send(new Request("overlay","",""));
         });
         ClientPlayNetworking.registerGlobalReceiver(Snapshot.TYPE,(p,ctx)->ctx.client().execute(()->{
             var mc=ctx.client();
-            if(mc.player==null || !(mc.gui.screen() instanceof PlanningScreen screen))return;
+            if(mc.player==null||mc.level==null)return;
+            var screen=mc.gui.screen() instanceof PlanningScreen editor?editor:null;
+            boolean refresh=p.message().equals("Overlay");
+            if(!refresh&&screen==null)return;
             try{
                 Sheet s=PlanChannel.JSON.fromJson(p.body(),Sheet.class);
+                if(!s.worldKey().equals(mc.level.dimension().identifier().toString()))return;
                 if(s.paths().size()>128 || s.images().size()>16)throw new IllegalArgumentException();
                 s.paths().forEach(PlanChannel::validate);
                 s.images().forEach(PlanChannel::validate);
                 show(s);
-                screen.receive(p,s);
-            }catch(RuntimeException ex){screen.error("Unsupported plan. Original data preserved.");}
+                if(!refresh)screen.receive(p,s);
+            }catch(RuntimeException ex){if(screen!=null)screen.error("Unsupported plan. Original data preserved.");}
         }));
     }
 }

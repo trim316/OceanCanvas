@@ -15,7 +15,10 @@ import net.oceancanvas.mod.project.OceanCanvasPlanningData.*;
 /** Metadata only. No client paths, image bytes, or terrain writes. */
 public final class PlanChannel {
     public static final Gson JSON=new Gson();
-    public record Sheet(List<PlanningObject> paths,List<ReferenceLayer> images){}
+    public record Sheet(List<PlanningObject> paths,List<ReferenceLayer> images,String dimension){
+        public Sheet(List<PlanningObject> paths,List<ReferenceLayer> images){this(paths,images,null);}
+        public String worldKey(){return dimension==null?"minecraft:overworld":dimension;}
+    }
     public record Request(String action,String revision,String body) implements CustomPacketPayload {
         public static final Type<Request> TYPE=new Type<>(Identifier.fromNamespaceAndPath("oceancanvas","plan_request"));
         public Type<Request> type(){return TYPE;}
@@ -37,15 +40,24 @@ public final class PlanChannel {
             var player=c.player();
             if(player.hasDisconnected() || !ServerPlayNetworking.canSend(player,Snapshot.TYPE))return;
             var src=player.createCommandSourceStack();
-            var w=c.server().overworld();
+            var w=player.level();
+            String scope=w==c.server().overworld()?null:w.dimension().identifier().toString();
+            if(scope!=null&&!NativeCanvas.session().dimensions.containsKey(scope)){
+                ServerPlayNetworking.send(player,new Snapshot(false,"Planning requires an OceanCanvas dimension.",
+                    JSON.toJson(new Sheet(List.of(),List.of(),scope))));
+                return;
+            }
             var data=OceanCanvasPlanningData.get(w);
             boolean edit=data.schema()==OceanCanvasPlanningData.CURRENT_SCHEMA && NativeCanvas.admin(src)&&WorldHealth.get().writable(src);
-            String body=JSON.toJson(new Sheet(data.objects(),data.referenceLayers()));
+            String body=JSON.toJson(new Sheet(data.objects(),data.referenceLayers(),scope));
             if(body.length()>120000){
-                ServerPlayNetworking.send(player,new Snapshot(false,"Existing plan exceeds sync capacity. No edits allowed.","{\"paths\":[],\"images\":[]}"));
+                ServerPlayNetworking.send(player,new Snapshot(false,"Existing plan exceeds sync capacity. No edits allowed.",JSON.toJson(new Sheet(List.of(),List.of(),scope))));
                 return;
             }
             var current=new Snapshot(edit,"",body);
+            if(q.action.equals("overlay")){
+                ServerPlayNetworking.send(player,new Snapshot(false,"Overlay",body));return;
+            }
             if(q.action.equals("read")){
                 ServerPlayNetworking.send(player,current);return;
             }
@@ -53,9 +65,9 @@ public final class PlanChannel {
             if(!edit)message="Operator and healthy storage required";
             else if(!q.revision.equals(current.revision()))message="Stale plan. Reload before saving.";
             else try{
-                edit(data,q);
+                edit(data,q,scope);
                 message="Saved";
-                body=JSON.toJson(new Sheet(data.objects(),data.referenceLayers()));
+                body=JSON.toJson(new Sheet(data.objects(),data.referenceLayers(),scope));
             }catch(RuntimeException ex){message="Edit refused. Check bounds, size and locks.";}
             ServerPlayNetworking.send(player,new Snapshot(edit,message,body));
         }));
@@ -144,7 +156,8 @@ public final class PlanChannel {
         item.addProperty("locked",false);
         return item.equals(JSON.toJsonTree(next));
     }
-    static void edit(OceanCanvasPlanningData data,Request q){
+    static void edit(OceanCanvasPlanningData data,Request q){edit(data,q,null);}
+    private static void edit(OceanCanvasPlanningData data,Request q,String scope){
         var paths=new ArrayList<>(data.objects());
         var refs=new ArrayList<>(data.referenceLayers());
         boolean remove=q.action.startsWith("drop");
@@ -200,7 +213,7 @@ public final class PlanChannel {
                 parent=paths.stream().filter(v->v.id().equals(key)).findFirst().orElseThrow().parentId();
             }
         }
-        require(paths.size()<=128 && refs.size()<=16 && JSON.toJson(new Sheet(paths,refs)).length()<=120000);
+        require(paths.size()<=128 && refs.size()<=16 && JSON.toJson(new Sheet(paths,refs,scope)).length()<=120000);
         commit.run();
     }
 }

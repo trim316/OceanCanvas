@@ -155,7 +155,8 @@ public final class Projects {
                 var last=book.history.getFirst();
                 validate(last.items);
                 boolean edit=NativeCanvas.admin(src)&&WorldHealth.get().writable(src);
-                var plans=OceanCanvasPlanningData.get(c.server().overworld());
+                boolean managed=canvas!=null||player.level()==c.server().overworld();
+                var plans=managed?OceanCanvasPlanningData.get(player.level()):null;
                 int index=0;
                 String forecast="";
                 String message=edit?"Ready":"Viewer";
@@ -174,7 +175,11 @@ public final class Projects {
                     try{
                         var updated=change(book,operation,player.getName().getString(),grid,zones,scope);
                         Runnable apply=()->{};
-                        if(operation.action.equals("import"))apply=prepare(plans,unpack(operation.body).plans);
+                        if(operation.action.equals("import")){
+                            var incoming=unpack(operation.body).plans;
+                            require(incoming==null||managed&&Objects.equals(incoming.dimension(),scope));
+                            apply=prepare(plans,incoming);
+                        }
                         store(file,updated);
                         apply.run();
                         book=updated;
@@ -183,8 +188,8 @@ public final class Projects {
                 }
                 var head=book.history.getFirst();
                 var live=new Frame(head.event,head.time,head.items,head.active,grid,zones,scope);
-                var sheet=new PlanChannel.Sheet(plans.objects(),plans.referenceLayers());
-                if(plans.schema()!=OceanCanvasPlanningData.CURRENT_SCHEMA||JSON.toJson(sheet).length()>120000)sheet=null;
+                var sheet=plans==null?null:new PlanChannel.Sheet(plans.objects(),plans.referenceLayers(),scope);
+                if(plans==null||plans.schema()!=OceanCanvasPlanningData.CURRENT_SCHEMA||JSON.toJson(sheet).length()>120000)sheet=null;
                 String worldId;
                 try(var input=new java.io.DataInputStream(Files.newInputStream(file.resolveSibling("creation.intent")))){
                     input.readInt();worldId=new UUID(input.readLong(),input.readLong()).toString();
@@ -238,7 +243,7 @@ public final class Projects {
         var refs=t.requirements();
         refs.add(t.parent);
         refs.add(t.parentTask());
-        require(t.info==null||t.kind==Kind.TASK);
+        require(t.info==null||t.kind==Kind.TASK||t.kind==Kind.PROJECT&&t.parentTask()==0);
         for(int ref:refs){
             if(ref==0)continue;
             Item other=ids.get(ref);
@@ -273,13 +278,15 @@ public final class Projects {
             else require(old.equals(item));
         }
         PlanChannel.joints(paths);
-        require(paths.size()<=128 && images.size()<=16 && JSON.toJson(new PlanChannel.Sheet(paths,images)).length()<=120000);
+        require(paths.size()<=128 && images.size()<=16 && JSON.toJson(new PlanChannel.Sheet(paths,images,incoming.dimension())).length()<=120000);
         return ()->{
             for(var item:incoming.paths())if(data.object(item.id())==null)data.putObject(item);
             for(var item:incoming.images())if(data.referenceLayer(item.id())==null)data.putReferenceLayer(item);
         };
     }
-    private static void checkSheet(PlanChannel.Sheet plans){
+    static void checkSheet(PlanChannel.Sheet plans){
+        require(validScope(plans.dimension()));
+        PlanChannel.joints(plans.paths());
         require(plans.paths().size()<=128 && plans.images().size()<=16);
         Map<String,String> parents=new HashMap<>();
         for(var item:plans.paths()){

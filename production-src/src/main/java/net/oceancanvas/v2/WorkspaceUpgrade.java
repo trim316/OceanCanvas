@@ -56,6 +56,30 @@ final class WorkspaceUpgrade {
         items.add(new Item(id,kind,fit(title,48),fit(note,192),coord(t,"x",coord(t,"centerX",0)),coord(t,"y",63),
             coord(t,"z",coord(t,"centerZ",0)),parent,needs,stage));
     }
+    private static TaskInfo progress(CompoundTag project){
+        var checks=new ArrayList<Check>();
+        for(String group:List.of("phases","milestoneRecords","blockers","milestones")){
+            for(var row:project.getListOrEmpty(group)){
+                if(group.equals("milestones")){
+                    String title=row.asString().orElseThrow();
+                    if(!title.isBlank())checks.add(new Check("legacy-"+checks.size(),"Milestone "+title,false));
+                    continue;
+                }
+                var t=row.asCompound().orElseThrow();
+                boolean blocker=group.equals("blockers");
+                String label=blocker?"Blocker ":group.equals("phases")?"Phase ":"Milestone ";
+                String summary=label+text(t,blocker?"text":"name");
+                for(String field:List.of("phaseId","taskId","scopeType","scopeId","targetDate","notes","status"))
+                    if(!text(t,field).isBlank())summary+=" "+field+"="+text(t,field);
+                if(t.contains("progress"))summary+=" progress="+t.getIntOr("progress",0);
+                boolean complete=blocker?t.getBooleanOr("resolved",false):
+                    Set.of("COMPLETE","COMPLETED","DONE").contains(text(t,"status").toUpperCase(Locale.ROOT));
+                checks.add(new Check(group+"/"+text(t,"id"),summary,complete));
+            }
+        }
+        return checks.isEmpty()?null:new TaskInfo(0,1,1,"",String.join(",",project.getListOrEmpty("planningObjectIds").stream()
+            .map(t->t.asString().orElseThrow()).toList()),text(project,"regionName"),checks);
+    }
     private void workspace(CompoundTag data)throws IOException{
         if(data.getIntOr("schema",1)>7)throw new IOException("Newer workspace");
         for(String key:List.of("projects","tasks"))for(var entry:data.getListOrEmpty(key)){
@@ -67,6 +91,7 @@ final class WorkspaceUpgrade {
             var t=entry.asCompound().orElseThrow();
             int id=ref("projects",text(t,"id"));
             add(id,Kind.PROJECT,text(t,"name"),text(t,"notes"),t,ref("projects",text(t,"parentProjectId")),0);
+            items.add(items.removeLast().details(progress(t)));
             if(text(t,"id").equals(text(data,"activeWorkProject")))active=id;
         }
         for(var entry:data.getListOrEmpty("tasks")){
@@ -108,7 +133,25 @@ final class WorkspaceUpgrade {
             add(next++,key.equals("terrainAssets")?Kind.JOURNAL:Kind.BOOKMARK,text(t,"name"),text(t,"notes"),t,0,0);
         }
     }
-    private void routes(CompoundTag data){
+    private void routes(CompoundTag data)throws IOException{
+        var rows=data.getListOrEmpty("routes");
+        if(!rows.isEmpty()&&rows.getFirst() instanceof StringTag){
+            var store=net.oceancanvas.mod.project.OceanCanvasAtlasRouteData.TYPE.codec().parse(NbtOps.INSTANCE,data).getOrThrow();
+            var routes=store.routes();
+            if(routes.size()!=rows.size())throw new IOException("Invalid packed Atlas routes");
+            int i=0;
+            for(var route:routes){
+                String stops=rows.get(i++).asString().orElseThrow().split("\t",-1)[3];
+                if(!stops.isBlank()&&stops.split(";",-1).length!=route.stops().size())
+                    throw new IOException("Incomplete packed Atlas stops");
+                for(var stop:route.stops()){
+                    CompoundTag point=new CompoundTag();
+                    point.putInt("x",stop.x());point.putInt("z",stop.z());
+                    add(next++,Kind.BOOKMARK,route.name()+" / "+stop.title(),route.description(),point,0,0);
+                }
+            }
+            return;
+        }
         for(var entry:data.getListOrEmpty("routes")){
             var route=entry.asCompound().orElseThrow();
             for(var row:route.getListOrEmpty("stops")){
@@ -217,6 +260,17 @@ final class WorkspaceUpgrade {
         for(int i=0;i<upgrade.items.size();i++)if(upgrade.items.get(i).kind()==Kind.TASK)
             positions.put(upgrade.items.get(i).id(),i);
         int added=0;
+        for(var entry:data.getListOrEmpty("projects")){
+            var project=entry.asCompound().orElseThrow();
+            var detail=progress(project);
+            if(detail==null)continue;
+            int key=upgrade.ref("projects",text(project,"id"));
+            var item=upgrade.items.stream().filter(i->i.kind()==Kind.PROJECT&&i.id()==key).findFirst()
+                .orElseThrow(()->new IOException("Historical project is missing"));
+            if(item.info()==null){
+                upgrade.items.set(upgrade.items.indexOf(item),item.details(detail));added++;
+            }
+        }
         for(var entry:data.getListOrEmpty("tasks")){
             var task=entry.asCompound().orElseThrow();
             var deps=task.getListOrEmpty("dependencies");
@@ -234,7 +288,7 @@ final class WorkspaceUpgrade {
                 if(links.add(id))added++;
             }
             upgrade.items.set(pos,new Item(item.id(),item.kind(),item.title(),item.note(),item.x(),item.y(),item.z(),
-                item.parent(),links.isEmpty()?0:links.removeFirst(),item.stage(),List.copyOf(links),details));
+                item.parent(),links.isEmpty()?0:links.removeFirst(),item.stage(),List.copyOf(links),details,item.dimension()));
         }
         if(added==0)return "No missing workspace links";
         Projects.validate(upgrade.items);

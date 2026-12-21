@@ -30,6 +30,53 @@ public class MapTest implements ClientModInitializer {
             if(mc.player==null||mc.getConnection()==null)return;
             try{
                 var screen=mc.gui.screen();
+                if(java.nio.file.Files.exists(mc.gameDirectory.toPath().resolve("plans-test"))){
+                    String ruby="oceancanvas:canvas_ruby",cove="oceancanvas:canvas_cove";
+                    String wanted=step<5||step>=10?ruby:cove;
+                    if(!mc.level.dimension().identifier().toString().equals(wanted))return;
+                    if(step==0||step==5){
+                        if(step==5){
+                            if(!NativePlans.matches(cove))return;
+                            check(NativePlans.images().isEmpty()&&NativePlans.vectors().isEmpty(),"leaked Ruby plan");
+                        }
+                        var ctor=PlanningScreen.class.getDeclaredConstructor(Screen.class,int.class);
+                        ctor.setAccessible(true);mc.gui.setScreen(ctor.newInstance(null,256));step++;return;
+                    }
+                    if(step==4||step==9||step==10){
+                        if(!NativePlans.matches(wanted)||NativePlans.vectors().size()!=1)return;
+                        check(NativePlans.vectors().getFirst().name().equals(wanted),"wrong layer");
+                        var field=OceanCanvasBlueprintOverlay.class.getDeclaredField("frameState");field.setAccessible(true);
+                        Object state=field.get(null);
+                        int lines=((List<?>)get(state,"segments")).size(),tiles=((List<?>)get(state,"referenceTiles")).size();
+                        if(lines==0||step!=9&&tiles==0)return;
+                        if(step==9)check(tiles==0,"Ruby reference leaked");
+                        System.out.println("PLANES "+wanted+" lines="+lines+" tiles="+tiles);
+                        if(step==10){System.out.println("PLANES PASS");mc.stop();return;}
+                        mc.getConnection().sendCommand("execute in "+(step==4?cove:ruby)+" run tp @s 0 120 0 180 90");
+                        step++;return;
+                    }
+                    if(!(screen instanceof PlanningScreen editor)||(boolean)get(editor,"waiting"))return;
+                    var sheet=(Sheet)get(editor,"sheet");
+                    if(!wanted.equals(sheet.dimension()))return;
+                    String rev=(String)get(editor,"revision");
+                    if(step==1||step==6){
+                        check(sheet.paths().isEmpty()&&sheet.images().isEmpty(),"unexpected initial plan");
+                        if(step==1)revision=rev;else check(!rev.equals(revision),"revision scope");
+                        var path=new PlanningObject("v_00000000000000000000000000000001","ROAD",wanted,
+                            List.of(new Point(-12,0),new Point(step==1?12:8,0)),true,false,0,"","","",0xffeacd34,0,3,List.of(),"",true);
+                        ClientPlayNetworking.send(new Request("path",rev,PlanChannel.JSON.toJson(path)));step++;return;
+                    }
+                    if(sheet.paths().isEmpty())return;
+                    if(step==2){
+                        Path img=mc.gameDirectory.toPath().resolve("oceancanvas/imports/chart.png");
+                        OceanCanvasReferenceAssetStore.importImage(img);
+                        String hash=java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(java.nio.file.Files.readAllBytes(img)));
+                        var layer=new ReferenceLayer("r_00000000000000000000000000000001","Ruby",hash,true,.6,false,-20,-20,20,20,0,0,List.of(),"");
+                        ClientPlayNetworking.send(new Request("image",rev,PlanChannel.JSON.toJson(layer)));step++;return;
+                    }
+                    if(step==3&&sheet.images().isEmpty())return;
+                    OceanCanvasBlueprintOverlay.setEnabled(true);mc.gui.setScreen(null);step=step==3?4:9;return;
+                }
                 if(java.nio.file.Files.exists(mc.gameDirectory.toPath().resolve("atlas-test"))){
                     String key="oceancanvas:canvas_ruby";
                     if(!mc.level.dimension().identifier().toString().equals(key))return;

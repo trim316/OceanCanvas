@@ -11,6 +11,24 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class DimensionPolicyTest {
+    @Test void sharedCheckpointBudget(){
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        assertEquals(16384,StudioCanvas.checkpointInterval(1));
+        for(int n=2;n<=192;n++){
+            int interval=StudioCanvas.checkpointInterval(n);
+            assertTrue(interval>0&&interval*n<=8192);
+        }
+    }
+    @Test void separateRevisionsForIdenticalPlans(){
+        var a=new PlanChannel.Sheet(java.util.List.of(),java.util.List.of(),"oceancanvas:studio");
+        var b=new PlanChannel.Sheet(java.util.List.of(),java.util.List.of(),"oceancanvas:canvas_ruby");
+        var old=PlanChannel.JSON.fromJson("{\"paths\":[],\"images\":[]}",PlanChannel.Sheet.class);
+        assertEquals("minecraft:overworld",old.worldKey());
+        assertNotEquals(new PlanChannel.Snapshot(true,"",PlanChannel.JSON.toJson(a)).revision(),
+                        new PlanChannel.Snapshot(true,"",PlanChannel.JSON.toJson(b)).revision());
+    }
+
     static String token(String message){return message.substring(message.lastIndexOf(' ')+1);}
     @Test void inheritsBothPoliciesAndKeepsLocks(@TempDir Path dir)throws Exception{
         var area=new CanvasGeometry(-512,-512,512,512);
@@ -36,8 +54,8 @@ class DimensionPolicyTest {
         assertTrue(reload.quiet(-1,0));
     }
     static Item task(int id,int parent,boolean complete){
-        return new Item(id,Kind.TASK,"Dock","",0,63,0,0,0,complete?COMPLETE:RESERVED,List.of(),
-            new TaskInfo(parent,3,1,"","","",List.of()));
+        return new Item(id,Kind.TASK,"Dock","",0,63,0,0,0,complete?COMPLETE:RESERVED,java.util.List.of(),
+            new TaskInfo(parent,3,1,"","","",java.util.List.of()));
     }
     @Test void parentsMustExistAndCannotFinishBeforeChildren(){
         Projects.validate(List.of(task(1,0,false),task(2,1,true)));

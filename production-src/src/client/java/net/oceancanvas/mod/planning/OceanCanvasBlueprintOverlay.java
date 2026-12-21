@@ -117,8 +117,16 @@ public final class OceanCanvasBlueprintOverlay {
         LevelRenderEvents.AFTER_TRANSLUCENT_TERRAIN.register(OceanCanvasBlueprintOverlay::draw);
     }
 
+    private static boolean visibleDimension(){
+        var level=net.minecraft.client.Minecraft.getInstance().level;
+        if(level==null)return false;
+        if(net.oceancanvas.mod.OceanCanvas.productionEnabled())return level.dimension()==net.minecraft.world.level.Level.OVERWORLD;
+        return NativePlans.matches(level.dimension().identifier().toString())||
+            (level.dimension()==net.minecraft.world.level.Level.OVERWORLD&&!operationPreviewKind.isEmpty());
+    }
+
     private static void extract(LevelExtractionContext context){
-        if(!enabled||comparisonHidden||net.minecraft.client.Minecraft.getInstance().level==null||net.minecraft.client.Minecraft.getInstance().level.dimension()!=net.minecraft.world.level.Level.OVERWORLD){ frameState=FrameState.empty(); return; }
+        if(!enabled||comparisonHidden||net.minecraft.client.Minecraft.getInstance().level==null||!visibleDimension()){ frameState=FrameState.empty(); return; }
         Vec3 camera=context.levelState().cameraRenderState.pos;
         double maxDistance=effectiveRenderDistance();
         double maxDistanceSq=maxDistance*maxDistance;

@@ -13,7 +13,20 @@ packs.mkdir(exist_ok=True)
 shutil.copy2('release/v1.14/OceanCanvas-Studio-26.2.zip',packs)
 init=lab/'server.gradle'
 init.write_text((base/'harness.gradle').read_text().replace(base.as_posix(),lab.as_posix()))
-reopen=sys.argv[4:]==['--reopen']
+dual="--dual" in sys.argv
+if dual:
+    from zipfile import ZipFile
+
+    pack=packs/"OceanCanvas-extra-ruby.zip"
+    if not pack.exists():
+        with ZipFile(packs/"OceanCanvas-Studio-26.2.zip") as source,ZipFile(pack,"x") as target:
+            target.writestr("oceancanvas.width","20000")
+            for key in source.namelist():
+                target.writestr(key.replace("/studio.json","/canvas_ruby.json"),source.read(key))
+    init.write_text(init.read_text().replace("5G","6G"))
+    props=lab/"server.properties"
+    props.write_text(props.read_text().replace("max-tick-time=120000","max-tick-time=240000"))
+reopen="--reopen" in sys.argv
 log=lab/('reopen.log' if reopen else 'scale.log')
 def read():return log.read_text(errors='replace')
 def send(text):
@@ -34,19 +47,42 @@ with log.open('w') as out:
         cmd='oceancanvas manager workflow studio '
         send(cmd+'status')
         state=expect(r'Studio (IDLE|RUNNING|COMPLETE|PAUSED) \d+/1562500',60)[1]
-        if reopen:
+        if dual and not reopen:
+            ruby="oceancanvas manager workflow dimension ruby "
+            send(ruby+"status")
+            other=expect(r'canvas_ruby (IDLE|RUNNING|COMPLETE|PAUSED) \d+/1562500',60)[1]
+            stamp=lab/"start.txt"
+            if not stamp.exists():stamp.write_text(str(time.time()))
+            for job,phase in ((cmd,state),(ruby,other)):
+                if phase=="IDLE":
+                    send(job+"pregen")
+                    n=1 if job==cmd or state!="IDLE" else 2
+                    expect(r'(?s)(?:Confirm [0-9a-f]+.*?){'+str(n)+'}',120)
+                    send(job+"pregen "+re.findall("Confirm ([0-9a-f]+)",read())[-1])
+                if phase=="PAUSED":send(job+"resume")
+            for label in ("Studio","canvas_ruby"):
+                expect(label+" COMPLETE 1562500/1562500 queued=0",28800)
+            elapsed=time.time()-float(stamp.read_text())
+            (lab/"time.txt").write_text(str(elapsed)+" "+hashlib.sha256((mods/jar.name).read_bytes()).hexdigest())
+        elif reopen:
             assert state=='COMPLETE'
             elapsed=0
-            for x,z in ((0,0),(-10000,-10000),(9999,9999)):
-                prefix='execute in oceancanvas:studio run '
-                send(prefix+f'forceload add {x} {z}')
-                marker=f'WATER_{x}_{z}'
-                for attempt in range(60):
-                    send(prefix+f'execute if block {x} 55 {z} minecraft:water run say {marker}')
-                    time.sleep(1)
-                    if marker in read():break
-                else:raise AssertionError(marker)
-                send(prefix+f'forceload remove {x} {z}')
+            dimensions=["studio"]
+            if dual:
+                send("oceancanvas manager workflow dimension ruby status")
+                expect("canvas_ruby COMPLETE 1562500/1562500 queued=0",60)
+                dimensions.append("canvas_ruby")
+            for target in dimensions:
+                for x,z in ((0,0),(-10000,-10000),(9999,9999)):
+                    prefix=f'execute in oceancanvas:{target} run '
+                    send(prefix+f'forceload add {x} {z}')
+                    marker=f'WATER_{x}_{z}_{target}'
+                    for attempt in range(60):
+                        send(prefix+f'execute if block {x} 55 {z} minecraft:water run say {marker}')
+                        time.sleep(1)
+                        if marker in read():break
+                    else:raise AssertionError(marker)
+                    send(prefix+f'forceload remove {x} {z}')
         else:
             if state=='IDLE':
                 send(cmd+'pregen')
