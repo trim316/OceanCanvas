@@ -1,0 +1,2 @@
+6a316566db2dbbe6b2d4f50f6b455f78eece1e8345c8af49e6dbc2cbe3d3795a  oceancanvas-26.2-v253.125.71.0.jar
+2a5657a4db3b2534a8294e43fbc61179a69ffddb835235f32993ca58c6fc249d  OceanCanvas-Studio-26.2.zip

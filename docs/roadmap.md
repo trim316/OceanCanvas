@@ -1,5 +1,19 @@
 # Release reconciliation for Minecraft Java 26.2
 
+## V1.17 for Minecraft Java 26.2
+
+[Installable JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.17/oceancanvas-26.2-v253.125.71.0.jar) | [Studio ZIP](https://github.com/trim316/OceanCanvas/releases/download/v1.17/OceanCanvas-Studio-26.2.zip) | [Commands](../release/v1.17/README.md) | [Evidence](../release-evidence/v1.17)
+
+Source c768cfb388314f35142c19f0421616edde315b4c. Install Java 25, Fabric Loader 0.19.3 and Fabric API 0.157.0+26.2 on client and server. Back up the stopped world and all data packs first.
+
+| Scope | V1.17 result | Boundary |
+|---|---|---|
+| Planning | Independent sheets, references, Blueprint, Atlas promotion and scoped package imports. A live client switched Ruby → Cove → Ruby. | The project book stays shared. One planning sheet per package. |
+| Migration | Schema 1 plan migration, packed Atlas stops, phase and milestone rows, editable blockers, and recovery from an archived V1.16 import. | Supported source schemas and intact archives only. |
+| Generation | Studio and Ruby generated concurrently on the published binary in 9,413.318 s combined. Both saves passed full chunk audits and restart checks. | Two new 20,000-square canvases on a completed Overworld. Vanilla sculk read diagnostics are documented in the evidence. |
+
+59 production tests passed. Secondary jobs share admission and checkpoint budgets. The structure template cache supports concurrent lookups. Planning sheets now carry an optional dimension key, absent for older Overworld sheets. Install matching versions on both sides and preserve all dimension data. Earlier sections below describe prior versions.
+
 ## V1.16 for Minecraft Java 26.2
 
 [Installable JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.16/oceancanvas-26.2-v253.125.70.0.jar) | [Studio ZIP](https://github.com/trim316/OceanCanvas/releases/download/v1.16/OceanCanvas-Studio-26.2.zip) | [Commands](../release/v1.16/README.md) | [Evidence](../release-evidence/v1.16)
