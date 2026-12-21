@@ -62,7 +62,10 @@ def log(name):
 def send(message):
     server.stdin.write(message+'\n');server.stdin.flush()
 with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as clientout:
-    server=subprocess.Popen(cmd+['-I',str(init),'acceptWorld'],cwd=runtime,stdin=subprocess.PIPE,text=True,stdout=out,stderr=subprocess.STDOUT)
+    extra=[]
+    if mode in ("edge","fault"):
+        extra=["-Dedge.lab="+lab.as_posix(),"-I",str(Path("scripts/native/edgeprobe/probe.gradle").resolve())]
+    server=subprocess.Popen(cmd+['-I',str(init)]+extra+['acceptWorld'],cwd=runtime,stdin=subprocess.PIPE,text=True,stdout=out,stderr=subprocess.STDOUT)
     try:
         for _ in range(120):
             if 'Done (' in log('server.log'):break
@@ -92,6 +95,9 @@ with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as cliento
             command(text+" "+key,result)
         red="dimension ruby "
         blue="dimension cove "
+        if mode=="edge":
+            send("execute in oceancanvas:canvas_ruby run forceload add 32 0 64 0")
+            for x in (2,4):expect(r"SCULK LOCAL PASS \["+str(x)+r", 0\]")
         if mode in ("atlas","again"):
             import json
             for name,prefix in (("ruby",red),("cove",blue)):
@@ -205,6 +211,22 @@ with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as cliento
             confirm(red+"policy Bay clear","Policy saved")
             command(red+"explain -1 -1","locked=true protectedBy= quietBy= ")
             confirm(red+"unlock -1 -1","locks=0")
+        if mode=="fault":
+            root=lab/"world/dimensions/minecraft/overworld/data/minecraft"
+            files=[root/"raids.dat",root/"chunk_tickets.dat"]
+            send("tick sprint 400")
+            expect("Sprint completed")
+            saved=[f.read_bytes() for f in files]
+            (lab/"inject-save-fault").touch()
+            send("save-all flush")
+            expect("OC test interrupted temporary write")
+            for f in files:expect("Could not save data to "+f.name)
+            expect("Saved the game")
+            assert saved==[f.read_bytes() for f in files]
+            assert not list(root.glob(".oc-save-*.tmp"))
+            for f in files:nbtlib.load(f)
+            print("ATOMIC RETENTION PASS")
+            (lab/"inject-save-fault").unlink()
         send("save-all flush")
         expect("Saved the game")
     finally:

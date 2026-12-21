@@ -1,0 +1,17 @@
+allprojects { afterEvaluate {
+ def lab = file(System.getProperty("edge.lab"))
+ def test = file("../scripts/native/edgeprobe")
+ tasks.register("compileEdge", JavaCompile) {
+   source = fileTree(test){include "*.java"}
+   classpath = configurations.compileClasspath
+   destinationDirectory=new File(lab,"classes")
+ }
+ tasks.register("edgeJar",Jar) {
+   dependsOn "compileEdge"
+   from new File(lab,"classes")
+   from test, {include "*.json"}
+   archiveFileName="edge-test.jar"
+   destinationDirectory=new File(lab,"mods")
+ }
+ tasks.named("acceptWorld"){ dependsOn "edgeJar" }
+} }

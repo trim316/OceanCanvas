@@ -1,0 +1,1 @@
+{"required":true,"package":"test.edge","compatibilityLevel":"JAVA_25","mixins":["EdgeProbe","WriteFault"],"injectors":{"defaultRequire":1}}

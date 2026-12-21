@@ -1,6 +1,6 @@
 {
   "required": true,
   "package": "net.oceancanvas.v2.mixin",
-  "mixins": ["GenerationStagesMixin", "GenerationBoundaryMixin", "SculkPatchMixin", "StorageFailureMixin"],
+  "mixins": ["GenerationStagesMixin", "GenerationBoundaryMixin", "SculkPatchMixin", "SavedDataCommitMixin", "StorageFailureMixin"],
   "injectors": {"defaultRequire": 1}
 }

@@ -79,6 +79,10 @@ public final class NativeCanvas {
     private final Admission admission=new Admission(System.getProperty("oceancanvas.profile","balanced"));
     private final Map<ChunkPos,Long> issued=new HashMap<>();
     private long tickStart, heldSince;
+    public static void savedDataFailure(Throwable error) {
+        var n=current;
+        if(n!=null)n.storageFailure=error;
+    }
     public static void ioFailure(MinecraftServer server, Throwable error) {
         var n=current;
         if (n!=null && n.server==server) n.storageFailure=error;
