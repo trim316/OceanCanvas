@@ -130,6 +130,21 @@ public final class CanvasCreationCheckpointTest {
                     || discovered.overlaps(dimension, new CanvasGeometry(0, 0, 1, 1))) {
                 throw new AssertionError("discovered inventory lost exact protection");
             }
+            var registry = new net.oceancanvas.v2.operation.CanvasOperationLeases();
+            var free = new CanvasGeometry(0, 0, 16, 16);
+            refuses(() -> CanvasProtection.admitCreation(registry, root, 261203, "26.2", dimension, a));
+            refuses(() -> CanvasProtection.admitCreation(registry, root, 261204, "26.2", dimension, free));
+            try (var held = CanvasProtection.admitCreation(registry, root, 261203, "26.2", dimension, free)) {
+                refuses(() -> CanvasProtection.admitCreation(registry, root, 261203, "26.2", dimension, free));
+                if (registry.tryAcquire(dimension, free).isPresent())
+                    throw new AssertionError("creation admission released before caller completion");
+            }
+            try (var regional = registry.tryAcquire(dimension, free).orElseThrow()) {
+                refuses(() -> CanvasProtection.admitCreation(registry, root, 261203, "26.2", dimension, free));
+            }
+            try (var held = CanvasProtection.admitCreation(registry, root, 261203, "26.2", dimension, free)) {
+                // Failed admissions and completed operations must not leak leases.
+            }
             refuses(() -> CanvasProtection.discover(root, 261204, "26.2"));
             refuses(() -> CanvasProtection.discover(root, 261203, "wrong-version"));
             Files.writeString(unexpected, "unknown inventory entry");
