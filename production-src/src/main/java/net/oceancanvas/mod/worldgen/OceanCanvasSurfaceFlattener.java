@@ -4129,7 +4129,7 @@ public final class OceanCanvasSurfaceFlattener {
 			net.minecraft.world.level.levelgen.structure.StructureStart start,
 			java.util.List<net.minecraft.world.level.levelgen.structure.BoundingBox> naturalStructureBounds,
 			java.util.List<net.minecraft.world.level.levelgen.structure.BoundingBox> newlyRelocatedBounds) {
-		if (start == null || !start.isValid()) {
+		if (start == null || start.getPieces().isEmpty()) {
 			return;
 		}
 		// Direct Java type check instead of a registry-key lookup
@@ -4156,7 +4156,7 @@ public final class OceanCanvasSurfaceFlattener {
 		// exists before relocation even attempts anything.
 		//
 		// The global-flag early return that used to sit at the very top
-		// of this method (before even checking start.isValid()/the
+		// of this method (before even checking !start.getPieces().isEmpty()/the
 		// structure type) moved to AFTER this bounding-box computation -
 		// real change needed once per-zone overrides were added: deciding
 		// "is this shipwreck protected" now needs to know WHERE it is
@@ -4299,7 +4299,7 @@ public final class OceanCanvasSurfaceFlattener {
 			net.minecraft.world.level.levelgen.structure.StructureStart start,
 			OceanCanvasStructureKind kind, Class<?> structureType,
 			java.util.List<net.minecraft.world.level.levelgen.structure.BoundingBox> preservedBounds) {
-		if (start == null || !start.isValid()) {
+		if (start == null || start.getPieces().isEmpty()) {
 			return;
 		}
 		if (!structureType.isInstance(start.getStructure())) {
@@ -4335,7 +4335,7 @@ public final class OceanCanvasSurfaceFlattener {
 			OceanCanvasStructureKind kind, Class<?> structureType,
 			java.util.List<net.minecraft.world.level.levelgen.structure.BoundingBox> newlyRelocatedBounds,
 			java.util.List<net.minecraft.world.level.levelgen.structure.BoundingBox> preservedBounds) {
-		if(start==null||!start.isValid()||!structureType.isInstance(start.getStructure()))return;
+		if(start==null||start.getPieces().isEmpty()||!structureType.isInstance(start.getStructure()))return;
 		var extent=pieceExtent(start);if(extent==null)return;
 		boolean enabled=structureKindEnabled(world,kind,extent);
 		if(!OceanCanvasActiveTerrainOperationBridge.coversStructureFootprint(extent)){
@@ -4447,7 +4447,7 @@ public final class OceanCanvasSurfaceFlattener {
 			net.minecraft.world.level.levelgen.structure.StructureStart start,
 			java.util.List<net.minecraft.world.level.levelgen.structure.BoundingBox> newlyRelocatedBounds,
 			java.util.List<net.minecraft.world.level.levelgen.structure.BoundingBox> preservedWholeBounds) {
-		if (start == null || !start.isValid()
+		if (start == null || start.getPieces().isEmpty()
 				|| !(start.getStructure() instanceof net.minecraft.world.level.levelgen.structure.structures.OceanMonumentStructure)) {
 			return;
 		}
@@ -4493,7 +4493,7 @@ public final class OceanCanvasSurfaceFlattener {
 			net.minecraft.world.level.levelgen.structure.StructureStart start,
 			java.util.List<net.minecraft.world.level.levelgen.structure.BoundingBox> newlyRelocatedBounds,
 			java.util.List<net.minecraft.world.level.levelgen.structure.BoundingBox> preservedWholeBounds) {
-		if (start == null || !start.isValid()) {
+		if (start == null || start.getPieces().isEmpty()) {
 			return;
 		}
 		if (!(start.getStructure()
@@ -11489,7 +11489,7 @@ public final class OceanCanvasSurfaceFlattener {
 	private static void addPreservedWholeBoundsReadOnly(ServerLevel world,
 			net.minecraft.world.level.levelgen.structure.StructureStart start, OceanCanvasProtectedData data,
 			java.util.List<net.minecraft.world.level.levelgen.structure.BoundingBox> preserved) {
-		if (start == null || !start.isValid()) return;
+		if (start == null || start.getPieces().isEmpty()) return;
 		discoverAndPreserveWholeBox(world, start, OceanCanvasStructureKind.OCEAN_RUIN,
 				net.minecraft.world.level.levelgen.structure.structures.OceanRuinStructure.class, preserved);
 		discoverAndPreserveWholeBox(world, start, OceanCanvasStructureKind.RUINED_PORTAL,
@@ -12027,8 +12027,7 @@ public final class OceanCanvasSurfaceFlattener {
 		int sizeY = maxY - minY + 1;
 		int sizeZ = maxZ - minZ + 1;
 		BlockPos captureOrigin = new BlockPos(minX, minY, minZ);
-		net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate template =
-				new net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate();
+		net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate template;
 		// Do not clone monument entities with the template. Elder guardians are
 		// structure-owned persistent entities; cloning the box and leaving the originals
 		// behind can duplicate or strand them at the natural Y. Capture blocks/block
@@ -12036,7 +12035,7 @@ public final class OceanCanvasSurfaceFlattener {
 		java.util.List<net.minecraft.world.entity.monster.ElderGuardian> elderGuardians = new java.util.ArrayList<>(
 				world.getEntitiesOfClass(net.minecraft.world.entity.monster.ElderGuardian.class,
 						new net.minecraft.world.phys.AABB(minX,minY,minZ,maxX+1,maxY+1,maxZ+1)));
-		template.fillFromWorld(world, captureOrigin, new net.minecraft.core.Vec3i(sizeX, sizeY, sizeZ), false,
+		template = net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.createFromWorld(world, captureOrigin, new net.minecraft.core.Vec3i(sizeX, sizeY, sizeZ), "OceanCanvas", false,
 				java.util.List.of());
 
 		OceanCanvasConfig config = OceanCanvasConfig.get();
@@ -12185,9 +12184,8 @@ public final class OceanCanvasSurfaceFlattener {
 		int sizeZ = maxZ - minZ + 1;
 		BlockPos captureOrigin = new BlockPos(minX, minY, minZ);
 
-		net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate template =
-				new net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate();
-		template.fillFromWorld(world, captureOrigin, new net.minecraft.core.Vec3i(sizeX, sizeY, sizeZ), true,
+		net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate template;
+		template = net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.createFromWorld(world, captureOrigin, new net.minecraft.core.Vec3i(sizeX, sizeY, sizeZ), "OceanCanvas", true,
 				java.util.List.of());
 
 		OceanCanvasConfig config = OceanCanvasConfig.get();
@@ -12314,14 +12312,13 @@ public final class OceanCanvasSurfaceFlattener {
 		int sizeZ = maxZ - minZ + 1;
 		BlockPos captureOrigin = new BlockPos(minX, minY, minZ);
 
-		net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate template =
-				new net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate();
+		net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate template;
 		// fillFromWorld's last param is a List<Block> to ignore during
 		// capture (NOT a nullable single Block, and not null-safe
 		// internally - it unconditionally calls .stream() on it) - an
 		// empty list means "don't ignore anything", which is what we
 		// want here anyway.
-		template.fillFromWorld(world, captureOrigin, new net.minecraft.core.Vec3i(sizeX, sizeY, sizeZ), true,
+		template = net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.createFromWorld(world, captureOrigin, new net.minecraft.core.Vec3i(sizeX, sizeY, sizeZ), "OceanCanvas", true,
 				java.util.List.of());
 
 		OceanCanvasConfig config = OceanCanvasConfig.get();

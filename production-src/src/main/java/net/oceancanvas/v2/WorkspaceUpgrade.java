@@ -201,7 +201,7 @@ final class WorkspaceUpgrade {
         var files=new LinkedHashMap<String,byte[]>();
         long total=0;
         for(String name:SOURCES){
-            var path=source.resolve(name+".dat");
+            var path=LegacyRecords.source(root,source,name);
             if(Files.notExists(path))continue;
             if(!Files.isRegularFile(path,LinkOption.NOFOLLOW_LINKS)||(total+=Files.size(path))>64000000)throw new IOException("Unsafe archive size");
             byte[] bytes=Files.readAllBytes(path);

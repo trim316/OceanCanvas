@@ -75,9 +75,9 @@ public final class OceanStructures {
         var structure=access.lookupOrThrow(Registries.STRUCTURE).getOrThrow(key);
         var source=new FixedBiomeSource(access.lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.DEEP_OCEAN));
         var start=structure.value().generate(structure,level.dimension(),access,context.generator(),source,
-            level.getChunkSource().randomState(),level.getStructureManager(),level.getSeed(),
-            chunk.getPos(),0,chunk,b->true);
-        if(start.isValid()) {
+            level.getChunkSource().randomState().createClimateSampler(net.minecraft.world.level.levelgen.densityfunction.SamplerContext.EMPTY_UNCACHED),level.getChunkSource().randomState(),level.getStructureTemplateManager(),level.getSeed(),
+            chunk.getPos(),chunk,b->true);
+        if(start!=null&&!start.getPieces().isEmpty()) {
             var bb=start.getBoundingBox();
             for(int x=bb.minX()>>4;x<=bb.maxX()>>4;x++)for(int z=bb.minZ()>>4;z<=bb.maxZ()>>4;z++){
                 var session=NativeCanvas.session();
@@ -114,14 +114,14 @@ public final class OceanStructures {
             var features=region.registryAccess().lookupOrThrow(Registries.PLACED_FEATURE);
             var origin=pos.getWorldPosition();
             long seed=region.getSeed() ^ pos.pack();
-            features.getOrThrow(net.minecraft.data.worldgen.placement.AquaticPlacements.SEAGRASS_NORMAL)
-                .value().placeWithBiomeCheck(region,generator,aquaticRandom(seed ^ 0x5EA60001L),origin);
-            features.getOrThrow(net.minecraft.data.worldgen.placement.AquaticPlacements.KELP_COLD)
-                .value().placeWithBiomeCheck(region,generator,aquaticRandom(seed ^ 0x4B454C50L),origin);
+            new net.minecraft.world.level.levelgen.placement.FeaturePlacer(region,generator).placeWithBiomeCheck(features.getOrThrow(net.minecraft.data.worldgen.placement.AquaticPlacements.SEAGRASS_NORMAL)
+                .value(),aquaticRandom(seed ^ 0x5EA60001L),origin);
+            new net.minecraft.world.level.levelgen.placement.FeaturePlacer(region,generator).placeWithBiomeCheck(features.getOrThrow(net.minecraft.data.worldgen.placement.AquaticPlacements.KELP_COLD)
+                .value(),aquaticRandom(seed ^ 0x4B454C50L),origin);
         }
         var limit=new BoundingBox(pos.getMinBlockX(),chunk.getMinY()+1,pos.getMinBlockZ(),
             pos.getMaxBlockX(),chunk.getMaxY(),pos.getMaxBlockZ());
-        for(var start:structures.startsForStructure(pos,s->ocean(s,region.getLevel()))) {
+        for(var start:structures.startsForStructure(pos.x(),pos.z(),s->ocean(s,region.getLevel()))) {
             if(!interior(region.getLevel(),start.getChunkPos())) continue;
             var random=RandomSource.create(region.getSeed() ^ pos.pack() ^ Long.rotateLeft(start.getChunkPos().pack(),17));
             start.placeInChunk(region,structures,generator,random,limit,pos);

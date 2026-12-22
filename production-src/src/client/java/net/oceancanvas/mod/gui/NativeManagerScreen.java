@@ -60,30 +60,30 @@ public final class NativeManagerScreen extends Screen {
         name.setMaxLength(16);
         name.setValue(old);
         name.setResponder(v->confirmation=null);
-        name.visible=page==1;
+        name.setVisible(page==1);
         String prior=coords==null?"":coords.getValue();
         coords=addRenderableWidget(new net.minecraft.client.gui.components.EditBox(font,width-130,128,119,16,Component.literal("Region X Z or X Z X Z")));
         coords.setMaxLength(20);
         coords.setValue(prior);
-        coords.visible=page==3;
+        coords.setVisible(page==3);
         String saved=anchorBox==null?"":anchorBox.getValue();
         anchorBox=addRenderableWidget(new net.minecraft.client.gui.components.EditBox(font,width-130,68,119,16,Component.literal("Structure block X Y Z")));
         anchorBox.setMaxLength(22);
         anchorBox.setValue(saved);
         anchorBox.setResponder(v->approved="");
-        anchorBox.visible=page==5;
+        anchorBox.setVisible(page==5);
         String studioText=studioInput==null?"":studioInput.getValue();
         studioInput=addRenderableWidget(new net.minecraft.client.gui.components.EditBox(font,10,67,width-20,16,Component.literal("Studio arguments")));
         studioInput.setMaxLength(100);
         studioInput.setValue(studioText);
         studioInput.setResponder(v->{studioToken="";studioRequest="";});
-        studioInput.visible=page==7;
+        studioInput.setVisible(page==7);
         String target=canvasName==null?"":canvasName.getValue();
         canvasName=addRenderableWidget(new net.minecraft.client.gui.components.EditBox(font,78,6,Math.min(155,width-221),16,Component.literal("Dimension name, blank for Studio")));
         canvasName.setMaxLength(32);
         canvasName.setValue(target);
         canvasName.setResponder(v->{studioRequest=studioToken="";note="Select status to inspect this dimension";});
-        canvasName.visible=page==7;
+        canvasName.setVisible(page==7);
         if(data==null)send("refresh");
     }
     @Override public void onClose(){minecraft.gui.setScreen(parent);}
@@ -91,7 +91,7 @@ public final class NativeManagerScreen extends Screen {
         net.oceancanvas.mod.planning.NativePlans.register();
         ProjectScreen.register();
         var key=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.oceancanvas.ui",
-            InputConstants.Type.KEYSYM,InputConstants.KEY_M,KeyMapping.Category.register(
+            InputConstants.Type.KEYBOARD,InputConstants.KEY_M,KeyMapping.Category.register(
             Identifier.fromNamespaceAndPath("oceancanvas","main"))));
         ClientPlayNetworking.registerGlobalReceiver(ManagerNetwork.TYPE,(p,ctx)->ctx.client().execute(()->{
             var mc=ctx.client();
@@ -224,8 +224,8 @@ public final class NativeManagerScreen extends Screen {
         }catch(IllegalArgumentException ex){note="Enter one or two region pairs inside the map.";}
     }
     private void tab(int i){
-        studioInput.visible=canvasName.visible=i==7;studioToken=studioRequest="";
-        page=i;confirmation=null;note="";name.visible=i==1;coords.visible=i==3;anchorBox.visible=i==5;approved="";setFocused(null);
+        studioInput.setVisible(i==7);canvasName.setVisible(i==7);studioToken=studioRequest="";
+        page=i;confirmation=null;note="";name.setVisible(i==1);coords.setVisible(i==3);anchorBox.setVisible(i==5);approved="";setFocused(null);
     }
     private void pick(java.util.function.IntPredicate test){
         resetView();
@@ -237,7 +237,8 @@ public final class NativeManagerScreen extends Screen {
         button(g,x,y,confirmation!=null && action.equals(op)?"Confirm "+op:title,
             enabled && data.operator() && !selection.isEmpty() && data.status().startsWith("COMPLETE")?()->edit(op):null);
     }
-    @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
+    @Override public void extractRenderState(GuiGraphicsExtractor g){
+        int mx=g.mouseX(),my=g.mouseY();float delta=minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         hits.clear();mouseX=mx;mouseY=my;
         int white=0xfff0faff, muted=0xffb3cbd6, mint=0xff64edce,x=width-132;
         g.fill(0,0,width,height,0xfa081b2a);
@@ -266,7 +267,7 @@ public final class NativeManagerScreen extends Screen {
                 String part=font.plainSubstrByWidth(result,width-22);
                 label(g,part,10,y,width-20,mint);result=result.substring(part.length());
             }
-            super.extractRenderState(g,mx,my,delta);
+            super.extractRenderState(g);
             return;
         }
         label(g,"OCEANCANVAS",9,5,81,mint);
@@ -434,7 +435,7 @@ public final class NativeManagerScreen extends Screen {
         label(g,confirmation!=null?"Confirm "+action+" for "+n+" region(s) "+pendingName:
             !note.isEmpty()?note:"Click to select   /   Shift: rectangle   /   Right click: toggle",9,height-11,width-18,white);
         }
-        super.extractRenderState(g,mx,my,delta);
+        super.extractRenderState(g);
     }
     @Override public boolean mouseClicked(MouseButtonEvent event,boolean twice){
         int x=(int)event.x(),y=(int)event.y();

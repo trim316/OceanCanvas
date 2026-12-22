@@ -2,8 +2,8 @@ package net.oceancanvas.v2;
 
 import java.io.IOException;
 import java.util.UUID;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -73,32 +73,32 @@ public record ManagerNetwork(int width, UUID revision, String grid, String zones
         CommandRegistrationCallback.EVENT.register((d,r,e)->{
             var command=Commands.literal("manager").executes(c->reply(c.getSource(),true,"",true));
 
-            command.then(Commands.literal("workflow").requires(NativeCanvas::admin)
-                .then(Commands.argument("request",StringArgumentType.greedyString()).executes(c->
-                    Maintenance.command(c.getSource(),StringArgumentType.getString(c,"request")))));
-            command.then(Commands.literal("health").requires(NativeCanvas::admin)
-                .then(Commands.argument("request",StringArgumentType.greedyString()).executes(c->{
+            command.then(Commands.literal("workflow").requires(NativeCanvas.adminPermission())
+                .then(Commands.argument("request",StringArgument.greedyString()).executes(c->
+                    Maintenance.command(c.getSource(),StringArgument.getString(c,"request")))));
+            command.then(Commands.literal("health").requires(NativeCanvas.adminPermission())
+                .then(Commands.argument("request",StringArgument.greedyString()).executes(c->{
                     var src=c.getSource();
-                    String message=WorldHealth.get().request(src,StringArgumentType.getString(c,"request"));
+                    String message=WorldHealth.get().request(src,StringArgument.getString(c,"request"));
                     return reply(src,false,message,true);
                 })));
             command.then(Commands.literal("refresh").executes(c->reply(c.getSource(),false,"",true)));
             for(String name:new String[]{"pause","resume"}){
-                command.then(Commands.literal(name).requires(NativeCanvas::admin).executes(c->{
+                command.then(Commands.literal(name).requires(NativeCanvas.adminPermission()).executes(c->{
                     int changed=NativeCanvas.session().pause(name.equals("pause"));
                     return reply(c.getSource(),false,changed==1?"Generation control updated":"Job is inactive",changed==1);
                 }));
             }
             for(String action:new String[]{"protect","unlock"}){
-                command.then(Commands.literal(action).requires(NativeCanvas::admin)
-                    .then(Commands.argument("x",IntegerArgumentType.integer(-20,19))
-                    .then(Commands.argument("z",IntegerArgumentType.integer(-20,19))
-                    .then(Commands.argument("revision",StringArgumentType.word()).executes(c->{
+                command.then(Commands.literal(action).requires(NativeCanvas.adminPermission())
+                    .then(Commands.argument("x",IntegerArgument.integer(-20,19))
+                    .then(Commands.argument("z",IntegerArgument.integer(-20,19))
+                    .then(Commands.argument("revision",StringArgument.word()).executes(c->{
                         if(!WorldHealth.get().writable(c.getSource()))return reply(c.getSource(),false,"Read only",false);
                         var session=NativeCanvas.session();
                         try{
-                            var target=new RegionJob.Region(IntegerArgumentType.getInteger(c,"x"),IntegerArgumentType.getInteger(c,"z"));
-                            var expected=UUID.fromString(StringArgumentType.getString(c,"revision"));
+                            var target=new RegionJob.Region(IntegerArgument.getInteger(c,"x"),IntegerArgument.getInteger(c,"z"));
+                            var expected=UUID.fromString(StringArgument.getString(c,"revision"));
                             session.completedIdentity();
                             session.protection.update(NativeCanvas.geometry(),target,expected,action.equals("protect"));
                             return reply(c.getSource(),false,"Region "+target+(action.equals("protect")?" protected":" unlocked"),true);

@@ -53,8 +53,8 @@ public final class RegionJob {
             in.readLong(); in.readLong();
             if(!in.readUTF().equals("minecraft:overworld")) throw new IOException("Overworld only");
             in.readLong();
-            if(!in.readUTF().equals("26.2") || !r.inside(new CanvasGeometry(in.readInt(),in.readInt(),in.readInt(),in.readInt())))
-                throw new IOException("Select a full region inside a 26.2 canvas");
+            if(!Set.of("26.2","26.4.1").contains(in.readUTF()) || !r.inside(new CanvasGeometry(in.readInt(),in.readInt(),in.readInt(),in.readInt())))
+                throw new IOException("Select a full region inside a supported canvas");
         }
         if(zip.getEntry(DIR+LOCKS)!=null) {
             try(var reader=new BufferedReader(new InputStreamReader(zip.getInputStream(zip.getEntry(DIR+LOCKS))))) {

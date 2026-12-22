@@ -125,7 +125,7 @@ public final class OceanCanvasStructureIntegrityScanner {
 
             for (var e : chunk.getAllStarts().entrySet()) {
                 StructureStart start = e.getValue();
-                if (start == null || !start.isValid() || !matching.contains(e.getKey())) continue;
+                if (start == null || start.getPieces().isEmpty() || !matching.contains(e.getKey())) continue;
                 if (start.getChunkPos().x() != cx || start.getChunkPos().z() != cz) continue; // owner only
                 long ownerRef = ChunkPos.pack(cx, cz);
                 if (rule == Rule.NEVER) {
@@ -163,7 +163,7 @@ public final class OceanCanvasStructureIntegrityScanner {
                         continue;
                     }
                     StructureStart ownerStart = ownerChunk.getStartForStructure(structure);
-                    if (ownerStart == null || !ownerStart.isValid() || ownerStart.getChunkPos().x()!=ox || ownerStart.getChunkPos().z()!=oz) {
+                    if (ownerStart == null || ownerStart.getPieces().isEmpty() || ownerStart.getChunkPos().x()!=ox || ownerStart.getChunkPos().z()!=oz) {
                         if (orphanReferenceKeys.add(refKey)) {
                             orphanRefs++;
                             add(findings, new Finding("ERROR","OC-S202",kind,cx,cz,"Structure reference points to missing/invalid owner "+ox+","+oz+"."));
@@ -196,9 +196,9 @@ public final class OceanCanvasStructureIntegrityScanner {
             try {
                 Structure structure=holder.value();
                 StructureStart attempt=structure.generate(holder,world.dimension(),world.registryAccess(),generator,
-                        generator.getBiomeSource(),state.randomState(),world.getStructureManager(),world.getSeed(),
-                        candidate.chunk(),0,world,structure.biomes()::contains);
-                if(attempt!=null && attempt.isValid()) {
+                        generator.getBiomeSource(),state.randomState().createClimateSampler(net.minecraft.world.level.levelgen.densityfunction.SamplerContext.EMPTY_UNCACHED),state.randomState(),world.getStructureTemplateManager(),world.getSeed(),
+                        candidate.chunk(),world,structure.biomes()::contains);
+                if(attempt!=null && !attempt.getPieces().isEmpty()) {
                     return footprintFitsZone(world,zone,attempt.getBoundingBox())?1:0;
                 }
             } catch (RuntimeException ex) { threw=true; }
@@ -233,7 +233,7 @@ public final class OceanCanvasStructureIntegrityScanner {
     private static StructureStart firstValidStart(net.minecraft.world.level.chunk.LevelChunk chunk, List<Holder<Structure>> alternatives) {
         for (Holder<Structure> holder : alternatives) {
             StructureStart start = chunk.getStartForStructure(holder.value());
-            if (start != null && start.isValid()) return start;
+            if (start != null && !start.getPieces().isEmpty()) return start;
         }
         return null;
     }

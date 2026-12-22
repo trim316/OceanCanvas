@@ -37,8 +37,8 @@ final class RecoveryData {
         for(String id:tags.keySet()){
             var tag=tags.getCompound(id).orElseThrow();
             if("INVALID".equals(tag.getStringOr("id","")))continue;
-            var start=StructureStart.loadStaticStart(context,tag,level.getSeed());
-            require(start!=null&&start.isValid()&&pos.equals(start.getChunkPos())&&
+            var start=StructureStart.load(context,tag,level.getSeed(),registry.getValue(net.minecraft.resources.Identifier.parse(id)));
+            require(start!=null&&!start.getPieces().isEmpty()&&pos.equals(start.getChunkPos())&&
                 id.equals(registry.getKey(start.getStructure()).toString())&&
                 start.getPieces().size()==tag.getListOrEmpty("Children").size(),"Invalid structure start");
             starts.put(start.getStructure(),start);

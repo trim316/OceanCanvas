@@ -8,7 +8,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.oceancanvas.mod.planning.*;
@@ -328,7 +328,7 @@ public final class PlanningScreen extends Screen {
                 if(x1<0||y1<0||x0>=panel()||y0>=height||x0>=x1||y0>=y1)continue;
                 var tex=OceanCanvasReferenceTextureCache.texture(a.cacheId(),lod,u/256,v/256,preview?1:r.opacity());
                 if(tex!=null){
-                    g.blit(RenderPipelines.GUI_TEXTURED,tex,x0,y0,0,0,x1-x0,y1-y0,tw,th,256,256);
+                    g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED,tex,x0,y0,0,0,x1-x0,y1-y0,tw,th,256,256);
                     tileCount++;if(lens)lensTiles++;
                 }
             }
@@ -544,7 +544,8 @@ public final class PlanningScreen extends Screen {
             pair(g,7,"Next path",()->next(false),"Scale lab",()->tab=7);
         }
     }
-    @Override public void extractRenderState(GuiGraphicsExtractor g,int mouseX,int mouseY,float delta){
+    @Override public void extractRenderState(GuiGraphicsExtractor g){
+        int mouseX=g.mouseX(),mouseY=g.mouseY();float delta=minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         buttons.clear();tileCount=0;mx=mouseX;my=mouseY;
         g.fill(0,0,width,height,0xfc091d2e);g.fill(0,0,width,22,0xff102e40);
         int tw=Math.min(78,(width-32)/6);
@@ -613,7 +614,7 @@ public final class PlanningScreen extends Screen {
             };
             default -> "Click to draw. Drag handles. Right drag to pan. Scroll to zoom.";
         }:message,5,height-11,width-10,INK);
-        super.extractRenderState(g,mouseX,mouseY,delta);
+        super.extractRenderState(g);
     }
     private static final String[] TOOLS={"Point","Brush","Lasso","Rectangle","Handles","Close path","Join paths"};
     private static final String[] COMBINE={"Replace","Add","Subtract","Intersect"};

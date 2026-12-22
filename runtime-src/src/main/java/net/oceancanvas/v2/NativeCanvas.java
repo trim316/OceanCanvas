@@ -163,8 +163,8 @@ public final class NativeCanvas {
         });
         CommandRegistrationCallback.EVENT.register((d,r,e) -> d.register(Commands.literal("oceancanvas")
             .then(StructureRepair.command())
-            .then(Commands.literal("pause").requires(NativeCanvas::admin).executes(c -> current.pause(true)))
-            .then(Commands.literal("resume").requires(NativeCanvas::admin).executes(c -> current.pause(false)))
+            .then(Commands.literal("pause").requires(NativeCanvas.adminPermission()).executes(c -> current.pause(true)))
+            .then(Commands.literal("resume").requires(NativeCanvas.adminPermission()).executes(c -> current.pause(false)))
             .then(Commands.literal("status").executes(c -> {
                 c.getSource().sendSuccess(() -> Component.literal(current.status()), false);
                 return 1;
@@ -188,9 +188,12 @@ public final class NativeCanvas {
     }
 
     static boolean admin(net.minecraft.commands.CommandSourceStack source) {
+        return adminPermission().test(source);
+    }
+    static java.util.function.Predicate<net.minecraft.commands.CommandSourceStack> adminPermission(){
         return net.fabricmc.fabric.api.permission.v1.PermissionPredicates.require(
             net.fabricmc.fabric.api.permission.v1.PermissionNode.of("oceancanvas","command/generation"),
-            net.minecraft.server.permissions.PermissionLevel.ADMINS).test(source);
+            net.minecraft.server.permissions.PermissionLevel.ADMINS);
     }
     int pause(boolean value) {
         if (state.equals("FAILED") || state.equals("COMPLETE")) return 0;
@@ -221,7 +224,15 @@ public final class NativeCanvas {
                 throw new IllegalStateException("Unconfirmed or protected region operation");
         }
         var options=s.getWorldGenSettings().options();
-        var spec=new CanvasCreationCheckpoint.Spec("minecraft:overworld",options.seed(),"26.2",original,PLAN,options.generateStructures(),rules);
+        String originVersion="26.4.1";
+        if(Files.isRegularFile(dir.resolve("creation.saved"))){
+            try(var receipt=new java.io.DataInputStream(Files.newInputStream(dir.resolve("creation.saved")))){
+                receipt.readInt();receipt.readLong();receipt.readLong();receipt.readUTF();receipt.readLong();
+                originVersion=receipt.readUTF();
+                if(!Set.of("26.2","26.4.1").contains(originVersion))throw new java.io.IOException("Unknown creation version");
+            }
+        }
+        var spec=new CanvasCreationCheckpoint.Spec("minecraft:overworld",options.seed(),originVersion,original,PLAN,options.generateStructures(),rules);
         CanvasCreationCheckpoint initial;
         structures=StructurePolicy.open(dir);
         if (Files.exists(dir.resolve("creation.intent"))) {
@@ -352,7 +363,7 @@ public final class NativeCanvas {
     }
     public static void fillOcean(ServerLevel level,ChunkAccess chunk) {
         var ocean=level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.OCEAN);
-        chunk.fillBiomesFromNoise((x,y,z,s)->ocean,level.getChunkSource().randomState().sampler());
+        chunk.fillBiomes((x,y,z)->ocean);
         chunk.markUnsaved();
     }
 
@@ -547,7 +558,7 @@ public final class NativeCanvas {
         if(area.coverage(c.getPos().x(),c.getPos().z())==CanvasGeometry.Coverage.PARTIAL) return;
         var pos=c.getPos().getMiddleBlockPosition(62);
         if((!structure && (!c.getBlockState(pos).is(Blocks.WATER) || !c.getBlockState(pos.above()).isAir()))
-            || !c.getNoiseBiome(pos.getX()>>2,15,pos.getZ()>>2).is(Biomes.OCEAN))
+            || !c.getBiome(pos.getX(),60,pos.getZ()).is(Biomes.OCEAN))
             throw new IllegalStateException("Surface or biome "+pos);
     }
 }

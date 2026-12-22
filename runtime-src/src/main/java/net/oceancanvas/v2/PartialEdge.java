@@ -47,9 +47,9 @@ final class PartialEdge {
             }
             section.recalcBlockCounts();
         }
-        // A biome cell is 4x4. Keep the original biome on shared cells.
+        // 26.4 resolves biomes at block positions.
         var ocean=level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.OCEAN);
-        chunk.fillBiomesFromNoise((x,y,z,s)->area.contains(x*4,z*4) && area.contains(x*4+3,z*4+3)
-            ? ocean : chunk.getNoiseBiome(x,y,z),level.getChunkSource().randomState().sampler());
+        chunk.fillBiomes((x,y,z)->area.contains(x,z)
+            ? ocean : chunk.getBiome(x,y,z));
     }
 }

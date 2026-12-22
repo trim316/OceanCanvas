@@ -61,11 +61,16 @@ warnings={p for p in reads|spawners if min(p)>=-radius and max(p)<radius and inc
 print('Checking worldgen diagnostics',len(warnings),'inside',len((reads|spawners)-warnings),'outside',flush=True)
 touched=set()
 ocean=b'biomes\t\x00\x07palette\x08\x00\x00\x00\x01\x00\x0fminecraft:ocean\x00'
-def cells(tag,count):
+def state_name(v):
+ if isinstance(v,str):return str(v)
+ for key in ('Name','id',''):
+  if key in v:return str(v[key])
+ raise ValueError('Unknown palette entry')
+def cells(tag,count,biome=False):
  import numpy as np
- palette=[str(v['Name']) if count==4096 else str(v) for v in tag['palette']]
+ palette=[state_name(v) if count==4096 and not biome else str(v) for v in tag['palette']]
  if len(palette)==1:return np.full(count,palette[0],dtype=object)
- bits=max(4 if count==4096 else 1,(len(palette)-1).bit_length())
+ bits=max(4 if count==4096 and not biome else 1,(len(palette)-1).bit_length())
  shifts=np.arange(64//bits,dtype=np.uint64)*bits
  indices=((np.array(tag['data'],dtype=np.int64).view(np.uint64)[:,None]>>shifts)&((1<<bits)-1)).flatten()[:count]
  return np.asarray(palette,dtype=object)[indices]
@@ -85,7 +90,10 @@ def edge(n,x,z):
   states=cells(section['block_states'],4096).reshape(16,16,16)[:,mask]
   expected=np.asarray(['minecraft:'+('bedrock' if y==-64 else 'stone' if y<40 else 'sand' if y==40 else 'water' if y<=62 else 'air') for y in range(start,start+16)])
   assert np.all(states==expected[:,None]),(x,z,start,'masked terrain')
-  biomes=cells(section['biomes'],64).reshape(4,4,4)
+  if 'status' in n:
+   biomes=cells(section['biomes'],4096,True).reshape(16,16,16)
+   qmask=mask
+  else:biomes=cells(section['biomes'],64).reshape(4,4,4)
   assert np.all(biomes[:,qmask]=='minecraft:ocean'),(x,z,start,'masked biome')
   checked+=1
  assert checked==24
@@ -138,7 +146,7 @@ def verify_sky(n,x,z):
  water=np.isin(b[:15],['minecraft:water','minecraft:kelp','minecraft:kelp_plant','minecraft:seagrass','minecraft:tall_seagrass'])
  open_water=mask & water.all(axis=0) & (b[15]=='minecraft:air')
  for y in range(4,20):
-  if any(str(item['Name'])!='minecraft:air' for item in sec[y]['block_states']['palette']):
+  if any(state_name(item)!='minecraft:air' for item in sec[y]['block_states']['palette']):
    open_water &= (cells(sec[y]['block_states'],4096).reshape(16,16,16)=='minecraft:air').all(axis=0)
  assert np.all(v[:,open_water]>=axis[:,None]),(x,z,'dark open water')
  # Extra light in water must have a brighter adjacent source, including
@@ -166,7 +174,7 @@ for rz in range(-radius//32, (radius-1)//32+1):
    length,kind=struct.unpack_from('>IB',blob,off)
    assert kind==2,(x,z,kind)
    data=zlib.decompress(blob[off+5:off+4+length])
-   assert b'\x00\x06Status\x00\x0eminecraft:full' in data and b'\x00\x09isLightOn\x01' in data,(x,z,'status')
+   assert any(k+b'\x00\x0eminecraft:full' in data for k in (b'\x00\x06Status',b'\x00\x06status')) and b'\x00\x09isLightOn\x01' in data,(x,z,'status')
    boundary=size%32!=0 and (x in (-radius,radius-1) or z in (-radius,radius-1))
    if boundary:
     covered+=edge(nbtlib.File.parse(io.BytesIO(data)),x,z)
@@ -193,7 +201,7 @@ for rz in range(-radius//32, (radius-1)//32+1):
      assert not n['block_entities'],(x,z,'block entity')
      for s in n['sections']:
       for b in s.get('block_states',{}).get('palette',[]):
-       assert b['Name'] in {'minecraft:air','minecraft:water','minecraft:sand','minecraft:bedrock','minecraft:stone','minecraft:kelp','minecraft:kelp_plant','minecraft:seagrass','minecraft:tall_seagrass'},(x,z,b)
+       assert state_name(b) in {'minecraft:air','minecraft:water','minecraft:sand','minecraft:bedrock','minecraft:stone','minecraft:kelp','minecraft:kelp_plant','minecraft:seagrass','minecraft:tall_seagrass'},(x,z,b)
      touched.add((x,z))
     if not n['structures']['References']:
      section=next(s for s in n['sections'] if s['Y']==3)

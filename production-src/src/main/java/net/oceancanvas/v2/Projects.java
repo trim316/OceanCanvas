@@ -166,9 +166,9 @@ public final class Projects {
                     index=Math.clamp(Integer.parseInt(q.body),0,book.history.size()-1);
                 }else if(!edit)message="Operator and healthy storage required";
                 else if(!q.revision.equals(Integer.toString(book.sequence)))message="Stale project. Reload first.";
-                else if(q.action.equals("bundle")||q.action.equals("bundleImages")){
+                else if(Set.of("bundle","bundleImages","timeline").contains(q.action)){
                     try{
-                        ServerPlayNetworking.send(player,new Snapshot(true,q.action,bundle(c.server(),last)));
+                        ServerPlayNetworking.send(player,new Snapshot(true,q.action,bundle(c.server(),book,q.action.equals("timeline"))));
                         return;
                     }catch(IllegalArgumentException ex){message="Cannot export all sheets. Check size and plan versions.";}
                 }
@@ -229,9 +229,14 @@ public final class Projects {
     static Book load(Path file)throws java.io.IOException{
         require(Files.size(file)<8_000_000);
         var book=JSON.fromJson(Files.readString(file),Book.class);
+        return validateBook(book);
+    }
+    private static Book validateBook(Book book){
         require(book.schema==1 && book.next>0 && book.sequence>=0 && !book.history.isEmpty() && book.history.size()<=32);
         for(Frame f:book.history){
             require(validScope(f.dimension));
+            require(f.event!=null&&f.event.length()<=512&&f.time>=0);
+            require(f.active==0||f.items.stream().anyMatch(t->t.id==f.active&&t.kind==Kind.PROJECT));
             validate(f.items);
             require(f.grid.matches("[ELVC]+") && f.grid.length()<=1600 && f.zones.length()<=27200);
             require(f.zones.split(",",-1).length==f.grid.length());
@@ -284,13 +289,36 @@ public final class Projects {
         }
         path.remove(t.id);done.add(t.id);
     }
-    public record Package(String format,List<Item> items,int active,PlanChannel.Sheet plans,List<PlanChannel.Sheet> sheets){
+    public record Package(String format,List<Item> items,int active,PlanChannel.Sheet plans,List<PlanChannel.Sheet> sheets,String timeline){
+        public Package(String format,List<Item> items,int active,PlanChannel.Sheet plans,List<PlanChannel.Sheet> sheets){
+            this(format,items,active,plans,sheets,null);
+        }
         public Package(String format,List<Item> items,int active,PlanChannel.Sheet plans){this(format,items,active,plans,null);}
         public List<PlanChannel.Sheet> layers(){
             return sheets!=null?sheets:plans==null?List.of():List.of(plans);
         }
     }
-    private static String bundle(net.minecraft.server.MinecraftServer server,Frame frame){
+    static String encodeHistory(Book book){
+        try{
+            var bytes=new java.io.ByteArrayOutputStream();
+            try(var gzip=new java.util.zip.GZIPOutputStream(bytes)){
+                gzip.write(JSON.toJson(book).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            return Base64.getEncoder().encodeToString(bytes.toByteArray());
+        }catch(java.io.IOException e){throw new IllegalArgumentException(e);}
+    }
+    public static Book history(Package pack){
+        try(var in=new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(Base64.getDecoder().decode(pack.timeline)))){
+            byte[] data=in.readNBytes(8_000_000);
+            require(data.length<8_000_000);
+            Book book=validateBook(JSON.fromJson(new String(data,java.nio.charset.StandardCharsets.UTF_8),Book.class));
+            require(book.next<1_000_000_000&&book.history.getFirst().items.equals(pack.items)
+                &&book.history.getFirst().active==pack.active);
+            return book;
+        }catch(java.io.IOException|RuntimeException e){throw new IllegalArgumentException(e);}
+    }
+    private static String bundle(net.minecraft.server.MinecraftServer server,Book book,boolean history){
+        Frame frame=book.history.getFirst();
         var sheets=new ArrayList<PlanChannel.Sheet>();
         for(var level:server.getAllLevels()){
             String scope=level==server.overworld()?null:level.dimension().identifier().toString();
@@ -300,7 +328,7 @@ public final class Projects {
             if(!data.objects().isEmpty()||!data.referenceLayers().isEmpty())
                 sheets.add(new PlanChannel.Sheet(data.objects(),data.referenceLayers(),scope));
         }
-        String body=JSON.toJson(new Package("OceanCanvas/2",frame.items,frame.active,null,sheets));
+        String body=JSON.toJson(new Package(history?"OceanCanvas/3":"OceanCanvas/2",frame.items,frame.active,null,sheets,history?encodeHistory(book):null));
         unpack(body);
         return body;
     }
@@ -365,11 +393,14 @@ public final class Projects {
         require(json.length()<=150000 && json.getBytes(java.nio.charset.StandardCharsets.UTF_8).length<=480000);
         var pack=JSON.fromJson(json,Package.class);
         require(pack!=null&&pack.items!=null);
-        require("OceanCanvas/1".equals(pack.format)&&pack.sheets==null
+        if(pack.timeline!=null){
+            require("OceanCanvas/3".equals(pack.format)&&pack.sheets!=null&&pack.plans==null);
+            history(pack);
+        }else require("OceanCanvas/1".equals(pack.format)&&pack.sheets==null
                 ||"OceanCanvas/2".equals(pack.format)&&pack.sheets!=null&&pack.plans==null);
         validate(pack.items);
         var scopes=new HashSet<String>();
-        boolean content=!pack.items.isEmpty();
+        boolean content=pack.timeline!=null||!pack.items.isEmpty();
         for(var sheet:pack.layers()){
             require(sheet!=null&&scopes.add(sheet.worldKey()));
             checkSheet(sheet);
@@ -393,6 +424,11 @@ public final class Projects {
         switch(q.action){
             case "import" -> {
                 var pack=unpack(q.body);
+                if(pack.timeline!=null){
+                    require(book.next==1&&book.sequence==0&&book.history.size()==1&&last.items.isEmpty());
+                    var source=history(pack);
+                    return new Book(1,1,source.next,source.history);
+                }
                 Map<Integer,Integer> ids=new HashMap<>();
                 ids.put(0,0);
                 for(var t:pack.items)ids.put(t.id,next++);

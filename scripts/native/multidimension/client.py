@@ -17,6 +17,8 @@ shutil.copyfile(runtime.parent/'production-src/src/main/resources/assets/oceanca
 bundle=len(sys.argv)>4 and sys.argv[4]=="bundle"
 merge=len(sys.argv)>4 and sys.argv[4]=="merge"
 if sys.argv[4:]==["repair"]:(client/"repair-test").touch()
+timeline="timeline" in sys.argv[4:]
+if timeline:(client/"timeline-test").touch()
 if bundle:(client/"bundle-test").touch()
 if merge and (base/"world/oceancanvas-native/canvas_ruby/rate-v1").exists():
     shutil.copyfile(base/"world/oceancanvas-native/canvas_ruby/rate-v1",client/"expected-rate")
@@ -26,8 +28,20 @@ if plans:(client/"plans-test").touch()
 atlas=sys.argv[4:]==["atlas"]
 if atlas:(client/"atlas-test").touch()
 shutil.copytree(base/'world',lab/'world')
+if timeline and bundle:
+    import json,uuid
+    record=dict(id=1,kind="JOURNAL",title="Harbor",note="future dock",x=5,y=64,z=6,parent=0,needs=0,stage="RESERVED",extraNeeds=[],dimension="oceancanvas:canvas_ruby")
+    frame=dict(event="Harbor",time=100,items=[record],active=0,grid="E",zones="",dimension="oceancanvas:canvas_ruby")
+    book=dict(schema=1,next=2,sequence=1,history=[frame,dict(frame,event="Start",time=0,items=[])])
+    native=lab/"world/oceancanvas-native"
+    assert not (native/"projects-v1.json").exists()
+    (native/"projects-v1.json").write_text(json.dumps(book))
+    world=str(uuid.UUID(bytes=(native/"creation.saved").read_bytes()[4:20]))
+    photos=client/"oceancanvas/journal"/world/"canvas_ruby/screenshots"
+    photos.mkdir(parents=True)
+    shutil.copy2(client/"oceancanvas/imports/chart.png",photos/("entry-1-"+str(uuid.uuid4())+".png"))
 shutil.copy2(base/'eula.txt',lab)
-(lab/'server.properties').write_text(f'level-name=world\nlevel-seed=4182026\nserver-ip=127.0.0.1\nserver-port={port}\nonline-mode=false\ngamemode=creative\nview-distance=3\nsimulation-distance=2\npause-when-empty-seconds=-1\n')
+(lab/'server.properties').write_text(f'level-name=world\nlevel-seed=4182026\nwhite-list=false\nserver-ip=127.0.0.1\nserver-port={port}\nonline-mode=false\ngamemode=creative\nview-distance=3\nsimulation-distance=2\npause-when-empty-seconds=-1\n')
 (client/'options.txt').write_text('tutorialStep:none\nonboardAccessibility:false\nguiScale:2\nrenderDistance:7\nmaxFps:30\nmusic:0.0\n')
 init=lab/'server.gradle'
 init.write_text((base/('harness.gradle' if (base/'harness.gradle').exists() else 'server.gradle')).read_text().replace(base.as_posix(),lab.as_posix()).replace('5G','2G'))
@@ -77,7 +91,7 @@ if bundle:
     import json
     with ZipFile(next((client/"oceancanvas/packages").glob("*.oceanproject"))) as z:
         pack=json.loads(z.read("project.json"))
-        assert pack["format"]=="OceanCanvas/2" and len(pack["sheets"])==2 and len(z.namelist())==2
+        assert pack["format"]==("OceanCanvas/3" if timeline else "OceanCanvas/2") and len(pack["sheets"])==2 and len(z.namelist())==(3 if timeline else 2)
 if merge:
     import nbtlib
     for name in ("ruby","cove"):
@@ -90,4 +104,11 @@ if merge:
     assert (lab/"world"/cove).exists()==(base/"world"/cove).exists()
     if (base/"world"/cove).exists():assert (lab/"world"/cove).read_bytes()==(base/"world"/cove).read_bytes()
     assert not list(root.glob("expand-*.txt"))
+    if timeline:
+        import json
+        history=json.loads((root/"projects-v1.json").read_text())["history"]
+        assert [f["event"] for f in history]==["Harbor","Start"]
+        photo,=(client/"oceancanvas/journal").glob("*/canvas_ruby/screenshots/entry-1-*.png")
+        assert photo.read_bytes()==(client/"oceancanvas/imports/chart.png").read_bytes()
+        print("TIMELINE AND MEDIA PASS")
     print("BUNDLE SAVE AND ISOLATION PASS")

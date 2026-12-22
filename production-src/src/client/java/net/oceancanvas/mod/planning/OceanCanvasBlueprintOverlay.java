@@ -8,13 +8,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalDouble;
 
-import com.mojang.blaze3d.PrimitiveTopology;
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.GpuTextureView;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -25,12 +25,12 @@ import org.joml.Vector4f;
 
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelTerrainRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.StagedVertexBuffer;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -70,12 +70,9 @@ public final class OceanCanvasBlueprintOverlay {
     private record CachedVectorGeometry(String signature,List<int[]> points,double minX,double minZ,double maxX,double maxZ) { }
 
     /** Vanilla depth-tested translucent debug-filled pipeline. */
-    private static final RenderPipeline SURFACE_PIPELINE = RenderPipelines.DEBUG_FILLED_BOX;
+    private static final RenderPipeline SURFACE_PIPELINE = RenderPipelines.debugPrimitive(new RenderPipelines.DebugPrimitiveParameters(net.minecraft.client.renderer.pipeline.variant.DebugPrimitiveRenderPipelineVariant.QUADS,null));
     /** Same Blaze3D pipeline family, but deliberately without a depth/stencil attachment for X-Ray guides. */
-    private static final RenderPipeline XRAY_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
-            .withLocation(Identifier.fromNamespaceAndPath(OceanCanvas.MOD_ID,"pipeline/blueprint_xray"))
-            .withDepthStencilState(Optional.empty())
-            .build();
+    private static final RenderPipeline XRAY_PIPELINE = RenderPipelines.gui(new RenderPipelines.GuiParameters(net.minecraft.client.renderer.pipeline.variant.GuiRenderPipelineVariant.DEFAULT));
     private static final StagedVertexBuffer STAGED_BUFFER = new StagedVertexBuffer(() -> "Ocean Canvas Blueprint", RenderType.SMALL_BUFFER_SIZE);
     private static final StagedVertexBuffer TEXTURE_BUFFER = new StagedVertexBuffer(() -> "Ocean Canvas Blueprint References", RenderType.SMALL_BUFFER_SIZE);
     private static final Map<String,CachedVectorGeometry> VECTOR_GEOMETRY_CACHE = java.util.Collections.synchronizedMap(
@@ -114,7 +111,7 @@ public final class OceanCanvasBlueprintOverlay {
         if(registered)return;
         registered=true;
         LevelExtractionEvents.END_EXTRACTION.register(OceanCanvasBlueprintOverlay::extract);
-        LevelRenderEvents.AFTER_TRANSLUCENT_TERRAIN.register(OceanCanvasBlueprintOverlay::draw);
+        LevelRenderEvents.AFTER_RENDER_PASS.register(OceanCanvasBlueprintOverlay::draw);
     }
 
     private static boolean visibleDimension(){
@@ -178,7 +175,7 @@ public final class OceanCanvasBlueprintOverlay {
         frameState=new FrameState(List.copyOf(out),List.copyOf(referenceTiles),camera);
     }
 
-    private static void draw(LevelRenderContext context){
+    private static void draw(LevelTerrainRenderContext context){
         FrameState frame=frameState;
         if(!enabled||comparisonHidden||(frame.segments().isEmpty()&&frame.referenceTiles().isEmpty()))return;
         drawReferenceTiles(context,frame);
@@ -202,13 +199,13 @@ public final class OceanCanvasBlueprintOverlay {
         STAGED_BUFFER.endFrame();
     }
 
-    private static DrawPass buildDraw(LevelRenderContext context,FrameState frame,RenderPipeline pipeline,float alphaScale){
+    private static DrawPass buildDraw(LevelTerrainRenderContext context,FrameState frame,RenderPipeline pipeline,float alphaScale){
         VertexFormat format=pipeline.getVertexFormatBinding(0);
         if(format==null)return null;
         PrimitiveTopology primitive=pipeline.getPrimitiveTopology();
         StagedVertexBuffer.Draw draw=STAGED_BUFFER.appendDraw(format,primitive,primitive==PrimitiveTopology.QUADS?RenderSystem.getProjectionType().vertexSorting():null);
         VertexConsumer builder=STAGED_BUFFER.getVertexBuilder(draw);
-        PoseStack matrices=context.poseStack();
+        PoseStack matrices=new PoseStack();
         matrices.pushPose();
         Vec3 camera=context.levelState().cameraRenderState.pos;
         matrices.translate(-camera.x,-camera.y,-camera.z);
@@ -276,20 +273,20 @@ public final class OceanCanvasBlueprintOverlay {
         double rw=w*c+h*ss,rh=h*c+w*ss;return new double[]{cx-rw*0.5,cz-rh*0.5,cx+rw*0.5,cz+rh*0.5};
     }
 
-    private static void drawReferenceTiles(LevelRenderContext context,FrameState frame){
+    private static void drawReferenceTiles(LevelTerrainRenderContext context,FrameState frame){
         if(frame.referenceTiles().isEmpty())return;
         List<TextureDraw> draws=new ArrayList<>(frame.referenceTiles().size()*(depthMode==DepthMode.HYBRID?2:1));
-        PoseStack matrices=context.poseStack();Vec3 camera=context.levelState().cameraRenderState.pos;
+        PoseStack matrices=new PoseStack();Vec3 camera=context.levelState().cameraRenderState.pos;
         matrices.pushPose();matrices.translate(-camera.x,-camera.y,-camera.z);Matrix4fc pose=matrices.last().pose();
         for(ReferenceTile tile:frame.referenceTiles()){
             Identifier texture=OceanCanvasReferenceTextureCache.texture(tile.cacheId(),tile.lod(),tile.tileX(),tile.tileY(),tile.opacity());
             if(texture==null)continue;
             switch(depthMode){
-                case SURFACE -> appendTexturedTile(draws,pose,tile,RenderPipelines.END_SKY,texture,1F);
-                case XRAY -> appendTexturedTile(draws,pose,tile,RenderPipelines.GUI_TEXTURED,texture,0.72F);
+                case SURFACE -> appendTexturedTile(draws,pose,tile,RenderPipelines.sky(new RenderPipelines.SkyParameters(net.minecraft.client.renderer.SkyRenderer.SkyElement.END_SKY)),texture,1F);
+                case XRAY -> appendTexturedTile(draws,pose,tile,RenderPipelines.gui(new RenderPipelines.GuiParameters(net.minecraft.client.renderer.pipeline.variant.GuiRenderPipelineVariant.TEXTURED)),texture,0.72F);
                 case HYBRID -> {
-                    appendTexturedTile(draws,pose,tile,RenderPipelines.END_SKY,texture,0.88F);
-                    appendTexturedTile(draws,pose,tile,RenderPipelines.GUI_TEXTURED,texture,0.16F);
+                    appendTexturedTile(draws,pose,tile,RenderPipelines.sky(new RenderPipelines.SkyParameters(net.minecraft.client.renderer.SkyRenderer.SkyElement.END_SKY)),texture,0.88F);
+                    appendTexturedTile(draws,pose,tile,RenderPipelines.gui(new RenderPipelines.GuiParameters(net.minecraft.client.renderer.pipeline.variant.GuiRenderPipelineVariant.TEXTURED)),texture,0.16F);
                 }
             }
         }
@@ -317,10 +314,10 @@ public final class OceanCanvasBlueprintOverlay {
     private static void executeTextured(Minecraft client,StagedVertexBuffer.ExecuteInfo info,RenderPipeline pipeline,Identifier textureId){
         GpuBufferSlice transforms=RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy(),COLOR_MODULATOR,MODEL_OFFSET,TEXTURE_MATRIX);
         RenderTarget target=client.gameRenderer.mainRenderTarget();GpuTextureView color=target.getColorTextureView();if(color==null)return;
-        AbstractTexture texture=client.getTextureManager().getTexture(textureId);if(texture==null)return;
-        try(RenderPass pass=RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Ocean Canvas Blueprint Reference",color,Optional.empty(),target.getDepthTextureView(),OptionalDouble.empty())){
-            pass.setPipeline(pipeline);RenderSystem.bindDefaultUniforms(pass);pass.setUniform("DynamicTransforms",transforms);
-            pass.bindTexture("Sampler0",texture.getTextureView(),texture.getSampler());
+        TextureHandle texture=client.getTextureManager().getTexture(textureId);if(texture==null)return;
+        try(RenderPass pass=RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Ocean Canvas Blueprint Reference",net.minecraft.client.renderer.RenderPassLayouts.COLOR_DEPTH,color,Optional.empty(),target.getDepthTextureView(),OptionalDouble.empty())){
+            pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline,pass.activeSubpass()));RenderSystem.bindDefaultUniforms(pass);pass.setUniform("DynamicTransforms",transforms);
+            pass.setUniform("Sampler0",texture.textureView(),texture.sampler());
             pass.setVertexBuffer(0,info.vertexBuffer().slice());pass.setIndexBuffer(info.indexBuffer(),info.indexType());
             pass.drawIndexed(info.indexCount(),1,info.firstIndex(),info.baseVertex(),0);
         }
@@ -382,8 +379,8 @@ public final class OceanCanvasBlueprintOverlay {
         RenderTarget target=client.gameRenderer.mainRenderTarget();
         GpuTextureView color=target.getColorTextureView();
         if(color==null)return;
-        try(RenderPass pass=RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Ocean Canvas Blueprint",color,Optional.empty(),target.getDepthTextureView(),OptionalDouble.empty())){
-            pass.setPipeline(pipeline);
+        try(RenderPass pass=RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Ocean Canvas Blueprint",net.minecraft.client.renderer.RenderPassLayouts.COLOR_DEPTH,color,Optional.empty(),target.getDepthTextureView(),OptionalDouble.empty())){
+            pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline,pass.activeSubpass()));
             RenderSystem.bindDefaultUniforms(pass);
             pass.setUniform("DynamicTransforms",transforms);
             pass.setVertexBuffer(0,info.vertexBuffer().slice());

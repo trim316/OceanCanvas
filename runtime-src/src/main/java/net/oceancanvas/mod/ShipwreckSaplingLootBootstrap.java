@@ -7,7 +7,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
-import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ConstantValue;
 
 /** Adds OceanCanvas sapling access to vanilla shipwreck supply chests without replacing vanilla loot. */
 public final class ShipwreckSaplingLootBootstrap implements ModInitializer {
@@ -38,7 +38,7 @@ public final class ShipwreckSaplingLootBootstrap implements ModInitializer {
             // the same chest. Existing vanilla loot pools remain untouched.
             for (Item sapling : SAPLINGS) {
                 LootPool.Builder pool = LootPool.lootPool()
-                        .setRolls(ConstantValue.exactly(1.0F))
+                        .setRolls(net.minecraft.core.Holder.direct(new ConstantValue(1)))
                         .when(LootItemRandomChanceCondition.randomChance(CHANCE_PER_SAPLING))
                         .add(LootItem.lootTableItem(sapling));
                 tableBuilder.withPool(pool);

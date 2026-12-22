@@ -61,4 +61,4 @@ finally:
   except OSError:pass
  p.wait(timeout=300);t.join()
 assert p.returncode==0
-subprocess.run([sys.executable,str(repo/'scripts/native/production-acceptance.py'),str(log),'--expected-build',jar.stem.split('26.2-')[1],'--expected-chunks',str((2*((width//2+15)//16))**2),'--expected-size-blocks',str(width),'--expected-center-x','0','--expected-center-z','0','--require-start','--require-completion','--scope-latest-run','--require-structured-evidence','--json-output',str(lab/'acceptance.json')]+(['--max-hours','8'] if width==20000 else []),check=True)
+subprocess.run([sys.executable,str(repo/'scripts/native/production-acceptance.py'),str(log),'--expected-build','v'+jar.stem.rsplit('-v',1)[1],'--expected-chunks',str((2*((width//2+15)//16))**2),'--expected-size-blocks',str(width),'--expected-center-x','0','--expected-center-z','0','--require-start','--require-completion','--scope-latest-run','--require-structured-evidence','--json-output',str(lab/'acceptance.json')]+(['--max-hours','8'] if width==20000 else []),check=True)

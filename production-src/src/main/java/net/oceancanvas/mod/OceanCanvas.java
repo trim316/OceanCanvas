@@ -42,7 +42,7 @@ public final class OceanCanvas implements ModInitializer {
 
 	public static boolean productionEnabled() { return Boolean.getBoolean("oceancanvas.production"); }
     public static final String MOD_ID = "oceancanvas";
-	public static final String VERSION = "v253.125.74.0";
+	public static final String VERSION = "v253.125.75.0";
 	public static final Logger LOGGER = LoggerFactory.getLogger("Ocean Canvas");
 
 	@Override
@@ -352,7 +352,7 @@ public final class OceanCanvas implements ModInitializer {
         net.oceancanvas.mod.project.OceanCanvasPerformanceEngine.register();
 	}
 	private static void verifyRuntimeBuildIdentity() {
-		String expectedMetadataVersion = "26.2-" + VERSION;
+		String expectedMetadataVersion = "26.4.1-" + VERSION;
 		String metadataVersion = FabricLoader.getInstance().getModContainer(MOD_ID)
 				.map(container -> container.getMetadata().getVersion().getFriendlyString())
 				.orElse("missing");

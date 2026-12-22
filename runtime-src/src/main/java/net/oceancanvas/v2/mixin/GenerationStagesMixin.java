@@ -35,23 +35,22 @@ abstract class GenerationStagesMixin {
 
     // Preserve crossing starts for the exterior. Remove fully enclosed vanilla
     // starts before reference generation so /locate cannot target erased builds.
-    @Inject(method="generateStructureStarts", at=@At(value="INVOKE", target="Lnet/minecraft/server/level/ServerLevel;onStructureStartsAvailable(Lnet/minecraft/world/level/chunk/ChunkAccess;)V"))
-    private static void oceancanvas$edgeStarts(WorldGenContext context, ChunkStep step,
-            StaticCache2D<GenerationChunkHolder> cache, ChunkAccess chunk,
-            CallbackInfoReturnable<CompletableFuture<ChunkAccess>> result) {
-        if (!NativeCanvas.inCanvas(context.level(),chunk.getPos())
-                || OceanStructures.interior(context.level(),chunk.getPos())) return;
-        var area=NativeCanvas.geometry(context.level());
+    @Inject(method="lambda$generateStructureStarts$0", at=@At(value="INVOKE", target="Lnet/minecraft/server/level/ServerLevel;onStructureStartsAvailable(Lnet/minecraft/world/level/chunk/ChunkAccess;)V"))
+    private static void oceancanvas$edgeStarts(net.minecraft.server.level.ServerLevel level, ChunkAccess chunk,
+            CallbackInfoReturnable<ChunkAccess> result) {
+        if (!NativeCanvas.inCanvas(level,chunk.getPos())
+                || OceanStructures.interior(level,chunk.getPos())) return;
+        var area=NativeCanvas.geometry(level);
         var keep=new java.util.HashMap<>(chunk.getAllStarts());
         keep.values().removeIf(start -> {
-            if (!start.isValid()) return true;
+            if (start.getPieces().isEmpty()) return true;
             var box=start.getBoundingBox();
             return area.contains(box.minX(),box.minZ()) && area.contains(box.maxX(),box.maxZ());
         });
         chunk.setAllStarts(keep);
     }
 
-    @Inject(method = "generateBiomes", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "upscaleBiomes", at = @At("HEAD"), cancellable = true)
     private static void oceancanvas$biomes(WorldGenContext context, ChunkStep step,
             StaticCache2D<GenerationChunkHolder> cache, ChunkAccess chunk,
             CallbackInfoReturnable<CompletableFuture<ChunkAccess>> result) {
@@ -60,7 +59,7 @@ abstract class GenerationStagesMixin {
         result.setReturnValue(CompletableFuture.completedFuture(chunk));
     }
 
-    @Inject(method = "generateNoise", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "buildTerrain", at = @At("HEAD"), cancellable = true)
     private static void oceancanvas$noise(WorldGenContext context, ChunkStep step,
             StaticCache2D<GenerationChunkHolder> cache, ChunkAccess chunk,
             CallbackInfoReturnable<CompletableFuture<ChunkAccess>> result) {
@@ -74,7 +73,7 @@ abstract class GenerationStagesMixin {
         result.setReturnValue(CompletableFuture.completedFuture(chunk));
     }
 
-    @Inject(method = {"generateSurface", "generateCarvers", "generateSpawn"},
+    @Inject(method = "generateSpawn",
             at = @At("HEAD"), cancellable = true)
     private static void oceancanvas$skipVanillaTerrain(WorldGenContext context, ChunkStep step,
             StaticCache2D<GenerationChunkHolder> cache, ChunkAccess chunk,

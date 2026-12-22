@@ -183,7 +183,7 @@ public final class OceanCanvasVanillaStructureForcer {
             }
             for (Holder<Structure> holder : candidate.alternatives) {
                 StructureStart existing = startChunk.getStartForStructure(holder.value());
-                if (existing != null && existing.isValid()) {
+                if (existing != null && !existing.getPieces().isEmpty()) {
                     OceanCanvasStructureIntegrity.naturalStart(scope, kind);
                     return true;
                 }
@@ -198,9 +198,9 @@ public final class OceanCanvasVanillaStructureForcer {
                 Structure structure = holder.value();
                 try {
                     StructureStart attempt = structure.generate(holder, world.dimension(), world.registryAccess(),
-                            generator, generator.getBiomeSource(), state.randomState(), world.getStructureManager(),
-                            world.getSeed(), candidate.chunk, 0, world, structure.biomes()::contains);
-                    if (attempt != null && attempt.isValid()) {
+                            generator, generator.getBiomeSource(), state.randomState().createClimateSampler(net.minecraft.world.level.levelgen.densityfunction.SamplerContext.EMPTY_UNCACHED),state.randomState(),world.getStructureTemplateManager(),
+                            world.getSeed(), candidate.chunk,world, structure.biomes()::contains);
+                    if (attempt != null && !attempt.getPieces().isEmpty()) {
                         generated = attempt;
                         selected = holder;
                         break;
@@ -269,7 +269,7 @@ public final class OceanCanvasVanillaStructureForcer {
                 // Roll the metadata graph back across the entire footprint. The independent
                 // scanner will still flag any partially placed physical blocks, but /locate and
                 // structure references must never preserve a start Ocean Canvas knows failed.
-                startChunk.setStartForStructure(structure, StructureStart.INVALID_START);
+                {var retained=new java.util.HashMap<>(startChunk.getAllStarts());retained.remove(structure);startChunk.setAllStarts(retained);}
                 startChunk.markUnsaved();
                 for (int cz=minChunkZ;cz<=maxChunkZ;cz++) for(int cx=minChunkX;cx<=maxChunkX;cx++) {
                     var chunk=world.getChunkSource().getChunkNow(cx,cz);

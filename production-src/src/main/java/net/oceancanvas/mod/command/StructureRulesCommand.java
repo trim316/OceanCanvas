@@ -7,7 +7,7 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.Component;
 import net.oceancanvas.mod.pregen.PregenManager;
 import net.oceancanvas.mod.worldgen.OceanCanvasPlayerZones;
@@ -51,12 +51,12 @@ public final class StructureRulesCommand {
 	}
 
 	private static final SuggestionProvider<CommandSourceStack> SUGGEST_STRUCTURE_KINDS = (context, builder) ->
-			SharedSuggestionProvider.suggest(
+			SuggestionContext.suggest(
 					java.util.Arrays.stream(OceanCanvasStructureKind.values()).map(OceanCanvasStructureKind::id),
 					builder);
 
 	private static final SuggestionProvider<CommandSourceStack> SUGGEST_OVERRIDE_VALUES = (context, builder) ->
-			SharedSuggestionProvider.suggest(List.of("inherit", "force_on", "force_off"), builder);
+			SuggestionContext.suggest(List.of("inherit", "force_on", "force_off"), builder);
 
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(

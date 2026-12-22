@@ -36,7 +36,7 @@ with (dst/'restart.log').open('w') as f:
   send('forceload add 0 0')
   time.sleep(8)
   for command in commands[:-1]:send(command)
-  if props['build']=='v253.125.54.5' and props['widthBlocks']=='20000':
+  if props['build'] in ('v253.125.54.5','v253.125.75.0') and props['widthBlocks']=='20000':
    def wait_for(pattern):
     for _ in range(180):
      match=re.search(pattern,(dst/'restart.log').read_text())
@@ -61,7 +61,7 @@ with (dst/'restart.log').open('w') as f:
   if proc.wait(timeout=180):raise RuntimeError('shutdown failed')
 log=(dst/'restart.log').read_text()
 n=props['verifiedFullAndLit']
-for token in ['OC native COMPLETE '+n+'/'+n,'OC-WATER-PASS','OC-FLOOR-PASS','OC-BIOME-PASS','All dimensions are saved','BUILD SUCCESSFUL']:
+for token in ['OC native COMPLETE '+n+'/'+n,'OC-WATER-PASS','OC-FLOOR-PASS','OC-BIOME-PASS','Saving worlds' if props['build']=='v253.125.75.0' else 'All dimensions are saved','BUILD SUCCESSFUL']:
  assert token in log,token
 assert 'PREGEN-ACCEPTANCE-START' not in log and 'OC halted' not in log and sha(receipt)==props['creationSha256']
 print('Restart passed',props['worldUuid'],sha(dst/'restart.log'))

@@ -9,7 +9,7 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -129,14 +129,14 @@ public final class ProtectCommand {
 	 * per-player-defined-builds feature, not thousands of entries) and
 	 * this keeps suggestions correct even if a zone was just created/
 	 * removed by someone else moments ago, which a cached list could miss.
-	 * Uses {@code SharedSuggestionProvider.suggest}, the same long-stable
+	 * Uses {@code SuggestionContext.suggest}, the same long-stable
 	 * vanilla helper every other tab-completable vanilla command argument
 	 * (block ids, entity selectors, etc.) already relies on.</p>
 	 */
 	private static final SuggestionProvider<CommandSourceStack> SUGGEST_ZONE_NAMES = (context, builder) -> {
 		CommandSourceStack source = context.getSource();
 		var zones = OceanCanvasPlayerZones.get(source.getLevel()).all();
-		return SharedSuggestionProvider.suggest(zones.stream().map(OceanCanvasPlayerZones.Zone::name), builder);
+		return SuggestionContext.suggest(zones.stream().map(OceanCanvasPlayerZones.Zone::name), builder);
 	};
 
 	/**
@@ -146,7 +146,7 @@ public final class ProtectCommand {
 	 * feature a command-line path too, not just the UI.
 	 */
 	private static final SuggestionProvider<CommandSourceStack> SUGGEST_OVERRIDE_VALUES = (context, builder) ->
-			SharedSuggestionProvider.suggest(List.of("inherit", "force_on", "force_off"), builder);
+			SuggestionContext.suggest(List.of("inherit", "force_on", "force_off"), builder);
 
 	/**
 	 * Structure kinds, enumerated from {@link OceanCanvasStructureKind}
@@ -154,7 +154,7 @@ public final class ProtectCommand {
 	 * mean remembering to also edit a command file's tab-completion.
 	 */
 	private static final SuggestionProvider<CommandSourceStack> SUGGEST_STRUCTURE_KINDS = (context, builder) ->
-			SharedSuggestionProvider.suggest(
+			SuggestionContext.suggest(
 					java.util.Arrays.stream(OceanCanvasStructureKind.values()).map(OceanCanvasStructureKind::id),
 					builder);
 
@@ -175,7 +175,7 @@ public final class ProtectCommand {
 	 * Worth revisiting once a real compile confirms the accessor's name.</p>
 	 */
 	private static final SuggestionProvider<CommandSourceStack> SUGGEST_BIOMES = (context, builder) ->
-			SharedSuggestionProvider.suggest(List.of(
+			SuggestionContext.suggest(List.of(
 					"minecraft:ocean",
 					"minecraft:deep_ocean",
 					"minecraft:warm_ocean",
@@ -201,7 +201,7 @@ public final class ProtectCommand {
 	 * list.
 	 */
 	private static final SuggestionProvider<CommandSourceStack> SUGGEST_REGION_COLORS = (context, builder) ->
-			SharedSuggestionProvider.suggest(
+			SuggestionContext.suggest(
 					List.of("red", "orange", "yellow", "lime", "cyan", "blue", "purple", "pink"), builder);
 
 	private ProtectCommand() {

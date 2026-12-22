@@ -6,7 +6,7 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.storage.LevelResource;
@@ -25,12 +25,12 @@ public final class ProjectCommand {
     private ProjectCommand() {}
 
     private static final SuggestionProvider<CommandSourceStack> ZONES = (context, builder) ->
-            SharedSuggestionProvider.suggest(
+            SuggestionContext.suggest(
                     OceanCanvasPlayerZones.get(context.getSource().getLevel()).all().stream().map(OceanCanvasPlayerZones.Zone::name),
                     builder);
 
     private static final SuggestionProvider<CommandSourceStack> STAGES = (context, builder) ->
-            SharedSuggestionProvider.suggest(java.util.List.of("reserved", "terrain", "detailing", "complete", "archived"), builder);
+            SuggestionContext.suggest(java.util.List.of("reserved", "terrain", "detailing", "complete", "archived"), builder);
 
     /** Lists .oceanproject files sitting in this world's oceancanvas/projects directory - the same directory
      *  both the exporter writes into and a package dropped in from another world/server would go. */
@@ -44,7 +44,7 @@ public final class ProjectCommand {
                         .forEach(p -> names.add(p.getFileName().toString()));
             } catch (IOException ignored) { }
         }
-        return SharedSuggestionProvider.suggest(names, builder);
+        return SuggestionContext.suggest(names, builder);
     };
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {

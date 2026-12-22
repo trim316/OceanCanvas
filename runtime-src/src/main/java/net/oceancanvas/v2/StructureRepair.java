@@ -1,8 +1,8 @@
 package net.oceancanvas.v2;
 
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.*;
@@ -27,18 +27,18 @@ final class StructureRepair {
     private Preview pending;
 
     static LiteralArgumentBuilder<CommandSourceStack> command() {
-        return Commands.literal("repair").requires(NativeCanvas::admin)
+        return Commands.literal("repair").requires(NativeCanvas.adminPermission())
             .then(Commands.literal("preview")
-                .then(Commands.argument("x",IntegerArgumentType.integer(-10000,9999))
-                .then(Commands.argument("y",IntegerArgumentType.integer(-64,319))
-                .then(Commands.argument("z",IntegerArgumentType.integer(-10000,9999))
+                .then(Commands.argument("x",IntegerArgument.integer(-10000,9999))
+                .then(Commands.argument("y",IntegerArgument.integer(-64,319))
+                .then(Commands.argument("z",IntegerArgument.integer(-10000,9999))
                 .executes(c -> NativeCanvas.session().repair.preview(c.getSource(),new BlockPos(
-                    IntegerArgumentType.getInteger(c,"x"),IntegerArgumentType.getInteger(c,"y"),
-                    IntegerArgumentType.getInteger(c,"z"))))))))
+                    IntegerArgument.getInteger(c,"x"),IntegerArgument.getInteger(c,"y"),
+                    IntegerArgument.getInteger(c,"z"))))))))
             .then(Commands.literal("confirm")
-                .then(Commands.argument("token",StringArgumentType.word())
+                .then(Commands.argument("token",StringArgument.word())
                 .executes(c -> NativeCanvas.session().repair.confirm(c.getSource(),
-                        StringArgumentType.getString(c,"token")))));
+                        StringArgument.getString(c,"token")))));
     }
 
     private static String owner(CommandSourceStack src) {
@@ -121,7 +121,7 @@ final class StructureRepair {
         var registry=world.registryAccess().lookupOrThrow(Registries.STRUCTURE);
         for(var key:List.of(BuiltinStructures.OCEAN_MONUMENT,BuiltinStructures.SHIPWRECK)) {
             var start=world.structureManager().getStructureAt(pos,registry.getOrThrow(key).value());
-            if(!start.isValid()) continue;
+            if(start.getPieces().isEmpty()) continue;
             var box=start.getBoundingBox();
             if(!OceanStructures.interior(world,start.getChunkPos()) || box.getXSpan()>64
                     || box.getZSpan()>64 || box.getYSpan()>64

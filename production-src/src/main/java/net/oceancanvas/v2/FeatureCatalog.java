@@ -62,7 +62,7 @@ final class FeatureCatalog {
                     int bx=i*16+(k&15),bz=j*16+(k>>4);
                     if(!area.contains(bx,bz))continue;
                     int y=c.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR,k&15,k>>4);
-                    String biome=c.getNoiseBiome(bx>>2,Math.clamp(y+1,-64,319)>>2,bz>>2)
+                    String biome=c.getBiome(bx,Math.clamp(y+1,-64,319),bz)
                         .unwrapKey().orElseThrow().identifier().toString();
                     String note="Biome "+biome;
                     if(known.add(note))items.add(new Item(next++,Kind.BOOKMARK,WorkspaceUpgrade.fit(biome,48),
@@ -79,7 +79,7 @@ final class FeatureCatalog {
             }
             for(var entry:c.getAllStarts().entrySet()){
                 var start=entry.getValue();
-                if(!start.isValid())continue;
+                if(start.getPieces().isEmpty())continue;
                 String key=registry.getKey(entry.getKey()).toString();
                 String note="Natural "+key+" chunk "+i+" "+j;
                 if(!known.add(note))continue;

@@ -15,7 +15,16 @@ public final class NativeOceanSectionFixture {
     public static void main(String[] args) {
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
-        var lookup = net.minecraft.data.registries.VanillaRegistries.createLookup();
+        // Since 26.4 the heightmap predicates depend on vanilla block tags.
+        try (var resources = new net.minecraft.server.packs.resources.MultiPackResourceManager(
+                net.minecraft.server.packs.PackType.SERVER_DATA,
+                java.util.List.of(net.minecraft.server.packs.repository.ServerPacksSource.createVanillaPackSource().fullResources()))) {
+            var registries = net.minecraft.core.RegistryAccess.fromRegistryOfRegistries(
+                    net.minecraft.core.registries.BuiltInRegistries.REGISTRY);
+            net.minecraft.tags.TagLoader.loadTagsForExistingRegistries(resources, registries)
+                    .forEach(tags -> tags.apply());
+        }
+        var lookup = net.minecraft.data.registries.VanillaRegistries.createWorldLookup();
         var ocean = lookup.lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
                 .getOrThrow(net.minecraft.world.level.biome.Biomes.OCEAN);
         var biomeIds = new net.minecraft.core.IdMapper<Holder<Biome>>();
@@ -66,10 +75,10 @@ public final class NativeOceanSectionFixture {
         // The constructor accepts a complete section array. This fixture never
         // serializes palettes: codecs are deliberately absent, not production defaults.
         var biomeIds = new net.minecraft.core.IdMapper<Holder<Biome>>();
-        var ocean = column[0].getNoiseBiome(0, 0, 0);
+        var ocean = column[0].getBiome(0, 0, 0);
         biomeIds.add(ocean);
         var factory = new PalettedContainerFactory(strategy, air, null,
-                Strategy.createForBiomes(biomeIds), ocean, null);
+                ocean, Strategy.createForBiomes(biomeIds), null, Strategy.createForNoiseBiomes(biomeIds), null);
         var proto = new ProtoChunk(new net.minecraft.world.level.ChunkPos(-1, -1),
                 UpgradeData.EMPTY, column,
                 new net.minecraft.world.ticks.ProtoChunkTicks<>(),
@@ -149,10 +158,10 @@ public final class NativeOceanSectionFixture {
             require(actual.hasOnlyAir() == reference.hasOnlyAir(), "air count flag mismatch");
             require(actual.isRandomlyTickingBlocks() == reference.isRandomlyTickingBlocks(), "block tick flag mismatch");
             require(actual.isRandomlyTickingFluids() == reference.isRandomlyTickingFluids(), "fluid tick flag mismatch");
-            for (int y = 0; y < 4; y++)
-                for (int z = 0; z < 4; z++)
-                    for (int x = 0; x < 4; x++)
-                        require(actual.getNoiseBiome(x, y, z).equals(reference.getNoiseBiome(x, y, z)),
+            for (int y = 0; y < 16; y++)
+                for (int z = 0; z < 16; z++)
+                    for (int x = 0; x < 16; x++)
+                        require(actual.getBiome(x, y, z).equals(reference.getBiome(x, y, z)),
                                 "biome mismatch at " + x + "," + y + "," + z);
         }
     }

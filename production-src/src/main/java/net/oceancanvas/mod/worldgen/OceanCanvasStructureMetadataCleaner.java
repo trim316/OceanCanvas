@@ -38,7 +38,7 @@ public final class OceanCanvasStructureMetadataCleaner {
     private OceanCanvasStructureMetadataCleaner() {}
 
     public static void queue(ServerLevel world, StructureStart start, OceanCanvasStructureKind kind) {
-        if (world == null || start == null || !start.isValid() || kind == null) return;
+        if (world == null || start == null || start.getPieces().isEmpty() || kind == null) return;
         Task task = new Task(world, start, kind);
         Session session = session(world);
         synchronized (session) {
@@ -112,7 +112,7 @@ public final class OceanCanvasStructureMetadataCleaner {
             }
 
             var ownerChunk = world.getChunkSource().getChunkNow(owner.x(), owner.z());
-            ownerChunk.setStartForStructure(structure, StructureStart.INVALID_START);
+            {var retained=new java.util.HashMap<>(ownerChunk.getAllStarts());retained.remove(structure);ownerChunk.setAllStarts(retained);}
             ownerChunk.markUnsaved();
             int referencesRemoved = 0;
             for (int cz = minCZ; cz <= maxCZ; cz++) for (int cx = minCX; cx <= maxCX; cx++) {

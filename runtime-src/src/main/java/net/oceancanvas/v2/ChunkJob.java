@@ -50,7 +50,7 @@ public final class ChunkJob {
             in.readLong();in.readLong();
             if(!in.readUTF().equals("minecraft:overworld"))throw new IOException("Dimension");
             in.readLong();
-            if(!in.readUTF().equals("26.2"))throw new IOException("Version");
+            if(!java.util.Set.of("26.2","26.4.1").contains(in.readUTF()))throw new IOException("Version");
             return new CanvasGeometry(in.readInt(),in.readInt(),in.readInt(),in.readInt());
         }
     }

@@ -27,14 +27,18 @@ def verify(root, jar, width, out):
                      'v2/NativeCanvas', 'v2/PartialEdge'):
             require('net/oceancanvas/'+name+'.class' in z.namelist(), 'missing class '+name)
         require(not any('BoundaryProbe' in n or 'GuardianTest' in n for n in z.namelist()), 'test fixture in JAR')
-    require(version.startswith('26.2-'), 'wrong Minecraft version')
-    build=version.removeprefix('26.2-')
+    require(version.startswith(('26.2-','26.4.1-')), 'wrong Minecraft version')
+    mc,build=version.split('-',1)
     log=root/'console.log'
     text=log.read_text(encoding='utf8')
-    require('BUILD SUCCESSFUL' in text and text.count('Starting minecraft server version 26.2')==1, 'shutdown or launch count')
+    require('BUILD SUCCESSFUL' in text and text.count('Starting minecraft server version '+mc)==1, 'shutdown or launch count')
     require(text.count('PREGEN-ACCEPTANCE-START')==text.count('PREGEN-ACCEPTANCE-DONE')==1, 'ambiguous run')
     require(f'OC native READY 0/{count}' in text and 'OC halted' not in text, 'job state')
-    require('All dimensions are saved' in text.split('PREGEN-ACCEPTANCE-DONE')[1], 'no shutdown save evidence')
+    shutdown=text.split('PREGEN-ACCEPTANCE-DONE')[1]
+    saved='All dimensions are saved' in shutdown
+    if mc=='26.4.1':
+        saved='Saved the game' in shutdown and 'Stopping server' in shutdown and 'Saving worlds' in shutdown and 'minecraft:overworld' in shutdown and 'Could not save' not in shutdown
+    require(saved, 'no shutdown save evidence')
     meta=root/'world/oceancanvas-native'
     intent=(meta/'creation.intent').read_bytes()
     require(intent==(meta/'creation.saved').read_bytes(), 'intent does not match save receipt')

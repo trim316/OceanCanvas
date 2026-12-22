@@ -36,6 +36,11 @@ final class TerrainTransfer {
         if(size<2||size>bytes.length-offset-4||size>(address&255)*4096-4)throw new IOException("Invalid record");
         try(var in=new DataInputStream(new InflaterInputStream(new ByteArrayInputStream(bytes,offset+5,size-1)))){
             var tag=NbtIo.read(in,NbtAccounter.create(16*1024*1024));
+            int version=tag.getIntOr("DataVersion",-1);
+            int current=net.minecraft.SharedConstants.getCurrentVersion().dataVersion().version();
+            if(version<0||version>current)throw new IOException("Unsupported donor version");
+            if(version<current)tag=net.minecraft.util.datafix.DataFixTypes.CHUNK.updateToCurrentVersion(
+                level.getServer().getFixerUpper(),tag,version);
             var structures=tag.getCompound("structures").orElseThrow();
             if(!recover)for(String key:List.of("starts","References"))
                 if(!structures.getCompound(key).orElseThrow().isEmpty())throw new IOException("Donor structure");
@@ -66,8 +71,7 @@ final class TerrainTransfer {
                 if(!level.setBlock(cursor,state,net.minecraft.world.level.block.Block.UPDATE_CLIENTS|net.minecraft.world.level.block.Block.UPDATE_SKIP_ALL_SIDEEFFECTS)&&level.getBlockState(cursor)!=state)
                     throw new IOException("Write failed "+cursor);
             }
-            target.fillBiomesFromNoise((x,y,z,s)->section.getNoiseBiome(x&3,y&3,z&3),
-                level.getChunkSource().randomState().sampler(),0,0,0);
+            target.fillBiome(section::getBiome,0,0,0);
         }
         if(metadata!=null)metadata.install(level,c);
         c.markUnsaved();
@@ -153,7 +157,7 @@ final class TerrainTransfer {
                         int id=net.minecraft.world.level.block.Block.getId(before);
                         digest.update((byte)id);digest.update((byte)(id>>8));digest.update((byte)(id>>16));
                     }
-                    for(int b=0;b<64;b++)digest.update(prior[k].getNoiseBiome(b&3,b>>4,(b>>2)&3).toString().getBytes(UTF_8));
+                    for(int b=0;b<4096;b++)digest.update(prior[k].getBiome(b&15,b>>8,(b>>4)&15).toString().getBytes(UTF_8));
                 }
                 batch.add(new Pair(c,prior,incoming,recover?oldRecords.getLast():null,recover?newRecords.getLast():null));
                 plan.append(mask.vanilla(i,j,natural)?"vanilla ":"rewipe ").append(i+" "+j+" "+i+" "+j+"\n");

@@ -23,6 +23,8 @@ public final class ProjectScreen extends Screen {
     private EditBox growth;
     private String preview="",incoming="",armed="";
     private int incomingCount;
+    private boolean timeline;
+    private String pendingHistory;
     private Path incomingFile;
     private boolean busy;
     private int visibility;
@@ -61,15 +63,21 @@ public final class ProjectScreen extends Screen {
     }
     private void receive(Snapshot p){
         waiting=false;message=p.message();edit=p.edit();
-        if(message.equals("bundle")||message.equals("bundleImages")){
-            exportPackage(p.body(),message.equals("bundleImages"));return;
+        if(message.equals("bundle")||message.equals("bundleImages")||message.equals("timeline")){
+            exportPackage(p.body(),!message.equals("bundle"));return;
         }
+        String approved=pendingHistory;pendingHistory=null;
         if(p.body().isEmpty()){view=null;return;}
         if(message.startsWith("Rejected"))return;
         view=Projects.JSON.fromJson(p.body(),View.class);
         if(!message.startsWith("Preview"))preview="";
         if(message.equals("Saved"))incoming="";
         AtlasJournal.open(minecraft,view.world());
+        if(approved!=null&&message.equals("Saved")){
+            Path archive=incomingFile;
+            Path gallery=minecraft.gameDirectory.toPath().resolve("oceancanvas/journal").resolve(java.util.UUID.fromString(view.world()).toString());
+            transfer(()->PortableAssets.read(archive,true,approved,gallery),ignored->message="Timeline and gallery restored");
+        }
         var list=view.frame().items();
         select(list.stream().filter(i->i.id()==id).findFirst().orElse(list.isEmpty()?null:list.getLast()));
         offset=0;
@@ -124,12 +132,13 @@ public final class ProjectScreen extends Screen {
             }
         return super.mouseClicked(e,twice);
     }
-    @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float delta){
+    @Override public void extractRenderState(GuiGraphicsExtractor g){
+        int mx=g.mouseX(),my=g.mouseY();float delta=minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         buttons.clear();
         g.fill(0,0,width,height,0xfd091c2b);
-        for(int i=0;i<4;i++)fields[i].visible=view!=null && tab==0;
-        growth.visible=view!=null&&tab==3;
-        super.extractRenderState(g,mx,my,delta);
+        for(int i=0;i<4;i++)fields[i].setVisible(view!=null && tab==0);
+        growth.setVisible(view!=null&&tab==3);
+        super.extractRenderState(g);
         button(g,5,4,68,"Projects",()->switchTab(0));
         button(g,74,4,52,"Atlas",()->switchTab(1));
         button(g,127,4,64,"Timeline",()->switchTab(2));
@@ -332,9 +341,10 @@ public final class ProjectScreen extends Screen {
         }else label(g,view.sheet()==null?"RECORDS ONLY":"PROJECT + PLAN",x,150,w,MINT);
         button(g,x,163,w/2,"Export",()->pack(false));
         button(g,x+w/2,163,w/2,"+ Images",()->pack(true));
-        if(write&&!incoming.isEmpty())button(g,x,181,w,armed.equals("import")?"Confirm merge":"Merge "+incomingCount+" records",()->{
+        if(write&&incoming.isEmpty())button(g,x,200,w,"Timeline + art + photos",()->send("timeline",""));
+        if(write&&!incoming.isEmpty())button(g,x,181,w,armed.equals("import")?"Confirm import":timeline?"Restore Timeline":"Merge "+incomingCount+" records",()->{
             if(armed.equals("import"))install();
-            else{armed="import";message="Append as new records with remapped links?";}
+            else{armed="import";message=timeline?"Restore all frames to empty project?":"Append as new records with remapped links?";}
         });
         else label(g,"Drop a package here to import",x,184,w,WHITE);
     }
@@ -358,12 +368,14 @@ public final class ProjectScreen extends Screen {
     }
     private void exportPackage(String body,boolean images){
         var dir=minecraft.gameDirectory.toPath().resolve("oceancanvas/packages");
-        transfer(()->PortableAssets.write(dir,body,images),path->message="oceancanvas/packages/"+path.getFileName());
+        String world=view.world();
+        transfer(()->PortableAssets.write(dir,body,images,world),path->message="oceancanvas/packages/"+path.getFileName());
     }
     private void install(){
         var selected=incomingFile;
         String approved=incoming;
         transfer(()->PortableAssets.read(selected,true,approved),body->{
+            pendingHistory=timeline?approved:null;
             if(body.length()<=15000){send("import",body);return;}
             String revision=""+view.sequence();
             for(int start=0;start<body.length();){
@@ -386,10 +398,11 @@ public final class ProjectScreen extends Screen {
             if(pack.plans()!=null&&!pack.plans().worldKey().equals(minecraft.level.dimension().identifier().toString())){
                 message="Open this package in "+pack.plans().worldKey();return;
             }
+            timeline=pack.timeline()!=null;
             incomingCount=pack.items().size();
             incomingFile=file;
             incoming=raw;
-            message="Review merge: "+incomingCount+" records, "+pack.layers().size()+" sheets, "+
+            message=timeline?"Restore "+Projects.history(pack).history().size()+" frames into an empty project":"Review merge: "+incomingCount+" records, "+pack.layers().size()+" sheets, "+
                 pack.layers().stream().mapToInt(s->s.images().size()).sum()+" image links";
         });
     }

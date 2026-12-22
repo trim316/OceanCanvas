@@ -231,7 +231,7 @@ public final class OceanCanvasStructureRelocationRescueService {
             LevelChunk chunk = world.getChunkSource().getChunkNow(cx, cz);
             if (chunk == null) continue;
             for (StructureStart start : chunk.getAllStarts().values()) {
-                if (start == null || !seen.add(start) || !start.isValid()
+                if (start == null || !seen.add(start) || start.getPieces().isEmpty()
                         || !(start.getStructure() instanceof ShipwreckStructure)) continue;
                 BoundingBox extent = OceanCanvasStructureGeometry.pieceExtent(start);
                 if (extent != null && extent.minX() == origin.getX() && extent.minY() == origin.getY()

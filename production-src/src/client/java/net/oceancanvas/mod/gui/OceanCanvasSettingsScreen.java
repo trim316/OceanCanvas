@@ -271,8 +271,9 @@ public final class OceanCanvasSettingsScreen extends Screen {
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
-    @Override public void extractRenderState(GuiGraphicsExtractor g,int mouseX,int mouseY,float delta){
-        super.extractRenderState(g,mouseX,mouseY,delta);
+    @Override public void extractRenderState(GuiGraphicsExtractor g){
+        int mouseX=g.mouseX(),mouseY=g.mouseY();float delta=minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        super.extractRenderState(g);
         int left=cardLeft(),width=cardWidth(),right=left+width;g.fill(0,0,this.width,this.height,BLACK);g.fill(left-12,8,right+12,this.height-8,0xFF020405);g.fill(left-12,8,right+12,9,CY);g.fill(left-12,8,left-11,this.height-8,CY);g.fill(right+11,8,right+12,this.height-8,BORDER);
         g.text(font,Component.literal("OCEAN CANVAS SETTINGS"),left,20,CY,false);
         int dev=deviatingSettings().size();

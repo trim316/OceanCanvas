@@ -670,7 +670,7 @@ public final class ModStarterStructures {
 			}
 			for (var entry : candidateChunk.getAllStarts().entrySet()) {
 				if (entry.getKey() instanceof net.minecraft.world.level.levelgen.structure.structures.ShipwreckStructure
-						&& entry.getValue() != null && entry.getValue().isValid()) {
+						&& entry.getValue() != null && !entry.getValue().getPieces().isEmpty()) {
 					preservedNatural++;
 					OceanCanvasStructureIntegrity.naturalStart(zoneName, OceanCanvasStructureKind.SHIPWRECK);
 					return true;
@@ -686,7 +686,7 @@ public final class ModStarterStructures {
 				return true;
 			}
 
-			StructureTemplateManager manager = world.getStructureManager();
+			StructureTemplateManager manager = world.getStructureTemplateManager();
 			int first = Math.floorMod((int) (placementSeed ^ (placementSeed >>> 32)), SHIPWRECK_TEMPLATES.size());
 			for (int attempt = 0; attempt < SHIPWRECK_TEMPLATES.size(); attempt++) {
 				Identifier templateId = SHIPWRECK_TEMPLATES.get((first + attempt) % SHIPWRECK_TEMPLATES.size());
@@ -878,7 +878,7 @@ public final class ModStarterStructures {
 			if(ownerChunk==null){OceanCanvasSurfaceFlattener.requestNonBlockingChunkLoad(world,candidateChunk.x(),candidateChunk.z());return false;}
 			for(var holder:candidate.alternatives()) {
 				var existing=ownerChunk.getStartForStructure(holder.value());
-				if(existing!=null && existing.isValid()) {
+				if(existing!=null && !existing.getPieces().isEmpty()) {
 					OceanCanvasStructureIntegrity.naturalStart(zoneName,OceanCanvasStructureKind.OCEAN_MONUMENT);
 					phase=Phase.DONE; return true;
 				}
@@ -889,8 +889,8 @@ public final class ModStarterStructures {
 				try {
 					var structure=holder.value();
 					var generated=structure.generate(holder,world.dimension(),world.registryAccess(),generator,generator.getBiomeSource(),
-							state.randomState(),world.getStructureManager(),world.getSeed(),candidateChunk,0,world,structure.biomes()::contains);
-					if(generated!=null && generated.isValid()){monumentStart=generated;monumentStructure=structure;break;}
+							state.randomState().createClimateSampler(net.minecraft.world.level.levelgen.densityfunction.SamplerContext.EMPTY_UNCACHED),state.randomState(),world.getStructureTemplateManager(),world.getSeed(),candidateChunk,world,structure.biomes()::contains);
+					if(generated!=null && !generated.getPieces().isEmpty()){monumentStart=generated;monumentStructure=structure;break;}
 				} catch(RuntimeException ex){threw=true;OceanCanvas.LOGGER.error("Vanilla monument generation threw at {}",candidateChunk,ex);}
 			}
 			if(monumentStart==null){ if(threw)OceanCanvasStructureIntegrity.placementFailure(zoneName,OceanCanvasStructureKind.OCEAN_MONUMENT); else OceanCanvasStructureIntegrity.excluded(zoneName,OceanCanvasStructureKind.OCEAN_MONUMENT); phase=Phase.DONE;return true; }
@@ -947,7 +947,7 @@ public final class ModStarterStructures {
 		private void abortAfterFailure(){
 			if(monumentStructure==null||finalBox==null||startRef==0L)return;
 			var owner=world.getChunkSource().getChunkNow(candidateChunk.x(),candidateChunk.z());
-			if(owner!=null){owner.setStartForStructure(monumentStructure,net.minecraft.world.level.levelgen.structure.StructureStart.INVALID_START);owner.markUnsaved();}
+			if(owner!=null){{var retained=new java.util.HashMap<>(owner.getAllStarts());retained.remove(monumentStructure);owner.setAllStarts(retained);}owner.markUnsaved();}
 			for(int cz=buildMinChunkZ;cz<=buildMaxChunkZ;cz++)for(int cx=buildMinChunkX;cx<=buildMaxChunkX;cx++){
 				var chunk=world.getChunkSource().getChunkNow(cx,cz);if(chunk==null)continue;
 				var refs=chunk.getAllReferences().get(monumentStructure);if(refs!=null&&refs.remove(startRef))chunk.markUnsaved();
@@ -1001,7 +1001,7 @@ public final class ModStarterStructures {
 				+ OceanCanvasSurfaceFlattener.floorOffset(blockX, blockZ, config.oceanFloorVariation());
 		BlockPos pastePos = new BlockPos(blockX, floorY, blockZ);
 
-		StructureTemplateManager templateManager = world.getStructureManager();
+		StructureTemplateManager templateManager = world.getStructureTemplateManager();
 		for (Identifier templateId : templates) {
 			Optional<StructureTemplate> template = templateManager.get(templateId);
 			if (template.isEmpty()) continue;
@@ -1111,7 +1111,7 @@ public final class ModStarterStructures {
 		OceanCanvas.LOGGER.info(
 				"No {} found near spawn - pasting a guaranteed one for the stranded start", structureTagKey);
 
-		StructureTemplateManager templateManager = world.getStructureManager();
+		StructureTemplateManager templateManager = world.getStructureTemplateManager();
 
 		for (Identifier templateId : templates) {
 			Optional<StructureTemplate> template = templateManager.get(templateId);

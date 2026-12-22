@@ -19,6 +19,20 @@ final class LegacyPlan {
     }
     static String run(MinecraftServer server,Path root,String[] args,StudioCanvas canvas)throws Exception{
         var data=OceanCanvasPlanningData.get(canvas==null?server.overworld():canvas.level(server));
+        var destination=data;
+        if(canvas==null&&data.objects().isEmpty()&&data.referenceLayers().isEmpty()){
+            var modern=root.getParent().getParent().resolve("dimensions/minecraft/overworld/data/oceancanvas");
+            var file=LegacyRecords.source(root,modern,"planning_data");
+            if(!file.getParent().equals(modern)&&Files.exists(file)){
+                if(!Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS)||Files.size(file)>64000000)
+                    throw new IOException("Invalid classic plan");
+                var raw=net.minecraft.nbt.NbtIo.readCompressed(file,net.minecraft.nbt.NbtAccounter.create(128000000))
+                    .getCompound("data").orElseThrow();
+                data=OceanCanvasPlanningData.TYPE.codec().parse(net.minecraft.nbt.NbtOps.INSTANCE,raw).getOrThrow();
+                if(data.objects().size()!=raw.getListOrEmpty("objects").size()||
+                    data.referenceLayers().size()!=raw.getListOrEmpty("referenceLayers").size())throw new IOException("Plan decode mismatch");
+            }
+        }
         String scope=canvas==null?null:canvas.id;
         if(data.schema()>OceanCanvasPlanningData.CURRENT_SCHEMA)throw new IOException("Newer plan");
         var old=new PlanChannel.Sheet(data.objects(),data.referenceLayers(),scope);
@@ -48,13 +62,13 @@ final class LegacyPlan {
         var result=new PlanChannel.Sheet(paths,images,scope);
         Projects.checkSheet(result);
         if(JSON.toJson(result).length()>120000)throw new IOException("Oversize plan");
-        if(result.equals(old)&&data.schema()==2)return "Plan already current";
+        if(data==destination&&result.equals(old)&&data.schema()==2)return "Plan already current";
         String archive=JSON.toJson(Map.of("schema",data.schema(),"sheet",old));
         String token=UUID.nameUUIDFromBytes(archive.getBytes(UTF_8)).toString();
         if(args.length==1)return "Migrate "+paths.size()+" paths and "+images.size()+" references. Confirm "+token;
         if(args.length!=2||!args[1].equals(token))throw new IOException("Stale migration");
         Expansion.publish(root.resolve("legacy-"+UUID.randomUUID()+".json"),archive.getBytes(UTF_8));
-        data.installMigration(paths,images);
+        destination.installMigration(paths,images);
         if(!server.saveEverything(true,true,true))throw new IOException("Check server save");
         return "Plan migrated "+paths.size();
     }

@@ -16,7 +16,8 @@ for folder in (lab,client):
 shutil.copyfile(runtime.parent/'production-src/src/main/resources/assets/oceancanvas/icon.png',client/'oceancanvas/imports/chart.png')
 import re,nbtlib
 shutil.copytree(Path(sys.argv[4]),lab/'world')
-mode=sys.argv[5]
+classic=sys.argv[5]=="classic"
+mode="historical" if classic else sys.argv[5]
 if mode=="rates":
     for label in ("ruby","cove"):
         shutil.copy2(Path(sys.argv[6])/("OceanCanvas-extra-"+label+".zip"),lab/"world/datapacks")
@@ -43,7 +44,7 @@ if mode=="plans":
     cove_original=nbtlib.load(cove)["data"]
 if mode in ("create","old","historical","before"):
     from nbtlib import File,Compound,Int,String,List,Byte
-    root=lab/"world/dimensions/minecraft/overworld/data/oceancanvas"
+    root=lab/("world/data/oceancanvas" if classic else "world/dimensions/minecraft/overworld/data/oceancanvas")
     root.mkdir(parents=True,exist_ok=True)
     f=root/"workspace_data.dat"
     assert not f.exists()

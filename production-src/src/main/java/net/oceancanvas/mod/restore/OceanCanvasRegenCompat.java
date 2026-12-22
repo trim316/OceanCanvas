@@ -62,7 +62,7 @@ public final class OceanCanvasRegenCompat {
     public static void applyCarvers(ChunkGenerator generator, WorldGenRegion region, ServerLevel level,
                                     RandomState randomState, StructureManager structures, ProtoChunk chunk) {
         try {
-            long seed=level.getSeed(); BiomeManager biomes=region.getBiomeManager();
+            long seed=level.getSeed(); BiomeManager biomes=new BiomeManager(region::getUncachedBiome, BiomeManager.obfuscateSeed(seed));
             switch(STRATEGY){
                 case MODERN_6 -> CARVERS_METHOD.invoke(generator,region,seed,randomState,biomes,structures,chunk);
                 case MODERN_7 -> { for(Object e:ENUM_CLASS.getEnumConstants()) CARVERS_METHOD.invoke(generator,region,seed,randomState,biomes,structures,chunk,e); }

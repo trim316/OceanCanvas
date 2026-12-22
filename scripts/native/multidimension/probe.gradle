@@ -20,8 +20,8 @@ allprojects { afterEvaluate {
    workingDir=lab
    maxHeapSize="2G"
    jvmArgs "-XX:ActiveProcessorCount=4"
-   args "--username","MapProbe","--accessToken","offline","--version","26.2","--gameDir",lab.absolutePath,
+   args "--username","MapProbe","--accessToken","offline","--version","26.4.1","--gameDir",lab.absolutePath,
         "--assetsDir",new File(gradle.gradleUserHomeDir,"caches/fabric-loom/assets").absolutePath,
-        "--assetIndex","26.2-32","--width","960","--height","650","--quickPlayMultiplayer","127.0.0.1:"+System.getProperty("oc.port")
+        "--assetIndex","26.4.1-36","--width","960","--height","650","--quickPlayMultiplayer","127.0.0.1:"+System.getProperty("oc.port")
  }
 } }

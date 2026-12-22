@@ -57,7 +57,7 @@ final class CanvasPacks {
         try(var out=new ZipOutputStream(bytes)){
             entry(out,"oceancanvas.width",Integer.toString(width));
             entry(out,"pack.mcmeta","""
-                {"pack":{"description":"OceanCanvas extra dimension","min_format":[107,1],"max_format":[107,1]}}
+                {"pack":{"description":"OceanCanvas extra dimension","min_format":[129,0],"max_format":[129,0]}}
                 """);
             entry(out,resource(key),"""
                 {"type":"minecraft:overworld","generator":{"type":"minecraft:noise","settings":"minecraft:overworld","biome_source":{"type":"minecraft:multi_noise","preset":"minecraft:overworld"}}}

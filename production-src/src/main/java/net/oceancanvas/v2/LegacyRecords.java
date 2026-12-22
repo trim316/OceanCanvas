@@ -198,7 +198,7 @@ final class LegacyRecords {
                 }else {
                 var names=new TreeSet<>(legacySources());
                 for(String name:names){
-                    var path=source.resolve(name+".dat");
+                    var path=source(root,source,name);
                     if(Files.notExists(path))continue;
                     if(!Files.isRegularFile(path,LinkOption.NOFOLLOW_LINKS)||Files.size(path)>64000000)throw new IOException("Invalid store");
                     index.name=name;
@@ -242,6 +242,14 @@ final class LegacyRecords {
             }
         }
         return total;
+    }
+    // Prefer the active SavedData file. Classic sources remain available in records archive.
+    static Path source(Path root,Path modern,String name)throws IOException{
+        Path file=modern.resolve(name+".dat");
+        if(!Files.notExists(file,LinkOption.NOFOLLOW_LINKS))return file;
+        Path classic=root.getParent().getParent().resolve("data/oceancanvas");
+        if(Files.isSymbolicLink(classic)||Files.isSymbolicLink(classic.getParent()))throw new IOException("Linked legacy data");
+        return classic.resolve(name+".dat");
     }
     private static List<String> legacySources(){
         var names=new ArrayList<>(WorkspaceUpgrade.SOURCES);

@@ -28,10 +28,14 @@ final class LegacyStores {
         digest.update(session.completedIdentity());
         var backups=new ArrayList<Path>();
         for(String name:List.of("project_data","terrain_state")){
-            var p=data.resolve(name+".dat");
+            var p=LegacyRecords.source(root,data,name);
             if(Files.notExists(p))continue;
             if(!Files.isRegularFile(p,LinkOption.NOFOLLOW_LINKS)||Files.size(p)>64000000)throw new IOException("Unsafe store");
             var raw=NbtIo.readCompressed(p,NbtAccounter.create(128000000)).getCompound("data").orElseThrow();
+            if(!p.getParent().equals(data)){
+                if(name.equals("project_data"))project=OceanCanvasProjectData.TYPE.codec().parse(NbtOps.INSTANCE,raw).getOrThrow();
+                else terrain=OceanCanvasTerrainStateData.TYPE.codec().parse(NbtOps.INSTANCE,raw).getOrThrow();
+            }
             int schema=raw.getIntOr("schema",1);
             if(schema<1||schema>(name.equals("project_data")?3:2))throw new IOException("Unknown schema");
             if(name.equals("project_data")&&raw.getListOrEmpty("regions").size()!=project.legacyRegions().size())
