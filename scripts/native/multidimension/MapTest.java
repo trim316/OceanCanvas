@@ -84,7 +84,17 @@ public class MapTest implements ClientModInitializer {
                             ((EditBox)get(ps,"growth")).setValue("0 0 64 64");step++;
                         }
                         case 17 -> {click(ps,left,79);step++;}
-                        case 18 -> {check(view.forecast().split(" ")[3].equals("64"),"not Ruby");click(ps,right,79);step++;}
+                        case 18 -> {
+                            check(view.forecast().split(" ")[3].equals("64"),"not Ruby");
+                            Path file=mc.gameDirectory.toPath().resolve("expected-rate");
+                            if(java.nio.file.Files.exists(file)){
+                                var sample=java.nio.file.Files.readString(file).split(" ");
+                                long rate=Math.max(1,Long.parseLong(sample[1])*1000000000L/Long.parseLong(sample[2]));
+                                check(view.forecast().endsWith(" "+rate),"rate differs");
+                                System.out.println("FORECAST PASS "+view.forecast());
+                            }
+                            click(ps,right,79);step++;
+                        }
                         case 19 -> {click(ps,right,79);step++;}
                         case 20 -> {check(message.startsWith("Queued"),"queue failed");
                             System.out.println("BUNDLE PASS merge and Ruby expansion");mc.stop();}

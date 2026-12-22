@@ -18,6 +18,8 @@ bundle=len(sys.argv)>4 and sys.argv[4]=="bundle"
 merge=len(sys.argv)>4 and sys.argv[4]=="merge"
 if sys.argv[4:]==["repair"]:(client/"repair-test").touch()
 if bundle:(client/"bundle-test").touch()
+if merge and (base/"world/oceancanvas-native/canvas_ruby/rate-v1").exists():
+    shutil.copyfile(base/"world/oceancanvas-native/canvas_ruby/rate-v1",client/"expected-rate")
 if merge:shutil.copyfile(Path(sys.argv[5]),client/"target.oceanproject")
 plans=sys.argv[4:]==["plans"] or bundle
 if plans:(client/"plans-test").touch()
@@ -84,6 +86,8 @@ if merge:
         assert len(data.get("referenceLayers",[]))==int(name=="ruby")
     root=lab/"world/oceancanvas-native"
     assert "EXPAND" in (root/"canvas_ruby/state-v1").read_text()
-    assert "COMPLETE" in (root/"canvas_cove/state-v1").read_text()
+    cove=Path("oceancanvas-native/canvas_cove/state-v1")
+    assert (lab/"world"/cove).exists()==(base/"world"/cove).exists()
+    if (base/"world"/cove).exists():assert (lab/"world"/cove).read_bytes()==(base/"world"/cove).read_bytes()
     assert not list(root.glob("expand-*.txt"))
     print("BUNDLE SAVE AND ISOLATION PASS")

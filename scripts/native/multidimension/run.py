@@ -17,6 +17,9 @@ shutil.copyfile(runtime.parent/'production-src/src/main/resources/assets/oceanca
 import re,nbtlib
 shutil.copytree(Path(sys.argv[4]),lab/'world')
 mode=sys.argv[5]
+if mode=="rates":
+    for label in ("ruby","cove"):
+        shutil.copy2(Path(sys.argv[6])/("OceanCanvas-extra-"+label+".zip"),lab/"world/datapacks")
 if mode=="archive":
     from nbtlib import File,Compound,Int,String,List
     originals={}
@@ -109,6 +112,16 @@ with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as cliento
             for word in ("ClassicHarbor","FutureHarbor"):
                 command("records archive find "+word,word)
             assert all(f.read_bytes()==data for f,data in originals.items())
+        if mode=="rates":
+            confirm(red+"pregen","canvas_ruby RUNNING")
+            expect("canvas_ruby COMPLETE 64/64")
+        if mode in ("rates","rates_restart"):
+            rate=(lab/"world/oceancanvas-native/canvas_ruby/rate-v1").read_text().split()
+            assert rate[:2]==["oceancanvas:canvas_ruby","64"]
+            speed=max(1,64000000000//int(rate[2]))
+            command(red+"expand 0 0 256 256",f"rate={speed} chunks/s estimate=")
+            assert not (lab/"world/oceancanvas-native/canvas_cove/rate-v1").exists()
+            print("RATE PASS",speed)
         if mode=="growth":
             expect(r"canvas_ruby COMPLETE 144/144 queued=0 bounds=-64 -64 128 128")
             command(blue+"status",r"canvas_cove COMPLETE 400/400 queued=0 bounds=-128 -128 192 192")

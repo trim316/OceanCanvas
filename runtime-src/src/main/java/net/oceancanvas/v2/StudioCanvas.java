@@ -24,7 +24,34 @@ final class StudioCanvas {
     private final Map<ChunkPos,Long> pending=new LinkedHashMap<>();
     private String phase="IDLE",delta="-";
     private int cursor,saved,limit=16;
-    private long last;
+    private long last,sampleStart,activeNanos;
+    private int admitted;
+    // Advisory timing is separate from the generation checkpoint and never controls admission.
+    private int measuredRate(){
+        Path path=dir.resolve("rate-v1");
+        try{
+            if(!Files.isRegularFile(path,LinkOption.NOFOLLOW_LINKS)||Files.size(path)>256)return 0;
+            String[] parts=Files.readString(path).split(" ");
+            if(parts.length!=3||!parts[0].equals(id))return 0;
+            return rate(Integer.parseInt(parts[1]),Long.parseLong(parts[2]));
+        }catch(IOException|NumberFormatException ignored){return 0;}
+    }
+    static int rate(int chunks,long nanos){
+        if(chunks<32||chunks>1562500||nanos<100_000_000L)return 0;
+        return Math.max(1,(int)(chunks*1_000_000_000L/nanos));
+    }
+    private void recordRate(){
+        if(rate(admitted,activeNanos)>0)try{
+            Path tmp=Files.createTempFile(dir,"rate-",".tmp");
+            try{
+                Files.writeString(tmp,id+" "+admitted+" "+activeNanos);
+                Files.move(tmp,dir.resolve("rate-v1"),StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
+            }finally{Files.deleteIfExists(tmp);}
+        }catch(IOException e){
+            org.slf4j.LoggerFactory.getLogger("OceanCanvas").warn("Could not persist expansion estimate",e);
+        }
+        sampleStart=0;activeNanos=0;admitted=0;
+    }
     private boolean pause;
     private record Check(int attempts,java.util.concurrent.CompletableFuture<?> barrier){}
     private final Map<ChunkPos,Check> checks=new HashMap<>();
@@ -176,7 +203,9 @@ final class StudioCanvas {
         reserve(count);
         String details="expand "+args+" fresh="+count+" retained="+scan.existing()+" protected="+scan.locked();
         long free=Files.getFileStore(dir.getParent()).getUsableSpace();
-        String summary=count+" "+scan.existing()+" "+scan.locked()+" "+area.intersectingChunks()+" "+free+" 0";
+        int speed=measuredRate();
+        if(speed>0)details+=" rate="+speed+" chunks/s estimate="+((count+speed-1)/speed)+"s";
+        String summary=count+" "+scan.existing()+" "+scan.locked()+" "+area.intersectingChunks()+" "+free+" "+speed;
         return new Forecast(details,hash(key+details).substring(0,32),summary);
     }
     String command(MinecraftServer server,String[] a)throws Exception{
@@ -235,6 +264,7 @@ final class StudioCanvas {
             var level=level(s);
             var source=level.getChunkSource();
             if(!healthy)throw new IOException("Storage failure");
+            if(sampleStart==0)sampleStart=System.nanoTime();
             if(order==null){
                 var mask=new BitSet();
                 for(int z=area.minZ()>>4;z<=(area.maxZExclusive()-1)>>4;z++)
@@ -262,7 +292,12 @@ final class StudioCanvas {
                 phase=cursor==order.length?"COMPLETE":pause?"PAUSED":"RUNNING";
                 persist();
                 org.slf4j.LoggerFactory.getLogger("OceanCanvas").info(status());
-                if(!phase.equals("RUNNING")){order=null;return;}
+                if(!phase.equals("RUNNING")){
+                    activeNanos+=System.nanoTime()-sampleStart;
+                    sampleStart=0;
+                    if(phase.equals("COMPLETE"))recordRate();
+                    order=null;return;
+                }
                 reserve(order.length-cursor);
             }
             for(int budget=128;budget-->0&&pending.size()<limit&&cursor<order.length;){
@@ -270,6 +305,7 @@ final class StudioCanvas {
                 if(restricted(pos.x(),pos.z()))continue;
                 source.addTicketWithRadius(LOAD,pos,radius(pos));
                 pending.put(pos,now);
+                admitted++;
             }
         }catch(Exception failure){
             phase="FAILED";problem=failure.toString();

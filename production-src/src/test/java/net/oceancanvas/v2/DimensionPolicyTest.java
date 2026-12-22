@@ -11,6 +11,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class DimensionPolicyTest {
+    @Test void expansionRateRequiresUsableDimensionSample(){
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        assertEquals(0,StudioCanvas.rate(31,1_000_000_000L));
+        assertEquals(0,StudioCanvas.rate(64,0));
+        assertEquals(0,StudioCanvas.rate(1_562_501,1_000_000_000L));
+        assertEquals(7,StudioCanvas.rate(64,8_305_537_700L));
+        assertEquals(1,StudioCanvas.rate(32,50_000_000_000L));
+        assertEquals(375,StudioCanvas.rate(1_562_500,4_160_000_000_000L));
+    }
     @Test void sharedCheckpointBudget(){
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();

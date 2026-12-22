@@ -323,8 +323,8 @@ public final class ProjectScreen extends Screen {
             long[] stats=Arrays.stream(view.forecast().split(" ")).mapToLong(Long::parseLong).toArray();
             label(g,"New "+stats[0]+" / old "+stats[3],x,94,w,WHITE);
             label(g,"Saved "+stats[1]+" / locked "+stats[2],x,106,w,WHITE);
-            label(g,"Disk ~"+(1+stats[0]/128)+" MiB / "+stats[4]/1048576+" free",x,118,w,WHITE);
-            label(g,stats[5]==0?"ETA unavailable":"~"+(1+stats[0]/stats[5])+" s at "+stats[5]+" chunks/s",x,130,w,MINT);
+            label(g,"Disk ~"+((stats[0]+127)/128)+" MiB / "+stats[4]/1048576+" free",x,118,w,WHITE);
+            label(g,stats[5]==0?"ETA unavailable":"~"+((stats[0]+stats[5]-1)/stats[5])+" s at "+stats[5]+" chunks/s",x,130,w,MINT);
         }else label(g,write?"Blue existing / green proposed":"Read only",x,101,w,MINT);
         if(write){
             button(g,x,145,w/2,"All plans",()->send("bundle",""));
