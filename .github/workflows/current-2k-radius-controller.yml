@@ -22,7 +22,7 @@ jobs:
   segment:
     name: Exact current 4000x4000 2k-radius segment
     runs-on: ubuntu-latest
-    timeout-minutes: 65
+    timeout-minutes: 90
     env:
       OC_EXACT_SOURCE_COMMIT: 259de0be6085e06ce8efcf0a11e4a6679328e32d
       OC_2K_SEGMENT_SECONDS: '780'
@@ -101,7 +101,17 @@ jobs:
           set -euo pipefail
           mkdir -p checkpoint-2k-radius-evidence
           gh api "repos/${{ github.repository }}/actions/artifacts/${{ steps.prior.outputs.artifact_id }}/zip" > /tmp/current-2k.zip
-          unzip -q /tmp/current-2k.zip -d checkpoint-2k-radius-evidence
+          # Both artifact layouts carry this self-contained archive. Avoid
+          # expanding or uploading the same 500k files a second time.
+          cd checkpoint-2k-radius-evidence
+          if unzip -Z1 /tmp/current-2k.zip | grep -Fx saved-checkpoint.zip >/dev/null; then
+            unzip -q /tmp/current-2k.zip saved-checkpoint.zip
+            unzip -q saved-checkpoint.zip
+          else
+            unzip -q /tmp/current-2k.zip
+          fi
+          test -s checkpoint-manifest.json
+          test -s server/world/level.dat
 
       - name: Record authenticated predecessor checkpoint identity
         id: predecessor
@@ -157,11 +167,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: oceancanvas-current-2k-radius-checkpoint
-          path: checkpoint-2k-radius-evidence/
+          path: checkpoint-2k-radius-evidence/saved-checkpoint.zip
           include-hidden-files: true
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 30
-          compression-level: 6
+          compression-level: 0
 
       - name: Preserve segment diagnostics
         if: failure()

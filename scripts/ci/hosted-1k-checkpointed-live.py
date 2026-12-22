@@ -163,7 +163,7 @@ def clean_stop(process, sink):
     return response
 
 
-def snapshot(phase, current, total, checkpoint_no, failure=None):
+def snapshot(phase, current, total, checkpoint_no, failure=None, *, resumable=False):
     if CHECKPOINT.exists(): shutil.rmtree(CHECKPOINT)
     (CHECKPOINT / 'server').mkdir(parents=True)
     if not WORLD.exists(): raise RuntimeError('cannot checkpoint absent world')
@@ -181,6 +181,8 @@ def snapshot(phase, current, total, checkpoint_no, failure=None):
         'failure': failure,
         'savedUtc': datetime.now(timezone.utc).isoformat()
     }
+    if resumable:
+        status.update(segmentPending=phase!='COMPLETE', savedWorldPresent=True)
     (CHECKPOINT / 'checkpoint.json').write_text(json.dumps(IDENTITY, sort_keys=True, indent=2) + '\n')
     (CHECKPOINT / 'checkpoint-timing.json').write_text(json.dumps(timing, sort_keys=True, indent=2) + '\n')
     (CHECKPOINT / 'checkpoint-status.json').write_text(json.dumps(status, sort_keys=True, indent=2) + '\n')

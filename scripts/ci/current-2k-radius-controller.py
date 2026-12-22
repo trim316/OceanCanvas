@@ -8,7 +8,7 @@ HERE = Path(__file__).resolve()
 spec = importlib.util.spec_from_file_location("checkpointed1k", HERE.with_name("hosted-1k-checkpointed-live.py"))
 h = importlib.util.module_from_spec(spec); spec.loader.exec_module(h)
 sys.path.insert(0, str(HERE.parent))
-from checkpoint_bundle import verify_manifest, write_manifest, archive_checkpoint
+from checkpoint_bundle import verify_manifest
 
 WORKSPACE = Path(os.environ.get("GITHUB_WORKSPACE", ".")).resolve()
 EXACT_SOURCE = os.environ["OC_EXACT_SOURCE_COMMIT"].strip()
@@ -128,11 +128,7 @@ def enforce_fast_profile():
     cfg.parent.mkdir(parents=True,exist_ok=True); cfg.write_text(expected)
 
 def snapshot(phase,current,total,n):
-    h.snapshot(phase,current,total,n)
-    status=json.loads((CHECKPOINT/"checkpoint-status.json").read_text())
-    status["segmentPending"]=phase!="COMPLETE"; status["savedWorldPresent"]=True
-    (CHECKPOINT/"checkpoint-status.json").write_text(json.dumps(status,sort_keys=True,indent=2)+"\n")
-    write_manifest(CHECKPOINT,h.IDENTITY); archive_checkpoint(CHECKPOINT,h.IDENTITY)
+    h.snapshot(phase,current,total,n,resumable=True)
 
 def flatten(deadline,n):
     process,sink,log=h.launch(f"radius-flatten-{n}.log")
