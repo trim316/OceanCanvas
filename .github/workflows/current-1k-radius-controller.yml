@@ -38,6 +38,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
+          cache: gradle
           java-version: '25.0.4.1+1'
 
       # Keep orchestration on main and run the historical checkpoint against its exact source tree.
@@ -62,7 +63,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bash gradlew --no-daemon clean build --warning-mode=fail
+          for delay in 0 30 90; do
+            sleep "$delay"
+            if bash gradlew --no-daemon clean build --warning-mode=fail 2>&1 | tee "$RUNNER_TEMP/radius-build.log"; then
+              exit 0
+            fi
+            grep -Eq 'Received status code (429|50[0234])|Read timed out|Connection reset' "$RUNNER_TEMP/radius-build.log" || exit 1
+          done
+          exit 1
 
       - name: Resolve newest authenticated-lane checkpoint artifact
         id: prior
