@@ -90,6 +90,27 @@ public final class CanvasProtection {
         }
     }
 
+    /** Run a synchronous creation under exclusive ownership. The action must
+     * return only after terrain, lighting and the final Minecraft save complete.
+     * Any failure leaves the intent in place for fail-closed recovery. */
+    public static void create(CanvasOperationLeases registry, Path root,
+            CanvasCreationCheckpoint.Spec spec, SavedCreation action) throws IOException {
+        Objects.requireNonNull(action);
+        try (var lease = admitCreation(registry, root, spec.seed(), spec.minecraftVersion(),
+                spec.dimension(), spec.geometry())) {
+            var directory = root.resolve(java.util.UUID.randomUUID().toString());
+            Files.createDirectory(directory);
+            var checkpoint = CanvasCreationCheckpoint.begin(directory, spec);
+            action.run();
+            checkpoint.acknowledgeSave();
+        }
+    }
+
+    @FunctionalInterface
+    public interface SavedCreation {
+        void run() throws IOException;
+    }
+
     public boolean protectsChunk(String dimension, int chunkX, int chunkZ) {
         Objects.requireNonNull(dimension);
         return creations.stream().anyMatch(creation -> creation.dimension().equals(dimension)
