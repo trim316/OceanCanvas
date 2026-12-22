@@ -189,25 +189,35 @@ def restore(deadline,n):
         # The exact 26.2 build runs CarvedPumpkinBlock.onPlace during replay.
         # Its golem pattern reads BlockInWorld across the chunk boundary. Keep
         # the 3x3 neighborhood resident until the normal verifier advances.
-        halo = "1600 -224 1632 -192"
-        held = 28190 <= start <= 28226
-        if held:
-            before=h.full.rcon("forceload query")
-            if "no force loaded chunks" not in before.lower():
-                raise RuntimeError("Expected no prior forced chunks: "+before)
-            response=h.full.rcon("forceload add "+halo)
-            if "9 chunks" not in response:
-                raise RuntimeError("Could not reserve restore neighborhood: "+response)
-            print("Reserved pumpkin pattern neighborhood",response,flush=True)
+        # The resident runtime force-loads its current chunk. Own only the
+        # eight neighbors, and never release a pre-existing runtime ticket.
+        held = []
+        if 28190 <= start <= 28226:
+            for x in range(100,103):
+                for z in range(-14,-11):
+                    if (x,z)==(101,-13):continue
+                    point=f"{16*x} {16*z}"
+                    before=h.full.rcon("forceload query "+point)
+                    if "is not marked" not in before.lower():
+                        raise RuntimeError("Unexpected prior neighborhood ticket: "+before)
+                    response=h.full.rcon("forceload add "+point)
+                    if "marked chunk" not in response.lower():
+                        raise RuntimeError("Could not reserve restore neighborhood: "+response)
+                    held.append(point)
+            print("Reserved pumpkin pattern neighbors",held,flush=True)
         paused_since=None
         while time.monotonic()<deadline:
             p,current,total=h.count_state(h.RESTORE); now=time.monotonic()
-            if held and current > 28226:
-                response=h.full.rcon("forceload remove "+halo)
-                if "9 chunks" not in response or "no force loaded chunks" not in h.full.rcon("forceload query").lower():
-                    raise RuntimeError("Failed to release restore neighborhood: "+response)
-                held=False
-                print("Verified pumpkin recovery and released neighborhood",current,flush=True)
+            if held and current > 28228:
+                for point in held:
+                    # The runtime may have already released its own center
+                    # ticket when it traversed the adjacent chunk.
+                    if "is not marked" not in h.full.rcon("forceload query "+point).lower():
+                        h.full.rcon("forceload remove "+point)
+                    if "is not marked" not in h.full.rcon("forceload query "+point).lower():
+                        raise RuntimeError("Failed to release restore neighbor: "+point)
+                held.clear()
+                print("Verified pumpkin recovery and released neighbors",current,flush=True)
             if isolate and current >= 28190: break
             if 28190 <= start <= 28226 and current >= 28240: break
             if now-last>=h.HEARTBEAT: h.heartbeat("RESTORE",current,total,n,"status="+p.get("status","?")); last=now
