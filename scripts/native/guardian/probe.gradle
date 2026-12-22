@@ -1,0 +1,16 @@
+allprojects { afterEvaluate {
+ def lab=file(System.getProperty('guardian.lab'))
+ def src=file('../scripts/native/guardian')
+ tasks.register('compileGuardian',JavaCompile) {
+  source=new File(src,'GuardianTest.java')
+  classpath=configurations.compileClasspath
+  destinationDirectory=new File(lab,'classes')
+ }
+ tasks.register('guardianJar',Jar) {
+  dependsOn 'compileGuardian'
+  from new File(lab,'classes')
+  from new File(src,'fabric.mod.json')
+  archiveFileName='guardian-test.jar'
+  destinationDirectory=new File(lab,'mods')
+ }
+} }

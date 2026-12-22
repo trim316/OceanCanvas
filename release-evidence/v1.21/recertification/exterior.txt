@@ -1,0 +1,9 @@
+candidate 03b8cd9380c6f1c5fbac1ba62e44181d1fa990cce609e5674fb43886e07da1a7
+PASS 125 0 blocks biomes heightmaps structures FULL lit
+PASS -126 0 blocks biomes heightmaps structures FULL lit
+PASS 0 125 blocks biomes heightmaps structures FULL lit
+PASS 0 -126 blocks biomes heightmaps structures FULL lit
+PASS 128 128 blocks biomes heightmaps structures FULL lit
+PASS -128 -128 blocks biomes heightmaps structures FULL lit
+PASS 125 124 blocks biomes heightmaps structures FULL lit
+PASS -126 -125 blocks biomes heightmaps structures FULL lit

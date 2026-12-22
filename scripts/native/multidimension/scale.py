@@ -10,7 +10,8 @@ for p in (jar,next((base/'mods').glob('fabric-api*.jar'))):shutil.copy2(p,mods)
 for name in ['eula.txt','server.properties']:shutil.copy2(base/name,lab)
 packs=lab/'world/datapacks'
 packs.mkdir(exist_ok=True)
-shutil.copy2('release/v1.14/OceanCanvas-Studio-26.2.zip',packs)
+studio=jar.parent/('OceanCanvas-Studio-'+jar.name.split('-')[1]+'.zip')
+shutil.copy2(studio,packs)
 init=lab/'server.gradle'
 init.write_text((base/'harness.gradle').read_text().replace(base.as_posix(),lab.as_posix()))
 dual="--dual" in sys.argv
@@ -19,7 +20,7 @@ if dual:
 
     pack=packs/"OceanCanvas-extra-ruby.zip"
     if not pack.exists():
-        with ZipFile(packs/"OceanCanvas-Studio-26.2.zip") as source,ZipFile(pack,"x") as target:
+        with ZipFile(packs/studio.name) as source,ZipFile(pack,"x") as target:
             target.writestr("oceancanvas.width","20000")
             for key in source.namelist():
                 target.writestr(key.replace("/studio.json","/canvas_ruby.json"),source.read(key))

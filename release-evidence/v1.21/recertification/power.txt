@@ -1,0 +1,8 @@
+https://github.com/trim316/OceanCanvas/actions/runs/51164721208/job/158018860059
+2026-12-22T20:42:35.8215239Z 03b8cd9380c6f1c5fbac1ba62e44181d1fa990cce609e5674fb43886e07da1a7  app/mods/oceancanvas.jar
+2026-12-22T20:43:54.2990951Z CUT_POWER
+2026-12-22T20:44:07.2917605Z dd: error writing 'limited/fill': No space left on device
+2026-12-22T20:44:17.0497004Z Caused by: java.nio.file.FileSystemException: /home/ubuntu/app/world/oceancanvas-native/maintenance/txn-87289cc6-9899-454c-bdeb-9a05f87c9369/2.bak -> /home/ubuntu/app/world/dimensions/minecraft/overworld/region/restore-15260167076506987890.tmp: No space left on device
+2026-12-22T20:44:17.0585638Z world/dimensions/minecraft/overworld/region/r.0.0.mca: OK
+2026-12-22T20:44:28.1408519Z [20:44:25] [Server thread/WARN]: OC rolled back interrupted recovery 5 files
+2026-12-22T20:44:33.1442617Z [20:44:31] [Server thread/INFO]: [Not Secure] [Server] RESTORED_POWER

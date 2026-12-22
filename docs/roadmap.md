@@ -29,7 +29,7 @@ The 26.4.1 results cover maximum Overworld generation. Simultaneous maximum dime
 
 ## Remaining validation
 
-Recheck the historical cases listed above on the current game before extending the certification claim. Keep the pinned recovery campaign separate from current native generation. Preserve journals and preimages on failure.
+The [26.4.1 follow-up tests](../release-evidence/v1.21/recertification/README.md) verified guardian spawning, matched-order exterior generation, guest power loss and disk-full rollback. Concurrent exterior samples had differences, so byte-for-byte parity across schedules remains unverified. Keep the pinned recovery campaign separate from current native generation. Preserve journals and preimages on failure.
 
 # Release reconciliation for Minecraft Java 26.2
 
