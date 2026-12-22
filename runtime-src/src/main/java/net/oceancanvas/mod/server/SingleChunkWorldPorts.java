@@ -774,7 +774,10 @@ final class SingleChunkWorldPorts implements SingleChunkPorts {
                     // against that transient geometry; scheduled fluid ticks and
                     // the unchanged exact-state/NBT verification remain enabled.
                     int restoreFlags = RestoreWritePolicy.EXACT_SNAPSHOT_FLAGS
-                            | (target.getFluidState().isEmpty() ? 0 : Block.UPDATE_SKIP_ON_PLACE);
+                            | (!target.getFluidState().isEmpty()
+                                || target.getBlock() instanceof net.minecraft.world.level.block.FallingBlock
+                                || target.getBlock() instanceof net.minecraft.world.level.block.CarvedPumpkinBlock
+                                ? Block.UPDATE_SKIP_ON_PLACE : 0);
                     world.setBlock(cursor, target, restoreFlags);
                     writes++;
                     resourceCounters.addRestoreWrites(1);
