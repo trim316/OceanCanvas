@@ -1,5 +1,15 @@
 # Release reconciliation for Minecraft Java 26.2
 
+## V1.19 for Minecraft Java 26.2
+
+[Installable JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.19/oceancanvas-26.2-v253.125.73.0.jar) | [Studio ZIP](https://github.com/trim316/OceanCanvas/releases/download/v1.19/OceanCanvas-Studio-26.2.zip) | [Commands](https://github.com/trim316/OceanCanvas/blob/v1.19/release/v1.19/README.md) | [Evidence](https://github.com/trim316/OceanCanvas/tree/v1.19/release-evidence/v1.19)
+
+Source 5b630c959c2c88e8c256286ebdc0ec325d2bbc78. Back up the stopped world, data packs and local references. Replace the old OceanCanvas JAR in the client and server mods folders. Use Java 25, Fabric Loader 0.19.3 and Fabric API 0.157.0+26.2. Press **M** or use **/ocmap**.
+
+The release JAR generated two new 20,000 × 20,000 canvases concurrently in 9,944.066 seconds on a completed Overworld. Both saves passed the full chunk audit and reopened in Minecraft. Large jobs caused tick delays. Schedule them without players online.
+
+Use **records archive** for searchable historical SavedData across two folder layouts, including unfamiliar schemas. Existing typed importers handle recognized records. Drop a backup folder into Planning to repair linked image originals and rebuild missing tiles from matching files, ZIPs or .oceanproject packages. Unknown jobs and policies remain inactive. Images need a surviving byte-identical copy.
+
 ## V1.18 for Minecraft Java 26.2
 
 [Installable JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.18/oceancanvas-26.2-v253.125.72.0.jar) | [Studio ZIP](https://github.com/trim316/OceanCanvas/releases/download/v1.18/OceanCanvas-Studio-26.2.zip) | [Commands](../release/v1.18/README.md) | [Evidence](../release-evidence/v1.18)

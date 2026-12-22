@@ -1,0 +1,7 @@
+d7259e7cc6c5bd7f2b83cf1d9534896f9e73914bd9fd24c2df0ae43f8286aadc
+unsafe reads 0
+[16:50:31] [Server thread/INFO]: Converted 2 stores into archive-v1.jsonl
+[16:50:31] [Server thread/INFO]: #5 {"store":"classic/unknown.dat","collection":"raw.ports","ordinal":0,"data":{"name":"ClassicHarbor"}}
+[16:50:31] [Server thread/INFO]: #2 {"store":"current/unknown.dat","collection":"raw.ports","ordinal":0,"data":{"name":"FutureHarbor"}}
+[16:50:32] [Server thread/INFO]: Saved the game
+BUILD SUCCESSFUL in 24s
