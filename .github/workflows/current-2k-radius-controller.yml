@@ -39,6 +39,14 @@ jobs:
           distribution: temurin
           java-version: '25.0.4.1+1'
 
+      # Keep orchestration on main and run the historical checkpoint against its exact source tree.
+      - name: Materialize pinned campaign runtime on the disposable runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          git cat-file -e "$OC_EXACT_SOURCE_COMMIT:runtime-src/gradlew"
+          git restore --source="$OC_EXACT_SOURCE_COMMIT" --worktree -- runtime-src
+
       - name: Refuse runtime drift from the selected fast candidate
         shell: bash
         run: |
@@ -53,8 +61,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          chmod +x gradlew
-          ./gradlew --no-daemon clean build --warning-mode=fail
+          bash gradlew --no-daemon clean build --warning-mode=fail
 
       - name: Resolve newest authenticated-lane checkpoint artifact
         id: prior
