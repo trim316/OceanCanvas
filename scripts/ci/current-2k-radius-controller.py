@@ -184,7 +184,19 @@ def restore(deadline,n):
         last=0.0
         # Isolate the repeatable failure at 101,-13 without editing any journals.
         # Restart the resident JVM just before that chunk and retain a clean checkpoint.
-        isolate = int((p or {}).get("nextIndex",0)) < 28190
+        start = int((p or {}).get("nextIndex",0))
+        isolate = start < 28190
+        # Capture caught exceptions without changing the pinned server or its save.
+        trace = None
+        if 28190 <= start <= 28226:
+            jvms = subprocess.check_output(["jcmd","-l"],text=True)
+            servers = [row.split()[0] for row in jvms.splitlines()
+                       if "devlaunchinjector.Main" in row or "KnotServer" in row]
+            if len(servers)==1:
+                trace = str((Path(os.environ.get("RUNNER_TEMP","."))/"restore.jfr").resolve())
+                subprocess.run(["jcmd",servers[0],"JFR.start","name=restore",
+                    "settings=default","maxsize=64m","dumponexit=true","filename="+trace,
+                    "+jdk.JavaExceptionThrow#enabled=true","jdk.JavaExceptionThrow#stackTrace=true"],check=True)
         paused_since=None
         while time.monotonic()<deadline:
             p,current,total=h.count_state(h.RESTORE); now=time.monotonic()
@@ -194,6 +206,13 @@ def restore(deadline,n):
             if p.get("status")=="PAUSED":
                 if paused_since is None: paused_since=now
                 if now-paused_since>=30:
+                    if trace:
+                        subprocess.run(["jcmd",servers[0],"JFR.dump","name=restore","filename="+trace])
+                        text=subprocess.check_output(["jfr","print","--events","jdk.JavaExceptionThrow",
+                            "--stack-depth","36",trace],text=True,errors="replace")
+                        hits=[event for event in text.split("jdk.JavaExceptionThrow {")
+                              if "NullPointerException" in event and "BlockState" in event]
+                        if hits:print(hits[-1][:6000],flush=True)
                     raise RuntimeError(f"Restore remained PAUSED for 30 seconds at chunk {current}/{total}; status={json.dumps(p, sort_keys=True)}; preserve checkpoint and diagnose runtime refusal: {log}")
             else:
                 paused_since=None
