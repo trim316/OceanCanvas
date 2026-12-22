@@ -1,0 +1,14 @@
+03b8cd9380c6f1c5fbac1ba62e44181d1fa990cce609e5674fb43886e07da1a7
+2d9e666366995569640af760e53029509fa707853bb84417dee3d397140df66b
+[17:33:47] [main/INFO]: Loading Minecraft 26.4.1 with Fabric Loader 0.20.1
+[17:33:56] [Server thread/INFO]: OC native COMPLETE 1562500/1562500 queued=0 rules=1 limit=128 rate=16 limiter=NONE
+[17:33:57] [Server thread/INFO]: System chat: Studio COMPLETE 1562500/1562500 queued=0 bounds=-10000 -10000 10000 10000 retained=0 locks=0
+[17:33:58] [Server thread/INFO]: System chat: canvas_ruby COMPLETE 1562500/1562500 queued=0 bounds=-10000 -10000 10000 10000 retained=0 locks=0
+[17:33:59] [Server thread/INFO]: [Not Secure] [Server] WATER_0_0_studio
+[17:34:00] [Server thread/INFO]: [Not Secure] [Server] WATER_-10000_-10000_studio
+[17:34:01] [Server thread/INFO]: [Not Secure] [Server] WATER_9999_9999_studio
+[17:34:02] [Server thread/INFO]: [Not Secure] [Server] WATER_0_0_canvas_ruby
+[17:34:03] [Server thread/INFO]: [Not Secure] [Server] WATER_-10000_-10000_canvas_ruby
+[17:34:04] [Server thread/INFO]: [Not Secure] [Server] WATER_9999_9999_canvas_ruby
+[17:34:07] [Server thread/INFO]: System chat: Saved the game
+BUILD SUCCESSFUL in 26s

@@ -25,11 +25,11 @@ The maximum save passed checks across 400 million columns. The audit checked coo
 
 Client tests covered independent planning layers, expansion forecasts, Timeline transfer, a reference original and a journal screenshot. The migration test imported four historical workspace records. Test upgrades on copies. Unknown schemas, missing originals and arbitrary third-party databases are outside this evidence.
 
-The 26.4.1 results cover maximum Overworld generation. Simultaneous maximum dimensions, boundary comparisons, guardian spawning and destructive fault tests from earlier versions remain historical evidence. The separate pinned Minecraft 26.2 restore campaign encountered a null block state at chunk index 28,226. Full replay remains unverified. This release does not certify the historical flattener or every original roadmap scenario.
+## Follow-up certification
 
-## Remaining validation
+[Current evidence and reproduction steps](../release-evidence/v1.21/recertification/README.md) cover guardian spawning, controlled exterior generation, power loss, disk exhaustion and simultaneous maximum-scale generation. Studio and Ruby completed in 2 h 48 min 17 s on the same server and both passed restart and full save audits. Exterior comparisons matched at all eight positions using the same request order and one generation worker. Parallel trials showed differences in individual blocks and some heightmaps. Cross-schedule identity remains unverified.
 
-The [26.4.1 follow-up tests](../release-evidence/v1.21/recertification/README.md) verified guardian spawning, matched-order exterior generation, guest power loss and disk-full rollback. Concurrent exterior samples had differences, so byte-for-byte parity across schedules remains unverified. Keep the pinned recovery campaign separate from current native generation. Preserve journals and preimages on failure.
+The old 26.2 flattener is separate from the V1.21 native engine. [Checkpoint 410](https://github.com/trim316/OceanCanvas/actions/runs/51185212853) verified replay through chunk 28,241 after a placement fix, preserving checkpoint 409 and recording the change in runtime. Completion of the historical campaign is tracked separately.
 
 # Release reconciliation for Minecraft Java 26.2
 
