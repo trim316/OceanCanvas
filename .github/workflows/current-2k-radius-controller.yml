@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 300
     env:
-      OC_EXACT_SOURCE_COMMIT: 259de0be6085e06ce8efcf0a11e4a6679328e32d
+      OC_EXACT_SOURCE_COMMIT: b8d3184927400ef938dd187590792a4a0b8fe1f2
       # Spend more time restoring than copying the 500k-file checkpoint.
       OC_2K_SEGMENT_SECONDS: '10800'
       OCEANCANVAS_2K_SEED: '4182042'

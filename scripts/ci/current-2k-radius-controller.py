@@ -79,7 +79,7 @@ def restore_checkpoint():
     identity=json.loads((CHECKPOINT/"checkpoint.json").read_text())
     source=str(identity.get("sourceCommit","")).strip()
     migrating = source != EXACT_SOURCE
-    if migrating:
+    if migrating and (source, EXACT_SOURCE) != ("259de0be6085e06ce8efcf0a11e4a6679328e32d", "b8d3184927400ef938dd187590792a4a0b8fe1f2"):
         raise RuntimeError(f"checkpoint source mismatch: {source} != exact 2k source {EXACT_SOURCE}")
     if int(identity.get("targetBlocks",0)) != CANVAS_SIZE:
         raise RuntimeError("checkpoint is not the real 4000x4000 2k-radius gate")
@@ -107,7 +107,15 @@ def restore_checkpoint():
         timing=json.loads(STARTED.read_text())
         timing["identity"]=identity
         STARTED.write_text(json.dumps(timing, indent=2) + "\n")
-        raise RuntimeError("fresh 2k lineage does not permit runtime migration")
+        status=json.loads((CHECKPOINT/"checkpoint-status.json").read_text())
+        if (status["checkpointNumber"]!=409 or status["phase"]!="RESTORE"
+            or status["current"]!=28191 or h.props(h.RESTORE).get("nextIndex")!="28191"):
+            raise RuntimeError("Unexpected placement-fix migration point")
+        import hashlib
+        MIGRATION={"parent":prior,"checkpoint":status["checkpointNumber"],"resumeAt":28191,
+                   "parentManifestSha256":hashlib.sha256((CHECKPOINT/"checkpoint-manifest.json").read_bytes()).hexdigest(),
+                   "sourceCommit":EXACT_SOURCE,"reason":"Suppress gravity and pumpkin placement during historical replay"}
+
     else:
         shutil.copytree(CHECKPOINT/"candidate", BINARY_EVIDENCE/"candidate")
         shutil.copytree(CHECKPOINT/"runtime-context", BINARY_EVIDENCE/"runtime-context")
@@ -182,44 +190,10 @@ def restore(deadline,n):
         if not p: h.full.assert_command_ok(h.full.rcon("oceancanvas restore start RESTORE_CONFIGURED_CANVAS"),"restore start")
         elif p.get("status")=="PAUSED": h.full.assert_command_ok(h.full.rcon("oceancanvas restore resume"),"restore resume")
         last=0.0
-        # Isolate the repeatable failure at 101,-13 without editing any journals.
-        # Restart the resident JVM just before that chunk and retain a clean checkpoint.
-        start = int((p or {}).get("nextIndex",0))
-        isolate = start < 28190
-        # The exact 26.2 build runs CarvedPumpkinBlock.onPlace during replay.
-        # Its golem pattern reads BlockInWorld across the chunk boundary. Keep
-        # the 3x3 neighborhood resident until the normal verifier advances.
-        # The resident runtime force-loads its current chunk. Own only the
-        # eight neighbors, and never release a pre-existing runtime ticket.
-        held = []
-        if 28190 <= start <= 28226:
-            for x in range(100,103):
-                for z in range(-14,-11):
-                    if (x,z)==(101,-13):continue
-                    point=f"{16*x} {16*z}"
-                    before=h.full.rcon("forceload query "+point)
-                    if "is not marked" not in before.lower():
-                        raise RuntimeError("Unexpected prior neighborhood ticket: "+before)
-                    response=h.full.rcon("forceload add "+point)
-                    if "marked chunk" not in response.lower():
-                        raise RuntimeError("Could not reserve restore neighborhood: "+response)
-                    held.append(point)
-            print("Reserved pumpkin pattern neighbors",held,flush=True)
         paused_since=None
         while time.monotonic()<deadline:
             p,current,total=h.count_state(h.RESTORE); now=time.monotonic()
-            if held and current > 28228:
-                for point in held:
-                    # The runtime may have already released its own center
-                    # ticket when it traversed the adjacent chunk.
-                    if "is not marked" not in h.full.rcon("forceload query "+point).lower():
-                        h.full.rcon("forceload remove "+point)
-                    if "is not marked" not in h.full.rcon("forceload query "+point).lower():
-                        raise RuntimeError("Failed to release restore neighbor: "+point)
-                held.clear()
-                print("Verified pumpkin recovery and released neighbors",current,flush=True)
-            if isolate and current >= 28190: break
-            if 28190 <= start <= 28226 and current >= 28240: break
+            if MIGRATION and current >= 28240: break  # publish a verified post-fix checkpoint
             if now-last>=h.HEARTBEAT: h.heartbeat("RESTORE",current,total,n,"status="+p.get("status","?")); last=now
             if p.get("status")=="COMPLETE": break
             if p.get("status")=="PAUSED":
@@ -231,7 +205,6 @@ def restore(deadline,n):
             if process.poll() is not None: raise RuntimeError("Minecraft exited during restore: "+str(log))
             time.sleep(2)
     finally: h.clean_stop(process,sink)
-    if held: raise RuntimeError("Do not publish an outstanding temporary ticket")
     p,current,total=h.count_state(h.RESTORE); snapshot("FINAL" if p.get("status")=="COMPLETE" else "RESTORE",current,total,n)
 
 def final(n):
@@ -257,6 +230,8 @@ def main():
     h.initialize(); enforce_fast_profile(); h.bind_runtime_context()
     if MIGRATION is not None:
         migration_path=BINARY_EVIDENCE/"runtime-context"/"migration.json"
+        for part in ("candidate","runtime-context"):
+            shutil.copytree(CHECKPOINT/part,migration_path.parent/"parent-409"/part)
         migration_path.write_text(json.dumps(MIGRATION,sort_keys=True,indent=2)+"\n")
     if int(h.IDENTITY.get("targetChunks", 0)) != TARGET_CHUNKS:
         prior = dict(h.IDENTITY)
