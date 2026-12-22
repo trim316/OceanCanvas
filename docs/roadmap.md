@@ -1,12 +1,38 @@
 # Release reconciliation for Minecraft Java 26.2
 
+## V1.20 for Minecraft Java 26.2
+
+[Installable JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.20/oceancanvas-26.2-v253.125.74.0.jar) | [Studio ZIP](https://github.com/trim316/OceanCanvas/releases/download/v1.20/OceanCanvas-Studio-26.2.zip) | [Commands](https://github.com/trim316/OceanCanvas/blob/v1.20/release/v1.20/README.md) | [Evidence](https://github.com/trim316/OceanCanvas/tree/v1.20/release-evidence/v1.20)
+
+Build v253.125.74.0 from b31ab657363030474a33bb738e42bf7e7662bc84. Back up the stopped world, data packs and local references. Replace the old JAR in the client and server mods folders. Use Java 25, Fabric Loader 0.19.3 and Fabric API 0.157.0+26.2. Open **M** or **/ocmap**.
+
+In the dimension you want to expand, choose **Projects > Grow / files**. Enter west, north, east and south additions in blocks. Select **Preview**. Check the new, retained and locked counts, free space and time estimate before choosing **Queue** and confirming. Restart with the same settings. Keep a separate backup.
+
+The exact JAR completed fresh 500, 5,000 and 20,000 block Overworld runs in 21.210, 323.919 and 4,356.812 seconds through the completion receipt. The 20,000 run passed the full 1,562,500-chunk disk audit. Generation can delay server ticks. Avoid competing disk transfers during generation.
+
+### Reconciliation with the original seven priorities
+
+Compared with [the original roadmap](https://github.com/trim316/OceanCanvas/blob/0af865b/docs/roadmap.md) and the production acceptance ladder. The earlier evidence ledger below records the individual validation scopes.
+
+| Priority | Current implementation and evidence |
+| --- | --- |
+| Physical health | Interactive sampling, classifications, protection-aware repair and recovery. The V1.20 offline audit covers every saved chunk. Interactive terrain sampling remains limited to available chunks. |
+| Adaptive pregen | Scheduling, reports, telemetry, job budgets and recovery remain in place. Fresh V1.20 ladder passed. The earlier 4,000 measurement of 222.127 s and V1.19 dual run of 9,944.066 s remain historical measurements. |
+| Reference planning | Image alignment, A/B replacement, clipping, geometry tools and V1.19 exact-copy recovery. Re-encoded or absent files need manual replacement. |
+| Blueprint and analysis | Image, path and volume overlays plus loaded-terrain analysis. Earlier renderer and hydrology evidence retained. Arbitrary combinations of guides and terrain are unverified. |
+| Organization | Project and region hierarchy, checklists, dependencies, snapshots, policy provenance and recovery. Archived unknown fields are searchable. Only recognized semantics are activated. |
+| Atlas and portability | Atlas, Timeline, SVG, HTML and current project plus planning sheet transfers. V1.20 imported a multi-sheet package. Separate backups are needed for the full timeline, terrain and player-local media. |
+| Expansion | Asymmetric boundaries and independent dimension previews. V1.20 adds saved throughput estimates and tests restart, client display and queue isolation. |
+
+No required schema change. Existing saves load with no timing sample. Optional rate-v1 files are local to each secondary dimension. No network field was added. The historical radius controllers test an earlier implementation independently of these release measurements.
+
 ## V1.19 for Minecraft Java 26.2
 
 [Installable JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.19/oceancanvas-26.2-v253.125.73.0.jar) | [Studio ZIP](https://github.com/trim316/OceanCanvas/releases/download/v1.19/OceanCanvas-Studio-26.2.zip) | [Commands](https://github.com/trim316/OceanCanvas/blob/v1.19/release/v1.19/README.md) | [Evidence](https://github.com/trim316/OceanCanvas/tree/v1.19/release-evidence/v1.19)
 
 Source 5b630c959c2c88e8c256286ebdc0ec325d2bbc78. Back up the stopped world, data packs and local references. Replace the old OceanCanvas JAR in the client and server mods folders. Use Java 25, Fabric Loader 0.19.3 and Fabric API 0.157.0+26.2. Press **M** or use **/ocmap**.
 
-The release JAR generated two new 20,000 × 20,000 canvases concurrently in 9,944.066 seconds on a completed Overworld. Both saves passed the full chunk audit and reopened in Minecraft. Large jobs caused tick delays. Schedule them without players online.
+The release JAR generated two new 20,000 x 20,000 canvases concurrently in 9,944.066 seconds on a completed Overworld. Both saves passed the full chunk audit and reopened in Minecraft. Large jobs caused tick delays. Schedule them without players online.
 
 Use **records archive** for searchable historical SavedData across two folder layouts, including unfamiliar schemas. Existing typed importers handle recognized records. Drop a backup folder into Planning to repair linked image originals and rebuild missing tiles from matching files, ZIPs or .oceanproject packages. Unknown jobs and policies remain inactive. Images need a surviving byte-identical copy.
 
