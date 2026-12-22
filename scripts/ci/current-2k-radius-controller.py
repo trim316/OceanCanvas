@@ -186,37 +186,42 @@ def restore(deadline,n):
         # Restart the resident JVM just before that chunk and retain a clean checkpoint.
         start = int((p or {}).get("nextIndex",0))
         isolate = start < 28190
-        # Capture caught exceptions without changing the pinned server or its save.
-        trace = None
-        if 28190 <= start <= 28226:
-            jvms = subprocess.check_output(["jcmd","-l"],text=True)
-            servers = [row.split()[0] for row in jvms.splitlines()
-                       if "devlaunchinjector.Main" in row or "KnotServer" in row]
-            if len(servers)==1:
-                # HotSpot implicit null checks can bypass JavaExceptionThrow events.
-                trace = Path(os.environ.get("RUNNER_TEMP","."))/"restore-exceptions.log"
-                subprocess.run(["jcmd",servers[0],"VM.log","output="+str(trace),
-                    "what=exceptions=info"],check=True)
+        # The exact 26.2 build runs CarvedPumpkinBlock.onPlace during replay.
+        # Its golem pattern reads BlockInWorld across the chunk boundary. Keep
+        # the 3x3 neighborhood resident until the normal verifier advances.
+        halo = "1600 -224 1632 -192"
+        held = 28190 <= start <= 28226
+        if held:
+            before=h.full.rcon("forceload query")
+            if "no force loaded chunks" not in before.lower():
+                raise RuntimeError("Expected no prior forced chunks: "+before)
+            response=h.full.rcon("forceload add "+halo)
+            if "9 chunks" not in response:
+                raise RuntimeError("Could not reserve restore neighborhood: "+response)
+            print("Reserved pumpkin pattern neighborhood",response,flush=True)
         paused_since=None
         while time.monotonic()<deadline:
             p,current,total=h.count_state(h.RESTORE); now=time.monotonic()
+            if held and current > 28226:
+                response=h.full.rcon("forceload remove "+halo)
+                if "9 chunks" not in response or "no force loaded chunks" not in h.full.rcon("forceload query").lower():
+                    raise RuntimeError("Failed to release restore neighborhood: "+response)
+                held=False
+                print("Verified pumpkin recovery and released neighborhood",current,flush=True)
             if isolate and current >= 28190: break
+            if 28190 <= start <= 28226 and current >= 28240: break
             if now-last>=h.HEARTBEAT: h.heartbeat("RESTORE",current,total,n,"status="+p.get("status","?")); last=now
             if p.get("status")=="COMPLETE": break
             if p.get("status")=="PAUSED":
                 if paused_since is None: paused_since=now
                 if now-paused_since>=30:
-                    if trace:
-                        lines=trace.read_text(errors="replace").splitlines()
-                        for idx,line in enumerate(lines):
-                            if "NullPointerException" in line:
-                                print(line[:300],lines[idx+1][:350] if idx+1<len(lines) else "",flush=True)
                     raise RuntimeError(f"Restore remained PAUSED for 30 seconds at chunk {current}/{total}; status={json.dumps(p, sort_keys=True)}; preserve checkpoint and diagnose runtime refusal: {log}")
             else:
                 paused_since=None
             if process.poll() is not None: raise RuntimeError("Minecraft exited during restore: "+str(log))
             time.sleep(2)
     finally: h.clean_stop(process,sink)
+    if held: raise RuntimeError("Do not publish an outstanding temporary ticket")
     p,current,total=h.count_state(h.RESTORE); snapshot("FINAL" if p.get("status")=="COMPLETE" else "RESTORE",current,total,n)
 
 def final(n):
