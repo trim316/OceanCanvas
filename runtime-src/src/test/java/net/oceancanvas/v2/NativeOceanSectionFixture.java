@@ -24,6 +24,7 @@ public final class NativeOceanSectionFixture {
             net.minecraft.tags.TagLoader.loadTagsForExistingRegistries(resources, registries)
                     .forEach(tags -> tags.apply());
         }
+        net.oceancanvas.mod.server.RestorePlacementFixture.verify();
         var lookup = net.minecraft.data.registries.VanillaRegistries.createWorldLookup();
         var ocean = lookup.lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
                 .getOrThrow(net.minecraft.world.level.biome.Biomes.OCEAN);

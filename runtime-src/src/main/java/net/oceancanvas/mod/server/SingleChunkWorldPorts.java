@@ -50,6 +50,16 @@ import java.util.concurrent.CompletableFuture;
  * No client APIs, renderer hooks, recovery queues or multi-chunk scheduling live here.
  */
 final class SingleChunkWorldPorts implements SingleChunkPorts {
+    // A restored block is not a player placement. Fluid mixing, gravity and
+    // golem searches must not inspect partial or unloaded restore geometry.
+    static int snapshotFlags(BlockState target) {
+        boolean deferPlacement = !target.getFluidState().isEmpty()
+                || target.getBlock() instanceof net.minecraft.world.level.block.FallingBlock
+                || target.getBlock() instanceof net.minecraft.world.level.block.CarvedPumpkinBlock;
+        return RestoreWritePolicy.EXACT_SNAPSHOT_FLAGS
+                | (deferPlacement ? Block.UPDATE_SKIP_ON_PLACE : 0);
+    }
+
     private static final int MAX_PHYSICAL_RECONCILIATION_PASSES = 3;
     private static final int MAX_RESIDENCY_REACQUIRE_ATTEMPTS = 8;
     private static final long STALE_FULL_FUTURE_GRACE_TICKS = 40L;
@@ -832,17 +842,7 @@ final class SingleChunkWorldPorts implements SingleChunkPorts {
                 }
 
                 if (Block.getId(liveState) != stateId) {
-                    // An exact saved fluid is not a newly placed gameplay fluid. Its
-                    // neighbor may still be the temporary authored ocean until the
-                    // adjacent captured chunk is restored. Avoid onPlace mixing
-                    // against that transient geometry; scheduled fluid ticks and
-                    // the unchanged exact-state/NBT verification remain enabled.
-                    // Falling blocks must not schedule gravity against temporary pass geometry.
-                    boolean deferPlacement = !target.getFluidState().isEmpty()
-                            || target.getBlock() instanceof net.minecraft.world.level.block.FallingBlock;
-                    int restoreFlags = RestoreWritePolicy.EXACT_SNAPSHOT_FLAGS
-                            | (deferPlacement ? Block.UPDATE_SKIP_ON_PLACE : 0);
-                    world.setBlock(cursor, target, restoreFlags);
+                    world.setBlock(cursor, target, snapshotFlags(target));
                     writes++;
                     resourceCounters.addRestoreWrites(1);
                 }
