@@ -1,7 +1,7 @@
 package net.oceancanvas.mod.server;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -104,16 +104,16 @@ public final class AuthoritativeOperatorRuntime {
                 .requires(PermissionPredicates.require(PermissionNode.of("oceancanvas", "command/operator"), PermissionLevel.ADMINS))
                 .then(Commands.literal("selection")
                         .then(Commands.literal("radius")
-                                .then(Commands.argument("blocks", IntegerArgumentType.integer(16))
-                                        .executes(c -> selectionRadius(c.getSource(), IntegerArgumentType.getInteger(c, "blocks")))))
+                                .then(Commands.argument("blocks", IntegerArgument.integer(16))
+                                        .executes(c -> selectionRadius(c.getSource(), IntegerArgument.getInteger(c, "blocks")))))
                         .then(Commands.literal("bounds")
-                                .then(Commands.argument("minX", IntegerArgumentType.integer())
-                                        .then(Commands.argument("minZ", IntegerArgumentType.integer())
-                                                .then(Commands.argument("maxX", IntegerArgumentType.integer())
-                                                        .then(Commands.argument("maxZ", IntegerArgumentType.integer())
+                                .then(Commands.argument("minX", IntegerArgument.integer())
+                                        .then(Commands.argument("minZ", IntegerArgument.integer())
+                                                .then(Commands.argument("maxX", IntegerArgument.integer())
+                                                        .then(Commands.argument("maxZ", IntegerArgument.integer())
                                                                 .executes(c -> selectionBounds(c.getSource(),
-                                                                        IntegerArgumentType.getInteger(c, "minX"), IntegerArgumentType.getInteger(c, "minZ"),
-                                                                        IntegerArgumentType.getInteger(c, "maxX"), IntegerArgumentType.getInteger(c, "maxZ"))))))))
+                                                                        IntegerArgument.getInteger(c, "minX"), IntegerArgument.getInteger(c, "minZ"),
+                                                                        IntegerArgument.getInteger(c, "maxX"), IntegerArgument.getInteger(c, "maxZ"))))))))
                         .then(Commands.literal("clear").executes(c -> selectionClear(c.getSource())))
                         .then(Commands.literal("info").executes(c -> selectionInfo(c.getSource()))))
                 .then(Commands.literal("pregen")
@@ -145,8 +145,8 @@ public final class AuthoritativeOperatorRuntime {
                         .then(Commands.literal("pause").executes(c -> queuePause(c.getSource())))
                         .then(Commands.literal("resume").executes(c -> queueResume(c.getSource())))
                         .then(Commands.literal("cancel")
-                                .then(Commands.argument("id", IntegerArgumentType.integer(1, 5))
-                                        .executes(c -> queueCancel(c.getSource(), IntegerArgumentType.getInteger(c, "id"))))))
+                                .then(Commands.argument("id", IntegerArgument.integer(1, 5))
+                                        .executes(c -> queueCancel(c.getSource(), IntegerArgument.getInteger(c, "id"))))))
                 .then(Commands.literal("overnight")
                         .then(Commands.literal("start").executes(c -> overnightStart(c.getSource())))
                         .then(Commands.literal("status").executes(c -> overnightStatus(c.getSource())))

@@ -1,7 +1,7 @@
 package net.oceancanvas.mod.server;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.permission.v1.PermissionNode;
 import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
@@ -81,16 +81,16 @@ public final class OperatorControlRuntime {
                 // non-full selections are preserved but destructive starts refuse until an exact bounded writer exists.
                 .then(Commands.literal("selection")
                         .then(Commands.literal("radius")
-                                .then(Commands.argument("blocks", IntegerArgumentType.integer(16))
-                                        .executes(c -> selectionRadius(c.getSource(), IntegerArgumentType.getInteger(c, "blocks")))))
+                                .then(Commands.argument("blocks", IntegerArgument.integer(16))
+                                        .executes(c -> selectionRadius(c.getSource(), IntegerArgument.getInteger(c, "blocks")))))
                         .then(Commands.literal("bounds")
-                                .then(Commands.argument("minX", IntegerArgumentType.integer())
-                                        .then(Commands.argument("minZ", IntegerArgumentType.integer())
-                                                .then(Commands.argument("maxX", IntegerArgumentType.integer())
-                                                        .then(Commands.argument("maxZ", IntegerArgumentType.integer())
+                                .then(Commands.argument("minX", IntegerArgument.integer())
+                                        .then(Commands.argument("minZ", IntegerArgument.integer())
+                                                .then(Commands.argument("maxX", IntegerArgument.integer())
+                                                        .then(Commands.argument("maxZ", IntegerArgument.integer())
                                                                 .executes(c -> selectionBounds(c.getSource(),
-                                                                        IntegerArgumentType.getInteger(c, "minX"), IntegerArgumentType.getInteger(c, "minZ"),
-                                                                        IntegerArgumentType.getInteger(c, "maxX"), IntegerArgumentType.getInteger(c, "maxZ"))))))))
+                                                                        IntegerArgument.getInteger(c, "minX"), IntegerArgument.getInteger(c, "minZ"),
+                                                                        IntegerArgument.getInteger(c, "maxX"), IntegerArgument.getInteger(c, "maxZ"))))))))
                         .then(Commands.literal("clear").executes(c -> selectionClear(c.getSource())))
                         .then(Commands.literal("info").executes(c -> selectionInfo(c.getSource()))))
 
@@ -136,8 +136,8 @@ public final class OperatorControlRuntime {
                         .then(Commands.literal("pause").executes(c -> queuePause(c.getSource())))
                         .then(Commands.literal("resume").executes(c -> queueResume(c.getSource())))
                         .then(Commands.literal("cancel")
-                                .then(Commands.argument("id", IntegerArgumentType.integer(1))
-                                        .executes(c -> queueCancel(c.getSource(), IntegerArgumentType.getInteger(c, "id"))))))
+                                .then(Commands.argument("id", IntegerArgument.integer(1))
+                                        .executes(c -> queueCancel(c.getSource(), IntegerArgument.getInteger(c, "id"))))))
 
                 // P2: persisted operating profile and overnight workflow control.
                 .then(Commands.literal("overnight")
