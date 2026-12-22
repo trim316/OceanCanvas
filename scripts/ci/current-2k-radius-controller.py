@@ -182,9 +182,13 @@ def restore(deadline,n):
         if not p: h.full.assert_command_ok(h.full.rcon("oceancanvas restore start RESTORE_CONFIGURED_CANVAS"),"restore start")
         elif p.get("status")=="PAUSED": h.full.assert_command_ok(h.full.rcon("oceancanvas restore resume"),"restore resume")
         last=0.0
+        # Isolate the repeatable failure at 101,-13 without editing any journals.
+        # Restart the resident JVM just before that chunk and retain a clean checkpoint.
+        isolate = int((p or {}).get("nextIndex",0)) < 28190
         paused_since=None
         while time.monotonic()<deadline:
             p,current,total=h.count_state(h.RESTORE); now=time.monotonic()
+            if isolate and current >= 28190: break
             if now-last>=h.HEARTBEAT: h.heartbeat("RESTORE",current,total,n,"status="+p.get("status","?")); last=now
             if p.get("status")=="COMPLETE": break
             if p.get("status")=="PAUSED":
