@@ -41,6 +41,38 @@ def configure(identity=None):
     h.IDENTITY = identity or {"sourceCommit":EXACT_SOURCE,"requestedBlocks":CANVAS_SIZE,
         "targetBlocks":CANVAS_SIZE,"targetChunks":TARGET_CHUNKS,"seed":SEED,"centerX":0,"centerZ":0}
 
+def retry_interrupted_restore(world):
+    """Replay the last verified restore start in a disposable clone only.
+
+    The immutable signed-off inputs match one specific November failure. Keep
+    every byte of the failed journal in the world for subsequent checkpoints.
+    The resident server must check the preimage and replay the full restore
+    and verification. Never advance the cursor in the controller.
+    """
+    import hashlib
+    folder = world / "oceancanvas-core/full-canvas/chunks/chunk_-75_-86"
+    journal = folder / "transitions.journal"
+    if not journal.is_file():
+        return False
+    data = journal.read_bytes()
+    if hashlib.sha256(data).hexdigest() != "fdb30b3f546cc9a0212ab946cd19efd77b1f783d6dfeef004fad1019580628c2":
+        return False
+    receipts = (folder / "runtime-receipts.log").read_bytes()
+    if hashlib.sha256(receipts).hexdigest() != "b4d66312dfc3cb1d10814f767b51c6eae3c651203e7e17f3ff379fa4f86fffc4":
+        raise RuntimeError("Unexpected restore receipts")
+    rows = data.splitlines(keepends=True)
+    if (len(rows)!=8 or rows[-2].split(b"\t")[5]!=b"VERIFIED"
+            or rows[-1].split(b"\t")[4:6]!=[b"VERIFIED",b"FAILED"]):
+        raise RuntimeError("Unexpected restore transition")
+    with (folder / "attempt-1-failed.journal").open("xb") as out:
+        out.write(data)
+    tmp = folder / "retry.journal"
+    with tmp.open("xb") as out:
+        out.writelines(rows[:-1])
+    tmp.replace(journal)
+    print("Replay chunk -75,-86 from the verified prefix on a clone. Original failure retained.",flush=True)
+    return True
+
 def restore_checkpoint():
     global MIGRATION
     if not (CHECKPOINT/"checkpoint-manifest.json").is_file(): return None
@@ -58,6 +90,9 @@ def restore_checkpoint():
     if h.RUN.exists(): shutil.rmtree(h.RUN)
     h.RUN.mkdir(parents=True)
     shutil.copytree(CHECKPOINT/"server/world", h.WORLD)
+    if retry_interrupted_restore(h.WORLD):
+        if h.props(h.RESTORE).get("nextIndex")!="9800":
+            raise RuntimeError("Wrong retry cursor")
     shutil.copytree(CHECKPOINT/"server/config", h.RUN/"config")
     shutil.copy2(CHECKPOINT/"server/server.properties", h.RUN/"server.properties")
     (h.RUN/"eula.txt").write_text("eula=true\n")
