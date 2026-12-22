@@ -193,10 +193,10 @@ def restore(deadline,n):
             servers = [row.split()[0] for row in jvms.splitlines()
                        if "devlaunchinjector.Main" in row or "KnotServer" in row]
             if len(servers)==1:
-                trace = str((Path(os.environ.get("RUNNER_TEMP","."))/"restore.jfr").resolve())
-                subprocess.run(["jcmd",servers[0],"JFR.start","name=restore",
-                    "settings=default","maxsize=64m","dumponexit=true","filename="+trace,
-                    "+jdk.JavaExceptionThrow#enabled=true","jdk.JavaExceptionThrow#stackTrace=true"],check=True)
+                # HotSpot implicit null checks can bypass JavaExceptionThrow events.
+                trace = Path(os.environ.get("RUNNER_TEMP","."))/"restore-exceptions.log"
+                subprocess.run(["jcmd",servers[0],"VM.log","output="+str(trace),
+                    "what=exceptions=info"],check=True)
         paused_since=None
         while time.monotonic()<deadline:
             p,current,total=h.count_state(h.RESTORE); now=time.monotonic()
@@ -207,12 +207,10 @@ def restore(deadline,n):
                 if paused_since is None: paused_since=now
                 if now-paused_since>=30:
                     if trace:
-                        subprocess.run(["jcmd",servers[0],"JFR.dump","name=restore","filename="+trace])
-                        text=subprocess.check_output(["jfr","print","--events","jdk.JavaExceptionThrow",
-                            "--stack-depth","36",trace],text=True,errors="replace")
-                        hits=[event for event in text.split("jdk.JavaExceptionThrow {")
-                              if "NullPointerException" in event and "BlockState" in event]
-                        if hits:print(hits[-1][:6000],flush=True)
+                        lines=trace.read_text(errors="replace").splitlines()
+                        for idx,line in enumerate(lines):
+                            if "NullPointerException" in line:
+                                print(line[:300],lines[idx+1][:350] if idx+1<len(lines) else "",flush=True)
                     raise RuntimeError(f"Restore remained PAUSED for 30 seconds at chunk {current}/{total}; status={json.dumps(p, sort_keys=True)}; preserve checkpoint and diagnose runtime refusal: {log}")
             else:
                 paused_since=None
