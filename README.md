@@ -1,5 +1,15 @@
 # Ocean Canvas
 
+## OceanCanvas V1.21 for Minecraft Java 26.4.1
+
+[Download JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.21/oceancanvas-26.4.1-v253.125.75.0.jar) | [Install and commands](release/v1.21/README.md) | [Test evidence](release-evidence/v1.21/README.md)
+
+Use Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1. Back up the stopped world and test upgrades on a copy. A new native server needs a size setting such as `-Doceancanvas.newSize=4000`. Press **M** or use **/ocmap**.
+
+This version adds portable Timeline history and journal screenshots, imports classic workspace records and updates native generation and rendering for 26.4.1. The 4,000 and 20,000 block runs finished in 2 min 54 s and 1 h 11 min 44 s. Both passed disk audits.
+
+## Earlier releases and project history
+
 > Ocean Canvas exists so players can spend years building the world they imagine—not years fighting world generation.
 
 Ocean Canvas is a Fabric mod for Minecraft 26.2 that creates a configurable, expandable ocean build region while preserving vanilla world data, retaining restore provenance, and avoiding save lock-in.

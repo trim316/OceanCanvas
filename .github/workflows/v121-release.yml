@@ -1,0 +1,50 @@
+name: OceanCanvas V1.21 release
+on:
+  push:
+    branches: [main]
+    paths: ['release/v1.21/*.jar', '.github/workflows/v121-release.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the original measurements and compare release binaries
+        run: |
+          set -euo pipefail
+          python3 scripts/native/native_diagnostics.py --integrated
+          python3 scripts/native/control_center_checks.py
+          python3 scripts/native/health_checks.py
+          python3 scripts/native/planning_checks.py
+          python3 scripts/native/project_checks.py
+          python3 scripts/native/expansion_checks.py
+          python3 scripts/native/reconciliation_checks.py
+          python3 scripts/native/workflow_checks.py
+          python3 scripts/native/maintenance_checks.py
+          python3 scripts/native/transfer_checks.py
+          python3 scripts/native/recovery_checks.py
+          python3 scripts/native/transaction_checks.py
+          python3 scripts/native/power_checks.py
+          python3 scripts/native/studio_checks.py
+          python3 scripts/native/dimension_checks.py
+          python3 scripts/native/multidimension_checks.py
+          python3 scripts/native/atlas_checks.py
+          python3 scripts/native/concurrent_checks.py
+          python3 scripts/native/boundary_checks.py
+          python3 scripts/native/archive_checks.py
+          python3 scripts/native/forecast_checks.py
+          python3 scripts/native/port_checks.py
+          (cd release/v1.21 && sha256sum --check JAR-SHA256.txt)
+          git archive -o OceanCanvas-V1.21-evidence.zip HEAD release-evidence/native-54.5 release-evidence/v1.1 release-evidence/v1.2 release-evidence/v1.3 release-evidence/v1.4 release-evidence/v1.5 release-evidence/v1.6 release-evidence/v1.7 release-evidence/v1.8 release-evidence/v1.9 release-evidence/v1.10 release-evidence/v1.11 release-evidence/v1.12 release-evidence/v1.13 release-evidence/v1.14 release-evidence/v1.15 release-evidence/v1.16 release-evidence/v1.17 release-evidence/v1.18 release-evidence/v1.19 release-evidence/v1.20 release-evidence/v1.21 scripts/native/port_checks.py scripts/native/forecast_checks.py scripts/native/verify_stage.py scripts/native/stage.py scripts/native/restart_stage.py scripts/native/candidate_verifier.py scripts/native/production-acceptance.py scripts/native/archive_checks.py scripts/native/edgeprobe scripts/native/boundary_checks.py scripts/native/concurrent_checks.py scripts/native/multidimension scripts/native/dimensions scripts/native/integrated scripts/native/studio scripts/native/power/guest.sh scripts/native/power/test.sh scripts/native/transaction scripts/native/recovery scripts/native/transfer scripts/native/maintenance scripts/native/workflow scripts/native/reconcile scripts/native/check_native_save.py scripts/native/planning scripts/native/projects scripts/native/expansion
+      - name: Publish tested release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create v1.21 release/v1.21/oceancanvas-26.4.1-v253.125.75.0.jar \
+            release/v1.21/OceanCanvas-Studio-26.4.1.zip release/v1.21/README.md release/v1.21/JAR-SHA256.txt OceanCanvas-V1.21-evidence.zip \
+            --target "$GITHUB_SHA" --title "OceanCanvas V1.21 | Portable Timeline and Media for Minecraft 26.4.1" \
+            --latest --notes-file release/v1.21/README.md

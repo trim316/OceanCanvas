@@ -1,0 +1,59 @@
+{
+  "auditSha256": "b813ec8e4498f98e0627e6f02f17440f57f0f1d17641f50b9c442721f682b8a5",
+  "elapsedThroughReceiptMs": 4304208,
+  "generationLogSha256": "cc2deb059cffd1bc5ed8d09ea1709ed59c3fc30400a55026699190c0ccb964bc",
+  "observationsSha256": "2ca322da8eabf4c0fa00c44261fea242a4a3661c6e3bfc7e315a8ad9ff83564b",
+  "properties": {
+    "build": "v253.125.75.0",
+    "creationSha256": "96f00b335957fd385490f4e8505e987560882c85700d80d8a311a8e27ad3ef74",
+    "elapsedMillis": "4304147",
+    "jarSha256": "03b8cd9380c6f1c5fbac1ba62e44181d1fa990cce609e5674fb43886e07da1a7",
+    "outstandingChunks": "0",
+    "outstandingTickets": "0",
+    "path": "PregenManager.NativeJob",
+    "verifiedFullAndLit": "1562500",
+    "widthBlocks": "20000",
+    "worldUuid": "4dd17eb3-49bd-4ba8-849f-990d8cd0c74d"
+  },
+  "telemetry": {
+    "adaptive_completed_cps_mean": null,
+    "adaptive_completed_cps_median": null,
+    "adaptive_forward_cps_mean": null,
+    "adaptive_samples": 0,
+    "authoritative_completion_chunks": 1562500,
+    "backlog_regressions": 0,
+    "builds_seen": [
+      "v253.125.75.0"
+    ],
+    "duration_hours": 1.1955555555555555,
+    "expected_build": "v253.125.75.0",
+    "failures": [],
+    "light_diagnostic_summaries": 0,
+    "log_sha256": "cc2deb059cffd1bc5ed8d09ea1709ed59c3fc30400a55026699190c0ccb964bc",
+    "max_hours": 8.0,
+    "ocean_canvas_errors": 0,
+    "ocean_canvas_lines": 5,
+    "passed": true,
+    "post_job_integrity_summaries": 1,
+    "save_quit_ticket_failures": 0,
+    "schema": 2,
+    "scope_latest_run": true,
+    "scope_start_line": null,
+    "start_center_blocks": [
+      0,
+      0
+    ],
+    "start_chunks": 1562500,
+    "start_size_blocks": [
+      20000,
+      20000
+    ],
+    "structured_done_seen": true,
+    "structured_start_seen": true,
+    "throughput_risk_alarms": 0,
+    "warnings": [
+      "no LIGHT-DIAG SUMMARY found; rely on post-job integrity plus in-game inspection"
+    ],
+    "world_uuid": "4dd17eb3-49bd-4ba8-849f-990d8cd0c74d"
+  }
+}

@@ -1,4 +1,4 @@
-"""Test in disposable copies of a completed 500 stage. Requires cached Loom 26.2 assets."""
+"""Test in disposable copies of a completed 500 stage. Requires cached Loom assets for the target version."""
 from pathlib import Path
 import subprocess,sys,shutil,time,hashlib,socket
 lab,base,jar=map(lambda s:Path(s).resolve(),sys.argv[1:4])
@@ -235,6 +235,8 @@ with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as cliento
             send("execute in oceancanvas:canvas_cove if block 33 90 33 minecraft:iron_block run say COVE_INTACT")
             expect("RUBY_RESTORED");expect("COVE_INTACT")
         if mode=="verify":
+            # A completed expansion does not emit another completion event after restart.
+            task(blue+"status")
             expect("canvas_cove COMPLETE 400/400")
             command(red+"explain -1 -1","locked=true protectedBy=Bay quietBy=Bay")
             command(red+"status","canvas_ruby COMPLETE 64/64")
