@@ -14,6 +14,7 @@ public final class CanvasCreationCheckpointTest {
         testExclusiveOperationLeases();
         testConcurrentAdmission();
         testDiscovery();
+        testManagedCreation();
         var root = Files.createTempDirectory("oceancanvas-v2-checkpoint-");
         var stagedDirectory = root.resolve("interrupted");
         var completedDirectory = root.resolve("completed");
@@ -101,6 +102,59 @@ public final class CanvasCreationCheckpointTest {
             Files.delete(root);
         }
         System.out.println("CanvasCreationCheckpointTest PASS");
+    }
+
+    private static void testManagedCreation() throws IOException {
+        var root = Files.createTempDirectory("oceancanvas-v2-managed-");
+        var registry = new net.oceancanvas.v2.operation.CanvasOperationLeases();
+        var dimension = "minecraft:overworld";
+        var bounds = new CanvasGeometry(0, 0, 16, 16);
+        var distant = new CanvasGeometry(32, 32, 48, 48);
+        var profile = new OceanSectionPlan(-64, 320, 40, 70);
+        var spec = new CanvasCreationCheckpoint.Spec(dimension, 261203, "26.2", bounds, profile, false);
+        var second = new CanvasCreationCheckpoint.Spec(dimension, 261203, "26.2", distant, profile, false);
+        try {
+            CanvasProtection.create(registry, root, spec, () -> {
+                if (registry.tryAcquireExclusive().isPresent()
+                        || registry.tryAcquire(dimension, distant).isPresent()) {
+                    throw new AssertionError("managed creation lost exclusive ownership");
+                }
+                try (var entries = Files.list(root)) {
+                    var directories = entries.toList();
+                    if (directories.size() != 1
+                            || !Files.isRegularFile(directories.get(0).resolve("creation.intent"))
+                            || Files.exists(directories.get(0).resolve("creation.saved"))) {
+                        throw new AssertionError("intent must precede mutation and receipt must follow save");
+                    }
+                }
+                refuses(() -> CanvasProtection.create(registry, root, second,
+                        () -> { throw new AssertionError("nested creation ran"); }));
+            });
+            if (!CanvasProtection.discover(root, 261203, "26.2").overlaps(dimension, bounds)) {
+                throw new AssertionError("successful creation was not protected");
+            }
+            refuses(() -> CanvasProtection.create(registry, root, spec,
+                    () -> { throw new AssertionError("protected creation ran"); }));
+            var failure = new IOException("injected save failure");
+            try {
+                CanvasProtection.create(registry, root, second, () -> { throw failure; });
+                throw new AssertionError("failed save was accepted");
+            } catch (IOException actual) {
+                if (actual != failure) throw actual;
+            }
+            try (var released = registry.tryAcquireExclusive().orElseThrow()) {
+                // Failed callback must release ownership but retain persistent intent.
+            }
+            refuses(() -> CanvasProtection.discover(root, 261203, "26.2"));
+            var restarted = new net.oceancanvas.v2.operation.CanvasOperationLeases();
+            refuses(() -> CanvasProtection.create(restarted, root, second,
+                    () -> { throw new AssertionError("interrupted creation was admitted after restart"); }));
+        } finally {
+            try (var entries = Files.list(root)) {
+                for (var directory : entries.toList()) cleanCheckpoint(directory);
+            }
+            Files.delete(root);
+        }
     }
 
     private static void testDiscovery() throws IOException {
