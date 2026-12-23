@@ -82,6 +82,12 @@ public record ManagerNetwork(int width, UUID revision, String grid, String zones
                     String message=WorldHealth.get().request(src,StringArgument.getString(c,"request"));
                     return reply(src,false,message,true);
                 })));
+            command.then(Commands.literal("forecast").executes(c->{
+                var source=c.getSource();
+                String text=WorldHealth.get().telemetry(source);
+                source.sendSuccess(()->net.minecraft.network.chat.Component.literal(text),false);
+                return 1;
+            }));
             command.then(Commands.literal("refresh").executes(c->reply(c.getSource(),false,"",true)));
             for(String name:new String[]{"pause","resume"}){
                 command.then(Commands.literal(name).requires(NativeCanvas.adminPermission()).executes(c->{

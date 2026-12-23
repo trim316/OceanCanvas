@@ -25,6 +25,9 @@ init.write_text(("""allprojects { afterEvaluate {
   jvmArgs "-Doceancanvas.production=true","-XX:ActiveProcessorCount=10","-XX:G1PeriodicGCInterval=3000"
  }
 } }""").replace('"-Doceancanvas.production=true"',f'"-Doceancanvas.newSize={width}","-Doceancanvas.profile=overnight","-Doceancanvas.vegetation=true"' if native else '"-Doceancanvas.production=true"'))
+if "--ordered" in sys.argv[5:]:
+ assert native
+ init.write_text(init.read_text().replace('jvmArgs ', 'jvmArgs "-Dmax.bg.threads=1",'))
 log=lab/'console.log'
 print('Candidate',jar.name,hashlib.sha256(jar.read_bytes()).hexdigest(),flush=True)
 p=subprocess.Popen([str(runtime/'gradlew.bat'),'--offline','-I',str(init),'acceptWorld'],cwd=runtime,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,errors='replace')
@@ -50,6 +53,11 @@ try:
  wait('Done (',180)
  if not native:send(f'oceancanvas pregen start {width//2} 0 0 confirm')
  wait('PREGEN-ACCEPTANCE-START',90)
+ if "--forecast" in sys.argv[5:]:
+  for _ in range(18 if width>=4000 else 6):
+   send('oceancanvas manager forecast')
+   wait('BG 1 ' if "--ordered" in sys.argv[5:] else 'BG ',60)
+   time.sleep(2.25)
  wait('PREGEN-ACCEPTANCE-DONE',1800 if width==500 else 28800)
  if not native:
   send('oceancanvas diagnostics')

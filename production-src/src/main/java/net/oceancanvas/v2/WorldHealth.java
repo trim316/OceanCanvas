@@ -94,7 +94,7 @@ final class WorldHealth {
     private int completed;
     private final Deque<Double> rates=new ArrayDeque<>();
     private String pace="Collecting samples";
-    private String telemetry(CommandSourceStack src){
+    String telemetry(CommandSourceStack src){
         var rt=Runtime.getRuntime();
         String[] status=NativeCanvas.session().status().split(" ");
         String[] parts=status[1].split("/");
@@ -106,17 +106,16 @@ final class WorldHealth {
             if(sampledAt!=0&&status[0].equals("RUNNING")&&now>=completed){
                 rates.addLast((now-completed)*1e9/(stamp-sampledAt));
                 if(rates.size()>12)rates.removeFirst();
-                double low=rates.stream().mapToDouble(v->v).min().orElse(0);
-                double high=rates.stream().mapToDouble(v->v).max().orElse(0);
-                pace=String.format(Locale.ROOT,"%.1f chunks/s   GC +%d ms   ",rates.stream().mapToDouble(v->v).average().orElse(0),gc-gcMillis)
-                    +(low>0&&rates.size()>=3?"ETA "+(int)Math.ceil((total-now)/high/60)+"-"+(int)Math.ceil((total-now)/low/60)+" min":"ETA sampling");
+                pace=GenerationForecast.describe(rates,total-now)+String.format(Locale.ROOT,
+                    "   %.1f chunks/s   GC +%d ms",rates.stream().mapToDouble(v->v).average().orElse(0),gc-gcMillis);
             }else{
                 rates.clear();
                 pace=status[0].equals("RUNNING")?"Collecting samples":status[0];
             }
             gcMillis=gc;sampledAt=stamp;completed=now;
         }
-        return String.format(Locale.ROOT,"%.1f MSPT   heap %d%%   %s",src.getServer().getAverageTickTimeNanos()/1e6,
+        int workers=net.minecraft.util.Util.maxAllowedExecutorThreads();
+        return String.format(Locale.ROOT,"BG %d   %.1f MSPT   heap %d%%   %s",workers,src.getServer().getAverageTickTimeNanos()/1e6,
             100*(rt.totalMemory()-rt.freeMemory())/rt.maxMemory(),pace);
     }
     String snapshot(CommandSourceStack src){
