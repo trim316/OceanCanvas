@@ -1,7 +1,7 @@
 name: OceanCanvas v2 build
 on:
   push:
-    branches: [oceancanvas-v2-clean-rebuild]
+    branches: [oceancanvas-v2-clean-rebuild, oceancanvas-v2-web]
     paths:
       - 'runtime-src/**'
       - '.github/workflows/v2-build.yml'
