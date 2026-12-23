@@ -1,0 +1,26 @@
+[
+  {
+    "id": 51185212853,
+    "record": "2026-12-22T22:44:39.7475839Z CURRENT_2K_SEGMENT_DONE {\"blocks\": 4000, \"checkpoint\": 410, \"chunks\": 62500, \"current\": 28241, \"overallApproxPercent\": 73.07424, \"phase\": \"RESTORE\", \"source\": \"b8d3184927400ef938dd187590792a4a0b8fe1f2\", \"total\": 62500}"
+  },
+  {
+    "id": 51190176669,
+    "record": "2026-12-23T02:02:36.5887729Z CURRENT_2K_SEGMENT_DONE {\"blocks\": 4000, \"checkpoint\": 411, \"chunks\": 62500, \"current\": 37192, \"overallApproxPercent\": 78.80288, \"phase\": \"RESTORE\", \"source\": \"b8d3184927400ef938dd187590792a4a0b8fe1f2\", \"total\": 62500}"
+  },
+  {
+    "id": 51224412750,
+    "record": "2026-12-23T05:21:51.9224489Z CURRENT_2K_SEGMENT_DONE {\"blocks\": 4000, \"checkpoint\": 412, \"chunks\": 62500, \"current\": 46085, \"overallApproxPercent\": 84.4944, \"phase\": \"RESTORE\", \"source\": \"b8d3184927400ef938dd187590792a4a0b8fe1f2\", \"total\": 62500}"
+  },
+  {
+    "id": 51255771620,
+    "record": "2026-12-23T08:42:00.2257339Z CURRENT_2K_SEGMENT_DONE {\"blocks\": 4000, \"checkpoint\": 413, \"chunks\": 62500, \"current\": 54891, \"overallApproxPercent\": 90.13024, \"phase\": \"RESTORE\", \"source\": \"b8d3184927400ef938dd187590792a4a0b8fe1f2\", \"total\": 62500}"
+  },
+  {
+    "id": 51289692215,
+    "record": "2026-12-23T11:36:37.9164878Z CURRENT_2K_SEGMENT_DONE {\"blocks\": 4000, \"checkpoint\": 414, \"chunks\": 62500, \"current\": 62500, \"overallApproxPercent\": 97.0, \"phase\": \"FINAL\", \"source\": \"b8d3184927400ef938dd187590792a4a0b8fe1f2\", \"total\": 62500}"
+  },
+  {
+    "id": 51322968307,
+    "record": "2026-12-23T11:59:42.3509747Z CURRENT_2K_SEGMENT_DONE {\"blocks\": 4000, \"checkpoint\": 415, \"chunks\": 62500, \"current\": 1, \"overallApproxPercent\": 100.0, \"phase\": \"COMPLETE\", \"source\": \"b8d3184927400ef938dd187590792a4a0b8fe1f2\", \"total\": 1}"
+  }
+]

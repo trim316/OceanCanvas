@@ -1,13 +1,7 @@
 name: Current exact 2k radius controller
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'scripts/ci/current-2k-radius-controller.py'
-      - '.github/workflows/current-2k-radius-controller.yml'
-  schedule:
-    - cron: '*/15 * * * *'
+  # Checkpoint 415 completed the historical campaign. Keep manual replay available.
   workflow_dispatch:
 
 permissions:

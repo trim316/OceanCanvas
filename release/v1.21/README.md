@@ -47,4 +47,13 @@ The maximum save passed checks across 400 million columns. The audit checked coo
 
 Client tests covered independent planning layers, expansion forecasts, Timeline transfer, a reference original and a journal screenshot. The migration test imported four historical workspace records. Test upgrades on copies. Unknown schemas, missing originals and arbitrary third-party databases are outside this evidence.
 
-The 26.4.1 results cover maximum Overworld generation. Simultaneous maximum dimensions, boundary comparisons, guardian spawning and destructive fault tests from earlier versions remain historical evidence. The separate pinned Minecraft 26.2 restore campaign encountered a null block state at chunk index 28,226. Full replay remains unverified. This release does not certify the historical flattener or every original roadmap scenario.
+## Additional certification on the published JAR
+
+[Download the follow-up evidence](https://github.com/trim316/OceanCanvas/releases/download/v1.21/OceanCanvas-V1.21-follow-up.zip) or [review the methods and workflow links](https://github.com/trim316/OceanCanvas/tree/main/release-evidence/v1.21/recertification).
+
+* Studio and Ruby generated two additional 20,000 × 20,000 canvases simultaneously in 2 h 48 min 17 s. Both passed restart and disk audits covering 800 million columns combined. The server used a 6 GiB heap and a 240-second tick timeout. Checkpoint writes delayed gameplay.
+* Four new guardians spawned inside a monument. All eight controlled exterior samples matched vanilla for block states, biomes, heightmaps and structures. Parallel trials showed differences in some blocks and heightmaps. Identical results across generation schedules are not guaranteed.
+* A VM power cut interrupted a live recovery. A full filesystem blocked rollback without altering the region checksum. After space returned, rollback restored the original block.
+* The [historical 26.2 replay](https://github.com/trim316/OceanCanvas/actions/runs/51289692215) completed all 62,500 chunks and passed [final restart](https://github.com/trim316/OceanCanvas/actions/runs/51322968307) after a placement backport at checkpoint 409. This is separate from the current native engine.
+
+These tests cover the stated scenarios. Keep stopped backups, especially before legacy migration and terrain replacement.

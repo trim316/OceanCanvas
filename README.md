@@ -6,7 +6,7 @@
 
 Use Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1. Back up the stopped world and test upgrades on a copy. A new native server needs a size setting such as `-Doceancanvas.newSize=4000`. Press **M** or use **/ocmap**.
 
-This version adds portable Timeline history and journal screenshots, imports classic workspace records and updates native generation and rendering for 26.4.1. The 4,000 and 20,000 block runs finished in 2 min 54 s and 1 h 11 min 44 s. Both passed disk audits.
+This version adds portable Timeline history and journal screenshots, imports classic workspace records and updates native generation and rendering for 26.4.1. The 4,000 and 20,000 block runs finished in 2 min 54 s and 1 h 11 min 44 s. Both passed disk audits. [Follow-up certification](release-evidence/v1.21/recertification/README.md) covers concurrent maximum dimensions, guardians, controlled exterior comparisons, VM recovery and the completed historical restoration campaign.
 
 ## Earlier releases and project history
 

@@ -13,3 +13,16 @@ To rerun on Windows from the repository root with Java 25, nbtlib, NumPy and cac
 Studio and Ruby each generated 1,562,500 chunks concurrently in 10,097.138 seconds on a copy of the completed 20,000-block Overworld. Both passed restart probes at their center and opposite corners. Independent disk audits checked 400 million columns per dimension. Each excludes 1,199,179 structure or obstructed columns from its open-water sky profile. The 6 GiB dedicated-server test allowed 240 seconds per tick for long disk flushes. Checkpoint saves delayed gameplay. Run large jobs unattended.
 
 Use `python scripts/native/recertify.py` to validate the checked-in results. The original measurements and post-release observations cover the same binary.
+
+## Historical restoration
+
+The separate Minecraft 26.2 campaign completed all 62,500 chunks and passed a clean restart. This is a mixed-version recovery result. Checkpoint 409 at index 28,191 came from 259de0be. The [placement backport](https://github.com/trim316/OceanCanvas/commit/b8d3184927400ef938dd187590792a4a0b8fe1f2) suppresses gravity and golem pattern checks during partial snapshot writes. The controller authenticated the parent manifest, retained the parent payload and resumed at the same cursor with the existing verifier. The old flattener is separate from V1.21 native generation.
+
+| Checkpoint | Phase | Verified progress |
+| --- | --- | --- |
+| [410](https://github.com/trim316/OceanCanvas/actions/runs/51185212853) | RESTORE | 28,241 / 62,500 |
+| [411](https://github.com/trim316/OceanCanvas/actions/runs/51190176669) | RESTORE | 37,192 / 62,500 |
+| [412](https://github.com/trim316/OceanCanvas/actions/runs/51224412750) | RESTORE | 46,085 / 62,500 |
+| [413](https://github.com/trim316/OceanCanvas/actions/runs/51255771620) | RESTORE | 54,891 / 62,500 |
+| [414](https://github.com/trim316/OceanCanvas/actions/runs/51289692215) | FINAL | 62,500 / 62,500 |
+| [415](https://github.com/trim316/OceanCanvas/actions/runs/51322968307) | COMPLETE | 1 / 1 |

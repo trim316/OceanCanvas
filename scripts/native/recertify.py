@@ -1,6 +1,7 @@
 """Verify post-release observations against the published binary."""
 from pathlib import Path
 import hashlib
+import json
 import re
 import sys
 
@@ -30,6 +31,17 @@ def verify(root, jar):
     assert read("exterior").splitlines()[0]=="candidate "+digest
     for x,z in [(125,0),(-126,0),(0,125),(0,-126),(128,128),(-128,-128),(125,124),(-126,-125)]:
         assert f"PASS {x} {z} blocks biomes heightmaps structures FULL lit" in read("exterior")
+    runs = json.loads((root/"historical.json").read_text())
+    assert len(runs) == 6
+    for i, run in enumerate(runs):
+        data = json.loads(run["record"].split("CURRENT_2K_SEGMENT_DONE ")[1])
+        assert data["source"] == "b8d3184927400ef938dd187590792a4a0b8fe1f2"
+        assert data["checkpoint"] == 410+i and data["chunks"] == 62500
+        assert data["blocks"] == 4000
+        assert data["phase"] == (["RESTORE"]*4+["FINAL","COMPLETE"])[i]
+        assert data["current"] == [28241,37192,46085,54891,62500,1][i]
+        assert data["total"] == (62500 if i < 5 else 1)
+    assert data["overallApproxPercent"] == 100.0
     print("V1.21 follow-up evidence verified",digest)
 
 if __name__=="__main__":

@@ -29,7 +29,18 @@ Client tests covered independent planning layers, expansion forecasts, Timeline 
 
 [Current evidence and reproduction steps](../release-evidence/v1.21/recertification/README.md) cover guardian spawning, controlled exterior generation, power loss, disk exhaustion and simultaneous maximum-scale generation. Studio and Ruby completed in 2 h 48 min 17 s on the same server and both passed restart and full save audits. Exterior comparisons matched at all eight positions using the same request order and one generation worker. Parallel trials showed differences in individual blocks and some heightmaps. Cross-schedule identity remains unverified.
 
-The old 26.2 flattener is separate from the V1.21 native engine. [Checkpoint 410](https://github.com/trim316/OceanCanvas/actions/runs/51185212853) verified replay through chunk 28,241 after a placement fix, preserving checkpoint 409 and recording the change in runtime. Completion of the historical campaign is tracked separately.
+## Historical restoration
+
+The separate Minecraft 26.2 campaign completed all 62,500 chunks and passed a clean restart. This is a mixed-version recovery result. Checkpoint 409 at index 28,191 came from 259de0be. The [placement backport](https://github.com/trim316/OceanCanvas/commit/b8d3184927400ef938dd187590792a4a0b8fe1f2) suppresses gravity and golem pattern checks during partial snapshot writes. The controller authenticated the parent manifest, retained the parent payload and resumed at the same cursor with the existing verifier. The old flattener is separate from V1.21 native generation.
+
+| Checkpoint | Phase | Verified progress |
+| --- | --- | --- |
+| [410](https://github.com/trim316/OceanCanvas/actions/runs/51185212853) | RESTORE | 28,241 / 62,500 |
+| [411](https://github.com/trim316/OceanCanvas/actions/runs/51190176669) | RESTORE | 37,192 / 62,500 |
+| [412](https://github.com/trim316/OceanCanvas/actions/runs/51224412750) | RESTORE | 46,085 / 62,500 |
+| [413](https://github.com/trim316/OceanCanvas/actions/runs/51255771620) | RESTORE | 54,891 / 62,500 |
+| [414](https://github.com/trim316/OceanCanvas/actions/runs/51289692215) | FINAL | 62,500 / 62,500 |
+| [415](https://github.com/trim316/OceanCanvas/actions/runs/51322968307) | COMPLETE | 1 / 1 |
 
 # Release reconciliation for Minecraft Java 26.2
 
