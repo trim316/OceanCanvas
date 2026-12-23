@@ -1,0 +1,10 @@
+candidate 03b8cd9380c6f1c5fbac1ba62e44181d1fa990cce609e5674fb43886e07da1a7
+comparison 0 125 0 0 blocks changed, heights equal True
+comparison 0 -126 0 32 blocks changed, heights equal True
+comparison 0 0 125 0 blocks changed, heights equal True
+comparison 0 0 -126 0 blocks changed, heights equal True
+comparison 0 128 128 0 blocks changed, heights equal True
+comparison 0 -128 -128 2229 blocks changed, heights equal False
+comparison 0 125 124 235 blocks changed, heights equal True
+comparison 0 -126 -125 6243 blocks changed, heights equal False
+Full eight-chunk matches 0 of 1

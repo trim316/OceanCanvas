@@ -1,5 +1,14 @@
 # Ocean Canvas
 
+## V1.22 for Minecraft Java 26.4.1
+
+[Download the installation bundle](https://github.com/trim316/OceanCanvas/releases/download/v1.22/OceanCanvas-V1.22-install.zip) | [Guide](../release/v1.22/README.md) | [Measurements](../release-evidence/v1.22/README.md)
+
+Use Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1. Install [the JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.22/oceancanvas-26.4.1-v253.125.76.0.jar) in mods. For a new world set `-Doceancanvas.newSize=4000 -Doceancanvas.profile=overnight -Doceancanvas.vegetation=true`. Add `-Dmax.bg.threads=1` for Ordered mode. Open **M** or **/ocmap** and check **/oceancanvas manager forecast**. Back up existing saves before upgrading.
+
+### Earlier release notes
+
+
 ## OceanCanvas V1.21 for Minecraft Java 26.4.1
 
 [Download JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.21/oceancanvas-26.4.1-v253.125.75.0.jar) | [Install and commands](release/v1.21/README.md) | [Test evidence](release-evidence/v1.21/README.md)

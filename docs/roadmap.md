@@ -1,5 +1,27 @@
 # Release reconciliation for Minecraft Java 26.4.1
 
+## V1.22 for Minecraft Java 26.4.1
+
+[Download the installation bundle](https://github.com/trim316/OceanCanvas/releases/download/v1.22/OceanCanvas-V1.22-install.zip) | [Guide](../release/v1.22/README.md) | [Measurements](../release-evidence/v1.22/README.md)
+
+Reconciled against the [original requirements](https://github.com/trim316/OceanCanvas/blob/0af865b/docs/roadmap.md) and [production scale requirements](PRODUCTION_SCALE_RELEASE.md). This table supersedes the dated status entries below. The original priorities describe feature areas. A validated example is evidence only for its tested scope.
+
+| Priority | Delivery and verification | Remaining limits |
+| --- | --- | --- |
+| Physical health and recovery | WorldHealth samples blocks, biomes and structures with region, selection and nearby scopes. Diagnostics, heatmaps and confirmed repairs use protection checks. Full offline disk audits and the [power-loss exercise](../release-evidence/v1.21/recertification/) passed. | In-game sampling skips unavailable chunks. A scan does not certify every block of a modified world. |
+| Adaptive pregen | Admission controls, idle profile, saved progress, pause and resume, reports, save and health scheduling. V1.22 adds worker count and a rate-based interval. The ordered 20,000 run completed in 5,014.484 seconds. | Estimates depend on samples. Destructive copy jobs require confirmation. Scheduling is limited to supported actions. |
+| References and geometry | PlanningScreen provides alignment, point picking, four-point warp, clipping, A/B comparison, relinking, handles, brushes, selection operations, endpoint links, hierarchy, taper, guides and solo mode. [Earlier tests](../release-evidence/v1.19/) and V1.21 layer isolation retained. | Original media must exist for exact restoration. Combined tool sequences are not exhaustively verified. |
+| Blueprint and analysis | Projected image tiles, vertical guides, solid volumes, display controls, contours, deviation, catchment and drainage tools, ghost scale, buffers and stamps. V1.21 verified independent render layers. | Terrain analysis uses available cells and is advisory. No hydrological simulation of future edits. |
+| Organization and history | Projects, region inheritance, explain, checklists, links, milestones, snapshots, history, recovery and archive readers. The V1.21 transfer test checked Timeline frames and media bytes. | History is bounded. Unknown records can be archived without semantic conversion. |
+| Atlas and export | Loaded feature discovery, plan promotion, styles and label visibility, static SVG and HTML, Timeline and .oceanproject transfers. [V1.21 evidence](../release-evidence/v1.21/) covers a small multi-layer project. | Packages omit terrain. Media and history limits are documented. The feature catalog cannot list unloaded terrain. |
+| Expansion and dimensions | Asymmetric growth, retained and protected counts, storage and throughput estimates, independent dimensions. Concurrent Studio and Ruby generation, restart and 800 million columns passed on unchanged V1.21 code. | Timing depends on hardware. Expansion retains the original launch size and requires backups. |
+
+### Terrain and compatibility
+
+Use Pregen, Rewipe and Restore to Vanilla as distinct operations. Use impacts and confirmation tokens on copies before replacing terrain. The historical 26.2 campaign verified restored preimages rather than fresh seed regeneration. No changes to the save schema or packet layout were required in V1.22. The generation and recovery classes match V1.21 after normalizing the embedded version. The forecast, health telemetry and manager command are new or changed.
+
+The [exterior comparison](../release-evidence/v1.22/README.md) includes parallel vanilla controls and ordered samples. Vanilla itself varies across processes. The Ordered launch files constrain the background worker count. They do not promise identical block placement for every seed, request order or mod pack.
+
 ## OceanCanvas V1.21 for Minecraft Java 26.4.1
 
 [Download JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.21/oceancanvas-26.4.1-v253.125.75.0.jar) | [Install and commands](../release/v1.21/README.md) | [Test evidence](../release-evidence/v1.21/README.md)

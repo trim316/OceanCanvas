@@ -1,0 +1,18 @@
+[06:59:34] [Server thread/INFO]: System chat: BG 1   10.4 MSPT   heap 4%   Collecting samples
+[06:59:36] [Server thread/INFO]: System chat: BG 1   2.8 MSPT   heap 7%   ETA sampling   0.0 chunks/s   GC +32 ms
+[06:59:39] [Server thread/INFO]: System chat: BG 1   1.8 MSPT   heap 6%   ETA sampling   5.0 chunks/s   GC +27 ms
+[06:59:41] [Server thread/INFO]: System chat: BG 1   0.8 MSPT   heap 9%   ETA sampling   23.3 chunks/s   GC +29 ms
+[06:59:43] [Server thread/INFO]: System chat: BG 1   0.9 MSPT   heap 9%   ETA unstable   40.1 chunks/s   GC +25 ms
+[06:59:46] [Server thread/INFO]: System chat: BG 1   0.7 MSPT   heap 8%   ETA unstable   49.7 chunks/s   GC +30 ms
+[06:59:48] [Server thread/INFO]: System chat: BG 1   0.8 MSPT   heap 11%   ETA 244-2136 min   59.5 chunks/s   GC +25 ms
+[06:59:50] [Server thread/INFO]: System chat: BG 1   0.7 MSPT   heap 14%   ETA 226-1076 min   69.7 chunks/s   GC +26 ms
+[06:59:52] [Server thread/INFO]: System chat: BG 1   0.5 MSPT   heap 13%   ETA 208-748 min   80.0 chunks/s   GC +38 ms
+[06:59:55] [Server thread/INFO]: System chat: BG 1   0.5 MSPT   heap 10%   ETA 209-587 min   84.6 chunks/s   GC +38 ms
+[06:59:57] [Server thread/INFO]: System chat: BG 1   0.4 MSPT   heap 9%   ETA 207-498 min   89.1 chunks/s   GC +41 ms
+[06:59:59] [Server thread/INFO]: System chat: BG 1   0.4 MSPT   heap 9%   ETA 215-467 min   88.6 chunks/s   GC +31 ms
+[07:00:02] [Server thread/INFO]: System chat: BG 1   0.5 MSPT   heap 9%   ETA 218-433 min   89.8 chunks/s   GC +47 ms
+[07:00:04] [Server thread/INFO]: System chat: BG 1   0.5 MSPT   heap 8%   ETA 213-347 min   98.7 chunks/s   GC +25 ms
+[07:00:06] [Server thread/INFO]: System chat: BG 1   0.4 MSPT   heap 14%   ETA 214-289 min   105.8 chunks/s   GC +17 ms
+[07:00:09] [Server thread/INFO]: System chat: BG 1   0.4 MSPT   heap 11%   ETA 214-273 min   108.6 chunks/s   GC +30 ms
+[07:00:11] [Server thread/INFO]: System chat: BG 1   0.4 MSPT   heap 11%   ETA 203-263 min   113.6 chunks/s   GC +30 ms
+[07:00:13] [Server thread/INFO]: System chat: BG 1   0.4 MSPT   heap 8%   ETA 201-255 min   116.0 chunks/s   GC +27 ms

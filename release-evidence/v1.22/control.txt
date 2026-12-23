@@ -1,0 +1,10 @@
+Two independent vanilla controls
+comparison 0 125 0 1 blocks changed, heights equal True
+comparison 0 -126 0 32 blocks changed, heights equal True
+comparison 0 0 125 65 blocks changed, heights equal True
+comparison 0 0 -126 0 blocks changed, heights equal True
+comparison 0 128 128 0 blocks changed, heights equal True
+comparison 0 -128 -128 265 blocks changed, heights equal False
+comparison 0 125 124 220 blocks changed, heights equal True
+comparison 0 -126 -125 1940 blocks changed, heights equal False
+Full eight-chunk matches 0 of 1

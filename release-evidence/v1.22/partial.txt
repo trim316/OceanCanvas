@@ -1,0 +1,26 @@
+candidate c89be5d085a2e0aa6468ad21e74085cf38a9205a394b97b385b3f81c4878aac9
+comparison 0 16 0 0 blocks changed, heights equal True
+comparison 0 -17 0 0 blocks changed, heights equal True
+comparison 0 0 16 0 blocks changed, heights equal True
+comparison 0 0 -17 0 blocks changed, heights equal True
+comparison 0 16 16 17 blocks changed, heights equal False
+comparison 0 -17 -17 0 blocks changed, heights equal True
+comparison 0 30 0 0 blocks changed, heights equal True
+comparison 0 -31 0 0 blocks changed, heights equal True
+comparison 1 16 0 0 blocks changed, heights equal True
+comparison 1 -17 0 0 blocks changed, heights equal True
+comparison 1 0 16 0 blocks changed, heights equal True
+comparison 1 0 -17 0 blocks changed, heights equal True
+comparison 1 16 16 0 blocks changed, heights equal True
+comparison 1 -17 -17 0 blocks changed, heights equal True
+comparison 1 30 0 0 blocks changed, heights equal True
+comparison 1 -31 0 0 blocks changed, heights equal True
+comparison 2 16 0 0 blocks changed, heights equal True
+comparison 2 -17 0 0 blocks changed, heights equal True
+comparison 2 0 16 0 blocks changed, heights equal True
+comparison 2 0 -17 0 blocks changed, heights equal True
+comparison 2 16 16 0 blocks changed, heights equal True
+comparison 2 -17 -17 0 blocks changed, heights equal True
+comparison 2 30 0 0 blocks changed, heights equal True
+comparison 2 -31 0 0 blocks changed, heights equal True
+Full eight-chunk matches 2 of 3
