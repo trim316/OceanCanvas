@@ -23,6 +23,7 @@ final class WorldHealth {
     static void register(){
         ServerLifecycleEvents.SERVER_STOPPED.register(s->current=new WorldHealth());
         ServerTickEvents.END_SERVER_TICK.register(s->{
+            if(current.stored!=null){current.tickStored(s.overworld());return;}
             int before=current.checked;
             for(int batch=0;batch<256 && current.cursor<current.limit && current.checked==before;batch++)
                 current.tick(s.overworld());
@@ -201,7 +202,70 @@ final class WorldHealth {
                 || NativeCanvas.session().restricted(x,z))throw new IOException("Restricted");
         }
     }
+    private StoredHealth stored;
+    private CanvasGeometry bounds;
+
+    private String beginStored(CommandSourceStack src){
+        if(scanning()||Maintenance.ownsScan())return "Scan already running";
+        if(src.getLevel()!=src.getServer().overworld() ||
+            !NativeCanvas.session().status().startsWith("COMPLETE"))return "Completed Overworld required";
+        bounds=NativeCanvas.geometry();
+        stored=new StoredHealth(bounds);
+        scope="stored";regions=null;limit=stored.total;cx=cz=0;
+        heat.clear();details.clear();first="";cursor=checked=skipped=issues=columns=0;
+        missing=protectedCount=occupied=edge=0;
+        state="Stored scan queued";
+        return state;
+    }
+
+    private void tickStored(ServerLevel world){
+        if(!bounds.equals(NativeCanvas.geometry()) || !NativeCanvas.session().status().startsWith("COMPLETE")){
+            stored=null;cursor=limit;state="Stored scan interrupted";return;
+        }
+        try{
+            stored.fill(world);
+            for(StoredHealth.Read read;(read=stored.poll())!=null;){
+                int x=read.x(),z=read.z();
+                cursor++;
+                var region=new RegionJob.Region(x>>5,z>>5);
+                String fault;
+                try{
+                    var tag=read.future().join();
+                    boolean border=!bounds.contains(x*16,z*16)||!bounds.contains(x*16+15,z*16+15);
+                    if(tag.isEmpty()){missing++;fault="Missing";}
+                    else fault=StoredHealth.inspect(tag.get(),x,z,!border&&!NativeCanvas.session().restricted(x*16,z*16));
+                    if("Restricted".equals(fault)){
+                        if(border)edge++;else protectedCount++;
+                        skipped++;continue;
+                    }
+                    if("Occupied".equals(fault)){occupied++;skipped++;continue;}
+                }catch(RuntimeException ex){fault="Read or format error";}
+                checked++;
+                if(fault==null){columns+=4;heat.putIfAbsent(region,'G');}
+                else{
+                    heat.put(region,'R');
+                    String line=fault+" chunk "+x+" "+z;
+                    if(issues++==0)first=line;
+                    if(details.size()<256)details.add(line);
+                }
+            }
+            state="Stored "+cursor+"/"+limit;
+            if(cursor==limit){
+                stored=null;state=checked==0?"No coverage":"Stored complete";
+                if(checked>0){history.addLast(issues);if(history.size()>4)history.removeFirst();}
+                org.slf4j.LoggerFactory.getLogger("OceanCanvas").info("OC stored health {} columns={} missing={} first={}",outcome(),columns,missing,first);
+            }
+        }catch(RuntimeException ex){stored=null;cursor=limit;state="Stored scan interrupted";}
+    }
+
     String request(CommandSourceStack src,String input){
+        if(NativeCanvas.admin(src)){
+            if(input.trim().equals("scan stored"))return beginStored(src);
+            if(input.trim().equals("status"))return outcome()+" "+first;
+            if(input.trim().equals("scan cancel")&&stored!=null){
+                stored=null;cursor=limit;state="Stored scan cancelled";return state;
+            }
+        }
         if(!NativeCanvas.admin(src)||src.getPlayer()==null)return "Operator player required";
         storage(src);
         var w=src.getServer().overworld();

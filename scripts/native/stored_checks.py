@@ -1,0 +1,54 @@
+"""Run against a disposable copy of a completed, default 500-block save."""
+from pathlib import Path
+import shutil, subprocess, sys, time, re
+
+base,lab,jar=map(lambda name:Path(name).resolve(),sys.argv[1:])
+lab.mkdir()
+(lab/"mods").mkdir()
+for file in (next((base/"mods").glob("fabric-api*.jar")),jar):
+    shutil.copy2(file,lab/"mods")
+for name in ["server.properties","eula.txt"]:
+    shutil.copy2(base/name,lab)
+shutil.copytree(base/"world",lab/"world",ignore=shutil.ignore_patterns("session.lock"))
+init=lab/"harness.gradle"
+init.write_text((base/"harness.gradle").read_text().replace(base.as_posix(),lab.as_posix()))
+assert f"file('{lab.as_posix()}')" in init.read_text()
+runtime=Path("runtime-src").resolve()
+log=lab/"health.log"
+def send(text):
+    print(text,file=proc.stdin,flush=True)
+def wait(pattern,offset=0):
+    end=time.monotonic()+240
+    while time.monotonic()<end and proc.poll() is None:
+        data=log.read_text(errors="replace")
+        result=re.search(pattern,data[offset:])
+        if result:
+            print(result.group(),flush=True)
+            return offset+result.end(),result
+        time.sleep(1)
+    raise RuntimeError(pattern)
+scan="oceancanvas manager health scan stored"
+with log.open("w") as out:
+    proc=subprocess.Popen([str(runtime/"gradlew.bat"),"--offline","-I",str(init),"acceptWorld"],
+        cwd=runtime,stdin=subprocess.PIPE,text=True,stdout=out,stderr=subprocess.STDOUT)
+    try:
+        pos,_=wait(r"Done \(")
+        send(scan)
+        send("oceancanvas manager health scan cancel")
+        pos,_=wait("Stored scan cancelled",pos)
+        send(scan)
+        pos,m=wait(r"OC stored health Stored complete checked=(\d+) skipped=(\d+) issues=0 columns=(\d+) missing=0",pos)
+        count,skip,columns=map(int,m.groups())
+        assert count>0 and count+skip==1024 and columns==4*count
+        send("forceload add 0 0")
+        time.sleep(3)
+        send("setblock 0 40 0 minecraft:stone")
+        send("save-all flush")
+        pos,_=wait("Saved the game",pos)
+        send(scan)
+        wait(r"OC stored health Stored complete .*issues=1 .*first=Floor chunk 0 0",pos)
+    finally:
+        if proc.poll() is None:
+            send("stop")
+            proc.wait(timeout=120)
+    assert proc.returncode==0

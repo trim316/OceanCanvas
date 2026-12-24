@@ -18,6 +18,8 @@ bundle=len(sys.argv)>4 and sys.argv[4]=="bundle"
 merge=len(sys.argv)>4 and sys.argv[4]=="merge"
 if sys.argv[4:]==["repair"]:(client/"repair-test").touch()
 timeline="timeline" in sys.argv[4:]
+stored=sys.argv[4:]==["stored"]
+if stored:(client/"stored-test").touch()
 if timeline:(client/"timeline-test").touch()
 if bundle:(client/"bundle-test").touch()
 if merge and (base/"world/oceancanvas-native/canvas_ruby/rate-v1").exists():
@@ -71,7 +73,7 @@ with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as cliento
                 send(('execute in oceancanvas:canvas_ruby run ' if atlas or plans or merge else '')+'tp MapProbe 0 181 0 180 90')
                 tp=True
             time.sleep(1)
-        assert p.wait(timeout=60)==0 and ('REPAIR PASS' if sys.argv[4:]==['repair'] else 'BUNDLE PASS' if bundle or merge else 'PLANES PASS' if plans else 'ATLAS UI PASS' if atlas else 'MULTI UI PASS') in log('client.log')
+        assert p.wait(timeout=60)==0 and ('STORED UI PASS' if stored else 'REPAIR PASS' if sys.argv[4:]==['repair'] else 'BUNDLE PASS' if bundle or merge else 'PLANES PASS' if plans else 'ATLAS UI PASS' if atlas else 'MULTI UI PASS') in log('client.log')
         if atlas:
             import json
             svg=next((client/"oceancanvas/atlas").glob("*/atlas.svg"))

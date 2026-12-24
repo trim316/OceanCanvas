@@ -38,7 +38,7 @@ public final class NativeManagerScreen extends Screen {
         }
         anchor=selected=selection.nextSetBit(0);confirmation=null;tab(0);
     }
-    private static final String[] SCANS={"nearby","chunk","selection","all","cancel"};
+    private static final String[] SCANS={"nearby","chunk","selection","all","stored","cancel"};
     private void scan(){
         if(scanMode==2){
             ClientPlayNetworking.send(new ManagerNetwork.Edit(data.revision(),"scan","",selection.toByteArray()));
@@ -427,7 +427,7 @@ public final class NativeManagerScreen extends Screen {
             button(g,x,189,"Back to regions",()->tab(0));
         }
         if((page==4||page==5)){
-            label(g,page==4?"Loaded only   Green sampled   Red flagged   Trend "+health[8]:"Use a trusted backup. Existing solids and inventories stay.",9,height-23,width-18,muted);
+            label(g,page==4?(health[3].startsWith("Stored")?"Saved chunks":"Loaded only")+"   Green sampled   Red flagged   Trend "+health[8]:"Use a trusted backup. Existing solids and inventories stay.",9,height-23,width-18,muted);
             label(g,page==4 && !health[6].isEmpty() && !note.startsWith("Saved")?health[6]:
                 note.isEmpty()?health[13]+" / "+health[2]:note,9,height-11,width-18,white);
         }else{
