@@ -1,8 +1,9 @@
-"""Run against a disposable copy of a completed, default 500-block save."""
+"""Run against a disposable copy of a completed, default 500-block or 4000-block save."""
 from pathlib import Path
 import shutil, subprocess, sys, time, re
 
-base,lab,jar=map(lambda name:Path(name).resolve(),sys.argv[1:])
+base,lab,jar=map(lambda name:Path(name).resolve(),sys.argv[1:4])
+scale=sys.argv[4:]==["4000"]
 lab.mkdir()
 (lab/"mods").mkdir()
 for file in (next((base/"mods").glob("fabric-api*.jar")),jar):
@@ -18,7 +19,7 @@ log=lab/"health.log"
 def send(text):
     print(text,file=proc.stdin,flush=True)
 def wait(pattern,offset=0):
-    end=time.monotonic()+240
+    end=time.monotonic()+(1200 if scale else 240)
     while time.monotonic()<end and proc.poll() is None:
         data=log.read_text(errors="replace")
         result=re.search(pattern,data[offset:])
@@ -39,14 +40,15 @@ with log.open("w") as out:
         send(scan)
         pos,m=wait(r"OC stored health Stored complete checked=(\d+) skipped=(\d+) issues=0 columns=(\d+) missing=0",pos)
         count,skip,columns=map(int,m.groups())
-        assert count>0 and count+skip==1024 and columns==4*count
-        send("forceload add 0 0")
-        time.sleep(3)
-        send("setblock 0 40 0 minecraft:stone")
-        send("save-all flush")
-        pos,_=wait("Saved the game",pos)
-        send(scan)
-        wait(r"OC stored health Stored complete .*issues=1 .*first=Floor chunk 0 0",pos)
+        assert count>0 and count+skip==(62500 if scale else 1024) and columns==4*count
+        if not scale:
+            send("forceload add 0 0")
+            time.sleep(3)
+            send("setblock 0 40 0 minecraft:stone")
+            send("save-all flush")
+            pos,_=wait("Saved the game",pos)
+            send(scan)
+            wait(r"OC stored health Stored complete .*issues=1 .*first=Floor chunk 0 0",pos)
     finally:
         if proc.poll() is None:
             send("stop")

@@ -1,10 +1,12 @@
 # Ocean Canvas
 
-## V1.22 for Minecraft Java 26.4.1
+## V1.23 for Minecraft Java 26.4.1
 
-[Download the installation bundle](https://github.com/trim316/OceanCanvas/releases/download/v1.22/OceanCanvas-V1.22-install.zip) | [Guide](../release/v1.22/README.md) | [Measurements](../release-evidence/v1.22/README.md)
+[Download the installation bundle](https://github.com/trim316/OceanCanvas/releases/download/v1.23/OceanCanvas-V1.23-install.zip) | [Guide](release/v1.23/README.md) | [Measurements](release-evidence/v1.22/README.md)
 
-Use Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1. Install [the JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.22/oceancanvas-26.4.1-v253.125.76.0.jar) in mods. For a new world set `-Doceancanvas.newSize=4000 -Doceancanvas.profile=overnight -Doceancanvas.vegetation=true`. Add `-Dmax.bg.threads=1` for Ordered mode. Open **M** or **/ocmap** and check **/oceancanvas manager forecast**. Back up existing saves before upgrading.
+Use Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1. Install [the JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.23/oceancanvas-26.4.1-v253.125.77.0.jar) in mods. For a new world set `-Doceancanvas.newSize=4000 -Doceancanvas.profile=overnight -Doceancanvas.vegetation=true`. Add `-Dmax.bg.threads=1` for Ordered mode. Open **M** or **/ocmap** and check **/oceancanvas manager forecast**. Back up existing saves before upgrading.
+
+World Health now reads saved Overworld chunks through Minecraft, including unloaded regions. See the [in-game scan test](release-evidence/v1.23/) and the [roadmap and limits](docs/roadmap.md).
 
 ### Earlier release notes
 
