@@ -154,6 +154,30 @@ public class MapTest implements ClientModInitializer {
                     if(step==3&&sheet.images().isEmpty())return;
                     OceanCanvasBlueprintOverlay.setEnabled(true);mc.gui.setScreen(null);step=step==3?4:9;return;
                 }
+                if(java.nio.file.Files.exists(mc.gameDirectory.toPath().resolve("saved-atlas-test"))){
+                    if(step==0){
+                        if(Math.abs(mc.player.getY()-181)>3)return;
+                        var ctor=ProjectScreen.class.getDeclaredConstructor(Screen.class);
+                        ctor.setAccessible(true);
+                        mc.gui.setScreen(ctor.newInstance((Screen)null));step++;return;
+                    }
+                    if(!(screen instanceof ProjectScreen ps)||(boolean)get(ps,"waiting")||
+                        ((List<?>)get(ps,"buttons")).isEmpty())return;
+                    var view=(Projects.View)get(ps,"view");
+                    if(view==null || !(boolean)get(ps,"edit"))return;
+                    int x=Math.min(ps.width-158,ps.height-52)+24;
+                    if(step==1){click(ps,92,10);step++;return;}
+                    check((int)get(ps,"tab")==1,"Atlas tab");
+                    if(step==2){click(ps,x,165);step++;return;}
+                    if(step==3){
+                        if(((String)get(ps,"atlasToken")).isEmpty()){click(ps,x,181);return;}
+                        check(view.frame().items().isEmpty(),"No premature bookmarks");
+                        click(ps,x,165);step++;return;
+                    }
+                    check(view.frame().items().stream().anyMatch(i->i.note().startsWith("Natural minecraft:mineshaft")),"Saved mineshaft");
+                    check(view.frame().items().stream().anyMatch(i->i.note().equals("Biome minecraft:ocean")),"Ocean pin");
+                    System.out.println("SAVED ATLAS UI PASS "+get(ps,"message"));mc.stop();return;
+                }
                 if(java.nio.file.Files.exists(mc.gameDirectory.toPath().resolve("atlas-test"))){
                     String key="oceancanvas:canvas_ruby";
                     if(!mc.level.dimension().identifier().toString().equals(key))return;

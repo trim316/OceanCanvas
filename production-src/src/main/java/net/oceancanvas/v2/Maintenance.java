@@ -38,6 +38,7 @@ final class Maintenance {
     }
     static boolean ownsScan(){return running!=null&&!running.action.equals("save");}
     static void register(){
+        SavedAtlas.register();
         ServerLifecycleEvents.SERVER_STARTING.register(RecoveryTransaction::startup);
         ServerLifecycleEvents.SERVER_STOPPED.register(s->{running=null;next=0;});
         ServerTickEvents.END_SERVER_TICK.register(s->{

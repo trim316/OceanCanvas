@@ -36,6 +36,30 @@ final class LegacyRecords {
     private void decode(ServerLevel level,CompoundTag raw)throws Exception{
         // Empty historical schemas must not generate new identities, timestamps or jobs.
         if(raw.keySet().stream().anyMatch(k->!k.equals("schema")))switch(name){
+            case "operation_history" -> {
+                var store=net.oceancanvas.mod.operation.OceanCanvasOperationHistoryData.TYPE.codec()
+                    .parse(NbtOps.INSTANCE,raw).getOrThrow();
+                rows("operations",store.recent());
+            }
+            case "harness_evidence" -> {
+                var store=net.oceancanvas.mod.diagnostic.OceanCanvasHarnessData.TYPE.codec()
+                    .parse(NbtOps.INSTANCE,raw).getOrThrow();
+                rows("runs",store.recent());
+            }
+            case "job_scope_state","job_state","pregen_queue","pregen_recovery_journal",
+                 "restore_job_state","player_zones","protected_regions" -> {
+                // Group related fields in a searchable snapshot without reactivating old jobs.
+                // fields() below retains each list entry even for stores larger than one row.
+                var summary=new TreeMap<String,Object>();
+                for(String key:raw.keySet()){
+                    var value=raw.get(key);
+                    if(value instanceof ListTag list)summary.put(key,list.size()+" records");
+                    else if(value instanceof CompoundTag map)summary.put(key,map.keySet().size()+" fields");
+                    else if(value instanceof NumericTag || value instanceof StringTag)
+                        summary.put(key,NbtOps.INSTANCE.convertTo(JsonOps.INSTANCE,value));
+                }
+                rows("historicalState",List.of(summary));
+            }
             case "atlas_routes" -> {
                 var routes=raw.getListOrEmpty("routes");
                 if(!routes.isEmpty()&&routes.get(0) instanceof CompoundTag){
@@ -253,7 +277,9 @@ final class LegacyRecords {
     }
     private static List<String> legacySources(){
         var names=new ArrayList<>(WorkspaceUpgrade.SOURCES);
-        names.addAll(List.of("planning_data","project_data","terrain_state"));
+        names.addAll(List.of("planning_data","project_data","terrain_state","operation_history",
+            "harness_evidence","job_scope_state","job_state","pregen_queue","pregen_recovery_journal",
+            "restore_job_state","player_zones","protected_regions"));
         return names;
     }
 }

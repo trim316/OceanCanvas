@@ -80,24 +80,28 @@ final class StoredHealth {
         return (int)((data[index/per]>>>((index%per)*bits)) & ((1L<<bits)-1));
     }
 
-    private record Palette(String[] values,long[] data,int bits,boolean biome) {
+    record Palette(String[] values,long[] data,int bits,boolean coarse) {
         static Palette read(CompoundTag section,String key,int minimum) {
             var states=section.getCompoundOrEmpty(key);
             var list=states.getListOrEmpty("palette");
             boolean biome=key.equals("biomes");
-            int count=biome?64:4096;
+            int count=4096;
             if(list.isEmpty() || list.size()>count)throw new IllegalArgumentException("palette");
             int bits=Math.max(minimum,32-Integer.numberOfLeadingZeros(list.size()-1));
             long[] data=list.size()==1?null:states.getLongArray("data").orElseThrow();
-            if(data!=null && data.length!=Math.ceilDiv(count,64/bits))throw new IllegalArgumentException("palette data");
+            // Older biome containers use 4x4x4 cells. Native block-resolution palettes
+            // use 16x16x16. Infer the stride only from an exact encoded length.
+            boolean coarse=biome && data!=null && data.length==Math.ceilDiv(64,64/bits);
+            if(coarse && list.size()>64)throw new IllegalArgumentException("biome palette");
+            if(!coarse && data!=null && data.length!=Math.ceilDiv(count,64/bits))throw new IllegalArgumentException("palette data");
             String[] values=new String[list.size()];
             for(int i=0;i<values.length;i++){
                 values[i]=list.get(i) instanceof CompoundTag c?c.getStringOr("id",c.getStringOr("","")):list.getStringOr(i,"");
             }
-            return new Palette(values,data,bits,biome);
+            return new Palette(values,data,bits,coarse);
         }
         String at(int column,int y) {
-            int index=biome?((y&15)>>2)*16+(column>>6)*4+((column&15)>>2):(y&15)*256+column;
+            int index=coarse?((y&15)>>2)*16+(column>>6)*4+((column&15)>>2):(y&15)*256+column;
             int i=data==null?0:packed(data,bits,index);
             return values[i];
         }

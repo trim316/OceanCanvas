@@ -166,6 +166,23 @@ public final class Projects {
                     index=Math.clamp(Integer.parseInt(q.body),0,book.history.size()-1);
                 }else if(!edit)message="Operator and healthy storage required";
                 else if(!q.revision.equals(Integer.toString(book.sequence)))message="Stale project. Reload first.";
+                else if(q.action.equals("savedAtlas")){
+                    try{
+                        require(managed);
+                        s.completedIdentity();
+                        if(canvas!=null)canvas.identity();
+                        Path root=Maintenance.folder(c.server());
+                        RecoveryTransaction.check(root);
+                        String[] args=switch(q.body){
+                            case "start" -> new String[]{"atlas","saved",Integer.toString(player.getBlockX()>>4),
+                                Integer.toString(player.getBlockZ()>>4),"15"};
+                            case "status","cancel" -> new String[]{"atlas","saved",q.body};
+                            default -> new String[]{"atlas","saved","confirm",UUID.fromString(q.body).toString()};
+                        };
+                        message=SavedAtlas.command(c.server(),root,args,canvas);
+                        if(message.startsWith("Saved bookmarks "))book=load(file);
+                    }catch(Exception ex){message="Saved search unavailable. Check canvas, project and storage.";}
+                }
                 else if(Set.of("bundle","bundleImages","timeline").contains(q.action)){
                     try{
                         ServerPlayNetworking.send(player,new Snapshot(true,q.action,bundle(c.server(),book,q.action.equals("timeline"))));

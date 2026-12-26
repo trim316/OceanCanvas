@@ -7,7 +7,7 @@ import net.minecraft.server.MinecraftServer;
 import net.oceancanvas.mod.project.OceanCanvasProjectData.RegionStage;
 import static net.oceancanvas.v2.Projects.*;
 
-/** Bookmark features in already loaded chunks only, without generating new terrain. */
+/** Bookmark loaded or saved features, without generating new terrain. */
 final class FeatureCatalog {
     static String run(MinecraftServer server,Path root,String[] a)throws Exception{
         return run(server,root,a,null);
@@ -15,6 +15,7 @@ final class FeatureCatalog {
     static String run(MinecraftServer server,Path root,String[] a,StudioCanvas canvas)throws Exception{
         String scope=canvas==null?null:canvas.id;
         boolean atlas=a[0].equals("atlas");
+        if(a.length>1 && a[1].equals("saved"))return SavedAtlas.command(server,root,a,canvas);
         if(a.length!=4&&a.length!=5)throw new IllegalArgumentException("catalog chunkX chunkZ radius [token]");
         int x=Integer.parseInt(a[1]),z=Integer.parseInt(a[2]),radius=Integer.parseInt(a[3]);
         if(x< -625||x>624||z< -625||z>624||radius<0||radius>32)throw new IllegalArgumentException("Range");

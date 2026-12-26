@@ -29,6 +29,8 @@ if merge and (base/"world/oceancanvas-native/canvas_ruby/rate-v1").exists():
 if merge:shutil.copyfile(Path(sys.argv[5]),client/"target.oceanproject")
 plans=sys.argv[4:]==["plans"] or bundle
 if plans:(client/"plans-test").touch()
+savedAtlas=sys.argv[4:]==["savedatlas"]
+if savedAtlas:(client/"saved-atlas-test").touch()
 atlas=sys.argv[4:]==["atlas"]
 if atlas:(client/"atlas-test").touch()
 shutil.copytree(base/'world',lab/'world')
@@ -75,7 +77,7 @@ with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as cliento
                 send(('execute in oceancanvas:canvas_ruby run ' if atlas or plans or merge else '')+'tp MapProbe 0 181 0 180 90')
                 tp=True
             time.sleep(1)
-        assert p.wait(timeout=60)==0 and ('STORED UI PASS' if stored else 'REPAIR PASS' if sys.argv[4:]==['repair'] else 'BUNDLE PASS' if bundle or merge else 'PLANES PASS' if plans else 'ATLAS UI PASS' if atlas else 'MULTI UI PASS') in log('client.log')
+        assert p.wait(timeout=60)==0 and ('SAVED ATLAS UI PASS' if savedAtlas else 'STORED UI PASS' if stored else 'REPAIR PASS' if sys.argv[4:]==['repair'] else 'BUNDLE PASS' if bundle or merge else 'PLANES PASS' if plans else 'ATLAS UI PASS' if atlas else 'MULTI UI PASS') in log('client.log')
         if atlas:
             import json
             svg=next((client/"oceancanvas/atlas").glob("*/atlas.svg"))

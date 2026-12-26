@@ -33,6 +33,7 @@ public final class ProjectScreen extends Screen {
     private Kind kind=Kind.PROJECT;
     private RegionStage stage=RegionStage.RESERVED;
     private String message="Connecting";
+    private String atlasToken="";
     ProjectScreen(Screen parent){super(Component.literal("OceanCanvas Projects"));this.parent=parent;}
     static void register(){
         AtlasJournal.register();
@@ -63,6 +64,12 @@ public final class ProjectScreen extends Screen {
     }
     private void receive(Snapshot p){
         waiting=false;message=p.message();edit=p.edit();
+        atlasToken="";
+        if(message.startsWith("Saved preview ") && message.contains(" confirm ")){
+            int at=message.indexOf(" confirm ");
+            atlasToken=message.substring(at+9);
+            message=message.substring(0,at);
+        }
         if(message.equals("bundle")||message.equals("bundleImages")||message.equals("timeline")){
             exportPackage(p.body(),!message.equals("bundle"));return;
         }
@@ -223,9 +230,19 @@ public final class ProjectScreen extends Screen {
                 case 2 -> "Labels: visited";
                 default -> "Labels: all";
             },()->visibility=(visibility+1)%3);
-            label(g,"Click a pin to inspect",x,162,w,WHITE);
-            label(g,"Zones: "+Arrays.stream(zones).filter(z->!z.isBlank()).distinct().count(),x,176,w,MINT);
-            label(g,"Locked cells: "+f.grid().chars().filter(c->c=='L').count(),x,190,w,MINT);
+            if(edit){
+                button(g,x,159,w,atlasToken.isEmpty()?"Find saved (15 chunks)":"Add preview to Atlas",
+                    ()->send("savedAtlas",atlasToken.isEmpty()?"start":atlasToken));
+                button(g,x,176,w/2,"Status",()->send("savedAtlas","status"));
+                button(g,x+w/2,176,w/2,"Cancel",()->send("savedAtlas","cancel"));
+                if(height>=235)label(g,"Click a pin to inspect",x,195,w,WHITE);
+                if(height>=250)label(g,"Zones "+Arrays.stream(zones).filter(z->!z.isBlank()).distinct().count()
+                    +" / Locked "+f.grid().chars().filter(c->c=='L').count(),x,209,w,MINT);
+            }else{
+                label(g,"Click a pin to inspect",x,162,w,WHITE);
+                label(g,"Zones: "+Arrays.stream(zones).filter(z->!z.isBlank()).distinct().count(),x,176,w,MINT);
+                label(g,"Locked cells: "+f.grid().chars().filter(c->c=='L').count(),x,190,w,MINT);
+            }
         }else{
             var now=view.current();
             long added=now.items().stream().filter(a->f.items().stream().noneMatch(b->a.id()==b.id())).count();

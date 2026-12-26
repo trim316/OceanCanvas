@@ -31,4 +31,15 @@ class StoredHealthTest {
         assertEquals("Outside survey",scan.describe(Integer.MAX_VALUE,0));
         assertEquals(0,new StoredHealth(new CanvasGeometry(-250,-250,250,250),true,new java.util.BitSet()).total);
     }
+    @Test void distinguishesBlockAndQuartBiomeCoordinates(){
+        var names=new String[]{"ocean","river"};
+        var fine=new long[64];
+        fine[0]=2;
+        var block=new StoredHealth.Palette(names,fine,1,false);
+        assertEquals("river",block.at(1,0));
+        assertEquals("ocean",block.at(0,0));
+        var quart=new StoredHealth.Palette(names,new long[]{2},1,true);
+        assertEquals("river",quart.at(7,3));
+        assertEquals("ocean",quart.at(3,3));
+    }
 }
