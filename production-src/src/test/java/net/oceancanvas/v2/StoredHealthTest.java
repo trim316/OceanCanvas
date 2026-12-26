@@ -18,4 +18,17 @@ class StoredHealthTest {
         assertEquals(1024,new StoredHealth(new CanvasGeometry(-250,-250,250,250)).total);
         assertEquals(1562500,new StoredHealth(new CanvasGeometry(-10000,-10000,10000,10000)).total);
     }
+    @Test void clipsSelectionToCanvasAndKeepsResultsDistinct(){
+        var bits=new java.util.BitSet();
+        bits.set(0);
+        var scan=new StoredHealth(new CanvasGeometry(-250,-250,250,250),true,bits);
+        assertEquals(256,scan.total);
+        scan.mark(-16,-16,null);
+        scan.mark(-1,-1,"Floor");
+        assertEquals("All columns passed",scan.describe(-16,-16));
+        assertEquals("Unexpected terrain",scan.describe(-1,-1));
+        assertEquals("Not scanned",scan.describe(0,0));
+        assertEquals("Outside survey",scan.describe(Integer.MAX_VALUE,0));
+        assertEquals(0,new StoredHealth(new CanvasGeometry(-250,-250,250,250),true,new java.util.BitSet()).total);
+    }
 }

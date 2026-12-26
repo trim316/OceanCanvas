@@ -198,13 +198,14 @@ public class MapTest implements ClientModInitializer {
                 if(java.nio.file.Files.exists(mc.gameDirectory.toPath().resolve("stored-test"))){
                     if(step==1){click(s,s.width-100,6);step++;return;}
                     check(page==4,"World Health");
-                    if(step<6){click(s,s.width-100,110);step++;return;}
-                    check((int)get(s,"scanMode")==4,"stored mode");
-                    if(step==6){click(s,s.width-100,130);step++;return;}
+                    boolean deep=java.nio.file.Files.exists(mc.gameDirectory.toPath().resolve("deep-test"));
+                    if(step<(deep?7:6)){click(s,s.width-100,110);step++;return;}
+                    check((int)get(s,"scanMode")==(deep?5:4),"stored mode");
+                    if(step==(deep?7:6)){click(s,s.width-100,130);step++;return;}
                     var health=(String[])get(s,"health");
                     if(!health[3].equals("Stored complete"))return;
-                    check(health[5].equals("0 flagged") && health[12].equals("2904 columns"),"stored results");
-                    System.out.println("STORED UI PASS "+health[4]);mc.stop();return;
+                    check(health[5].equals("0 flagged") && health[12].equals(deep?"185856 columns":"2904 columns"),"stored results");
+                    System.out.println("STORED UI PASS "+health[4]+" "+health[12]);mc.stop();return;
                 }
                 String note=(String)get(s,"note");
                 String token=(String)get(s,"studioToken");

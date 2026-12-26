@@ -38,10 +38,10 @@ public final class NativeManagerScreen extends Screen {
         }
         anchor=selected=selection.nextSetBit(0);confirmation=null;tab(0);
     }
-    private static final String[] SCANS={"nearby","chunk","selection","all","stored","cancel"};
+    private static final String[] SCANS={"nearby","chunk","selection","all","stored","deep","deep area","cancel"};
     private void scan(){
-        if(scanMode==2){
-            ClientPlayNetworking.send(new ManagerNetwork.Edit(data.revision(),"scan","",selection.toByteArray()));
+        if(scanMode==2||scanMode==6){
+            ClientPlayNetworking.send(new ManagerNetwork.Edit(data.revision(),scanMode==6?"deep":"scan","",selection.toByteArray()));
         }else send("health scan "+SCANS[scanMode]);
     }
     private net.minecraft.client.gui.components.EditBox studioInput,canvasName;

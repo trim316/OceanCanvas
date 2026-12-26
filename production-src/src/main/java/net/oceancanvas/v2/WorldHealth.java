@@ -202,16 +202,19 @@ final class WorldHealth {
                 || NativeCanvas.session().restricted(x,z))throw new IOException("Restricted");
         }
     }
-    private StoredHealth stored;
+    private StoredHealth stored,survey;
     private CanvasGeometry bounds;
 
-    private String beginStored(CommandSourceStack src){
+    String beginStored(CommandSourceStack src,boolean deep,BitSet selection){
+        if(!NativeCanvas.admin(src))return "Operator required";
         if(scanning()||Maintenance.ownsScan())return "Scan already running";
         if(src.getLevel()!=src.getServer().overworld() ||
             !NativeCanvas.session().status().startsWith("COMPLETE"))return "Completed Overworld required";
         bounds=NativeCanvas.geometry();
-        stored=new StoredHealth(bounds);
-        scope="stored";regions=null;limit=stored.total;cx=cz=0;
+        var surveyPlan=new StoredHealth(bounds,deep,selection);
+        if(surveyPlan.total==0)return "Selection outside canvas";
+        survey=stored=surveyPlan;
+        scope=selection!=null?"deep-selection":deep?"deep":"stored";regions=null;limit=stored.total;cx=cz=0;
         heat.clear();details.clear();first="";cursor=checked=skipped=issues=columns=0;
         missing=protectedCount=occupied=edge=0;
         state="Stored scan queued";
@@ -224,7 +227,10 @@ final class WorldHealth {
         }
         try{
             stored.fill(world);
-            for(StoredHealth.Read read;(read=stored.poll())!=null;){
+            long started=System.nanoTime();
+            while(System.nanoTime()-started<5_000_000L){
+                var read=stored.poll();
+                if(read==null)break;
                 int x=read.x(),z=read.z();
                 cursor++;
                 var region=new RegionJob.Region(x>>5,z>>5);
@@ -233,15 +239,17 @@ final class WorldHealth {
                     var tag=read.future().join();
                     boolean border=!bounds.contains(x*16,z*16)||!bounds.contains(x*16+15,z*16+15);
                     if(tag.isEmpty()){missing++;fault="Missing";}
-                    else fault=StoredHealth.inspect(tag.get(),x,z,!border&&!NativeCanvas.session().restricted(x*16,z*16));
+                    else fault=stored.inspect(tag.get(),x,z,!border&&!NativeCanvas.session().restricted(x*16,z*16));
                     if("Restricted".equals(fault)){
+                        stored.mark(x,z,border?"Boundary":"Protected or restored");
                         if(border)edge++;else protectedCount++;
                         skipped++;continue;
                     }
-                    if("Occupied".equals(fault)){occupied++;skipped++;continue;}
+                    if("Occupied".equals(fault)){stored.mark(x,z,fault);occupied++;skipped++;continue;}
                 }catch(RuntimeException ex){fault="Read or format error";}
                 checked++;
-                if(fault==null){columns+=4;heat.putIfAbsent(region,'G');}
+                stored.mark(x,z,fault);
+                if(fault==null){columns+=stored.deep?256:4;heat.putIfAbsent(region,'G');}
                 else{
                     heat.put(region,'R');
                     String line=fault+" chunk "+x+" "+z;
@@ -260,7 +268,17 @@ final class WorldHealth {
 
     String request(CommandSourceStack src,String input){
         if(NativeCanvas.admin(src)){
-            if(input.trim().equals("scan stored"))return beginStored(src);
+            if(input.trim().equals("scan stored"))return beginStored(src,false,null);
+            if(input.trim().equals("scan deep"))return beginStored(src,true,null);
+            if(input.trim().startsWith("result ")){
+                String[] parts=input.trim().split(" +");
+                if(survey==null)return "No stored survey this session";
+                if(parts.length==3)try{
+                    int x=Integer.parseInt(parts[1]),z=Integer.parseInt(parts[2]);
+                    return "Last stored survey chunk "+x+" "+z+" - "+survey.describe(x,z);
+                }catch(NumberFormatException ignored){}
+                return "Use result chunkX chunkZ";
+            }
             if(input.trim().equals("status"))return outcome()+" "+first;
             if(input.trim().equals("scan cancel")&&stored!=null){
                 stored=null;cursor=limit;state="Stored scan cancelled";return state;

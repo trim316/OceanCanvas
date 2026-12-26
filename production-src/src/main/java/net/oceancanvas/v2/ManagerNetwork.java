@@ -43,6 +43,10 @@ public record ManagerNetwork(int width, UUID revision, String grid, String zones
         int side=2*((area.radius()+511)/512);
         var bits=java.util.BitSet.valueOf(change.mask);
         if(bits.length()>side*side || bits.isEmpty()){reply(src,false,"Invalid selection",false);return;}
+        if(change.action.equals("deep")){
+            reply(src,false,WorldHealth.get().beginStored(src,true,bits),true);
+            return;
+        }
         if(change.action.equals("scan")){
             reply(src,false,WorldHealth.get().selected(src,bits),true);
             return;
