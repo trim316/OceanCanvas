@@ -18,7 +18,8 @@ bundle=len(sys.argv)>4 and sys.argv[4]=="bundle"
 merge=len(sys.argv)>4 and sys.argv[4]=="merge"
 if sys.argv[4:]==["repair"]:(client/"repair-test").touch()
 timeline="timeline" in sys.argv[4:]
-stored=sys.argv[4:] in (["stored"],["deep"])
+stored=sys.argv[4:] in (["stored"],["deep"],["area"])
+if sys.argv[4:]==["area"]:(client/"area-test").touch()
 if sys.argv[4:]==["deep"]:(client/"deep-test").touch()
 if stored:(client/"stored-test").touch()
 if timeline:(client/"timeline-test").touch()

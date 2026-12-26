@@ -196,15 +196,33 @@ public class MapTest implements ClientModInitializer {
                 if(!((ManagerNetwork)get(s,"data")).operator())return;
                 int page=(int)get(s,"page");
                 if(java.nio.file.Files.exists(mc.gameDirectory.toPath().resolve("stored-test"))){
-                    if(step==1){click(s,s.width-100,6);step++;return;}
+                    boolean area=java.nio.file.Files.exists(mc.gameDirectory.toPath().resolve("area-test"));
+                    if(((List<?>)get(s,"hits")).isEmpty())return;
+                    if(step==1){
+                        if(area){
+                            var select=s.getClass().getDeclaredMethod("select",int.class,boolean.class,boolean.class);
+                            select.setAccessible(true);
+                            select.invoke(s,0,false,false);
+                        }
+                        click(s,s.width-100,6);
+                        check((int)get(s,"page")==4,"Open World Health");
+                        step++;return;
+                    }
                     check(page==4,"World Health");
                     boolean deep=java.nio.file.Files.exists(mc.gameDirectory.toPath().resolve("deep-test"));
-                    if(step<(deep?7:6)){click(s,s.width-100,110);step++;return;}
-                    check((int)get(s,"scanMode")==(deep?5:4),"stored mode");
-                    if(step==(deep?7:6)){click(s,s.width-100,130);step++;return;}
+                    int mode=area?6:deep?5:4;
+                    if(step<mode+2){click(s,s.width-100,110);step++;return;}
+                    check((int)get(s,"scanMode")==mode,"stored mode");
+                    if(step==mode+2){click(s,s.width-100,130);step++;return;}
                     var health=(String[])get(s,"health");
                     if(!health[3].equals("Stored complete"))return;
-                    check(health[5].equals("0 flagged") && health[12].equals(deep?"185856 columns":"2904 columns"),"stored results");
+                    check(health[5].equals("0 flagged"),"stored flags");
+                    if(area){
+                        String[] counts=health[4].split(" ");
+                        int checked=Integer.parseInt(counts[0]);
+                        check(checked>0 && checked+Integer.parseInt(counts[3])==256,"clipped selection");
+                        check(health[12].equals(checked*256+" columns"),"area coverage");
+                    }else check(health[12].equals(deep?"185856 columns":"2904 columns"),"stored results");
                     System.out.println("STORED UI PASS "+health[4]+" "+health[12]);mc.stop();return;
                 }
                 String note=(String)get(s,"note");
