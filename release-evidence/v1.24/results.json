@@ -1,0 +1,49 @@
+{
+  "small": {
+    "jar": "5d03eedb7191d3c67b5b33a527a819d6e69e91b5976940418ed96e49aef340d6",
+    "logSha256": "ea95c57ab7ba7b93b848e3525f01d51aedc9d269f01b4c968d10069983cea039",
+    "events": [
+      "[14:03:15] [main/INFO]: Loading Minecraft 26.4.1 with Fabric Loader 0.20.1",
+      "[14:03:31] [Server thread/INFO]: System chat: Stored scan queued COMPLETE 1024/1024 queued=0 rules=1 limit=128 rate=16 limiter=NONE protected=0 restored=0",
+      "[14:03:31] [Server thread/INFO]: System chat: Stored scan cancelled COMPLETE 1024/1024 queued=0 rules=1 limit=128 rate=16 limiter=NONE protected=0 restored=0",
+      "[14:03:31] [Server thread/INFO]: System chat: Stored scan queued COMPLETE 1024/1024 queued=0 rules=1 limit=128 rate=16 limiter=NONE protected=0 restored=0",
+      "[14:03:48] [Server thread/INFO]: OC stored health Stored complete checked=726 skipped=298 issues=0 columns=185856 missing=0 first=",
+      "[14:03:52] [Server thread/INFO]: System chat: Changed the block at 5, 40, 3",
+      "[14:03:53] [Server thread/INFO]: System chat: Saved the game",
+      "[14:03:54] [Server thread/INFO]: System chat: Stored scan queued COMPLETE 1024/1024 queued=0 rules=1 limit=128 rate=16 limiter=NONE protected=0 restored=0",
+      "[14:03:57] [Server thread/INFO]: OC stored health Stored complete checked=726 skipped=298 issues=1 columns=185600 missing=0 first=Floor chunk 0 0",
+      "[14:03:58] [Server thread/INFO]: System chat: Last stored survey chunk 0 0 - Unexpected terrain COMPLETE 1024/1024 queued=0 rules=1 limit=128 rate=16 limiter=NONE protected=0 restored=0",
+      "BUILD SUCCESSFUL in 1m 31s"
+    ]
+  },
+  "large": {
+    "jar": "5d03eedb7191d3c67b5b33a527a819d6e69e91b5976940418ed96e49aef340d6",
+    "logSha256": "e2b8125ed21679c99d2a3970bf0125ca7dfada01e488d00ec2d9990e73e7860a",
+    "events": [
+      "[14:03:55] [main/INFO]: Loading Minecraft 26.4.1 with Fabric Loader 0.20.1",
+      "[14:04:05] [Server thread/INFO]: System chat: Stored scan queued COMPLETE 62500/62500 queued=0 rules=1 limit=128 rate=16 limiter=NONE protected=0 restored=0",
+      "[14:04:05] [Server thread/INFO]: System chat: Stored scan cancelled COMPLETE 62500/62500 queued=0 rules=1 limit=128 rate=16 limiter=NONE protected=0 restored=0",
+      "[14:04:06] [Server thread/INFO]: System chat: Stored scan queued COMPLETE 62500/62500 queued=0 rules=1 limit=128 rate=16 limiter=NONE protected=0 restored=0",
+      "[14:07:28] [Server thread/INFO]: OC stored health Stored complete checked=59389 skipped=3111 issues=0 columns=15203584 missing=0 first=",
+      "BUILD SUCCESSFUL in 3m 41s"
+    ]
+  },
+  "area": {
+    "jar": "5d03eedb7191d3c67b5b33a527a819d6e69e91b5976940418ed96e49aef340d6",
+    "logSha256": "5c49b5a58c23b6919da1da9a1cb3a03d20f4bef74a189d8d781fa3cada159274",
+    "events": [
+      "[14:05:45] [main/INFO]: Loading Minecraft 26.4.1 with Fabric Loader 0.20.1",
+      "[14:06:10] [Render thread/INFO]: [STDOUT]: STORED UI PASS 225 checked / 31 skip 57600 columns",
+      "BUILD SUCCESSFUL in 27s"
+    ]
+  },
+  "client": {
+    "jar": "5d03eedb7191d3c67b5b33a527a819d6e69e91b5976940418ed96e49aef340d6",
+    "logSha256": "23c54eede5c3a613f3e432301aa3a0d4aa183c9c152f54c994ed70f23e52f6f1",
+    "events": [
+      "[14:05:07] [main/INFO]: Loading Minecraft 26.4.1 with Fabric Loader 0.20.1",
+      "[14:05:32] [Render thread/INFO]: [STDOUT]: STORED UI PASS 726 checked / 298 skip 185856 columns",
+      "BUILD SUCCESSFUL in 32s"
+    ]
+  }
+}
