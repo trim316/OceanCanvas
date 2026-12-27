@@ -27,6 +27,11 @@ jobs:
           mkdir -p /tmp/oc-v2-classes
           javac -d /tmp/oc-v2-classes src/main/java/net/oceancanvas/v2/*.java src/test/java/net/oceancanvas/v2/CanvasGeometryTest.java
           java -cp /tmp/oc-v2-classes net.oceancanvas.v2.CanvasGeometryTest
+      - name: Persistent protection and operation lease regression
+        working-directory: runtime-src
+        run: |
+          javac -cp /tmp/oc-v2-classes -d /tmp/oc-v2-classes src/main/java/net/oceancanvas/v2/operation/CanvasCreationCheckpoint.java src/main/java/net/oceancanvas/v2/operation/CanvasProtection.java src/main/java/net/oceancanvas/v2/operation/CanvasOperationLeases.java src/test/java/net/oceancanvas/v2/CanvasCreationCheckpointTest.java
+          java -cp /tmp/oc-v2-classes net.oceancanvas.v2.CanvasCreationCheckpointTest
       - name: Fabric build
         working-directory: runtime-src
         run: bash gradlew --no-daemon build
