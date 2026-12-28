@@ -1,8 +1,8 @@
 # Release reconciliation for Minecraft Java 26.4.1
 
-## V1.26 for Minecraft Java 26.4.1
+## V1.27 for Minecraft Java 26.4.1
 
-[Download the installation bundle](https://github.com/trim316/OceanCanvas/releases/download/v1.26/OceanCanvas-V1.26-install.zip) | [Guide](../release/v1.26/README.md) | [Measurements](../release-evidence/v1.22/README.md)
+[Download the installation bundle](https://github.com/trim316/OceanCanvas/releases/download/v1.27/OceanCanvas-V1.27-install.zip) | [Guide](../release/v1.27/README.md) | [Measurements](../release-evidence/v1.22/README.md)
 
 Reconciled against the [original requirements](https://github.com/trim316/OceanCanvas/blob/0af865b/docs/roadmap.md) and [production scale requirements](PRODUCTION_SCALE_RELEASE.md). This table supersedes the dated status entries below. The original priorities describe feature areas. A validated example is evidence only for its tested scope.
 
@@ -15,6 +15,12 @@ Reconciled against the [original requirements](https://github.com/trim316/OceanC
 | Organization and history | Projects, region inheritance, explain, checklists, links, milestones, snapshots, history, recovery and archive readers. The V1.21 transfer test checked Timeline frames and media bytes. | The searchable index now includes operation history, test runs and seven state stores. Historical jobs are never replayed. Unknown databases remain available as field archives. |
 | Atlas and export | Loaded and saved feature discovery, plan promotion, styles and label visibility, static SVG and HTML, Timeline and .oceanproject transfers. [V1.21 evidence](../release-evidence/v1.21/) covers a small multi-layer project. | Packages omit terrain. Media and history limits are documented. The saved catalog covers full records within a chosen radius of up to 32 chunks. A preview adds bookmarks only after confirmation. |
 | Expansion and dimensions | Asymmetric growth, retained and protected counts, storage and throughput estimates, independent dimensions. Concurrent Studio and Ruby generation, restart and 800 million columns passed on unchanged V1.21 code. | Timing depends on hardware. Expansion retains the original launch size and requires backups. |
+
+### V1.27 handoff
+
+Build `v253.125.81.0` for Minecraft Java 26.4.1 adds an operator control to schedule a save and full stored survey when generation completes. The same deep action supports recurring schedules. [Validation](../release-evidence/v1.27/) covers 72 automated tests, post-generation sequencing, a planned shutdown mid-job, report retrieval after restart and the in-game controls. It reuses the [20K deep survey](../release-evidence/v1.25/) and [generation benchmarks](../release-evidence/v1.22/).
+
+Pending deep jobs use the existing job format with a new action. Cancel pending deep schedules before downgrading. No terrain or network format changes. A stopped server cannot run jobs. Active deep scans restart from the beginning on reopening. Legacy health and both schedules still use loaded terrain. The workflow never initiates destructive terrain replacement. Future testing should cover concurrent maintenance on hosts with slower disks.
 
 ### V1.26 handoff
 

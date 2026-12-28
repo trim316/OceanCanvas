@@ -45,7 +45,19 @@ def run(stage):
             cwd=runtime,stdin=subprocess.PIPE,text=True,stdout=out,stderr=subprocess.STDOUT)
         try:
             pos,_=wait(r"Done \(")
-            if stage=="fresh":
+            if stage=="recurring":
+                base="oceancanvas manager workflow "
+                send(base+"add dailyCheck 0 1440 deep")
+                pos,_=wait("Scheduled dailyCheck",pos)
+                pos,_=wait("OC deep report dailyCheck .*issues=0 missing=0 columns=185856",pos)
+                schedule=json.loads((root/"dailyCheck.job").read_text())
+                assert schedule["period"]==86400000
+                assert abs(schedule["due"]-time.time()*1000-86400000)<30000
+                send(base+"cancel dailyCheck")
+                pos,_=wait("Cancelled dailyCheck",pos)
+                assert not (root/"dailyCheck.job").exists()
+                assert (root/"dailyCheck.report").exists()
+            elif stage=="fresh":
                 send(prefix+"queue")
                 send(prefix+"status")
                 pos,_=wait(r"Overnight waiting. (RUNNING|READY)",pos)
@@ -83,6 +95,10 @@ def run(stage):
                 proc.wait(timeout=120)
         assert proc.returncode==0
 
+if "recurring" in sys.argv[4:]:
+    run("recurring")
+    print("RECURRING PASS")
+    sys.exit(0)
 if fresh:
     run("fresh")
     print("POSTGEN PASS")

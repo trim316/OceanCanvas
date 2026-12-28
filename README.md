@@ -1,14 +1,16 @@
 # Ocean Canvas
 
-## V1.26 for Minecraft Java 26.4.1
+## V1.27 for Minecraft Java 26.4.1
 
-[Download the installation bundle](https://github.com/trim316/OceanCanvas/releases/download/v1.26/OceanCanvas-V1.26-install.zip) | [Guide](release/v1.26/README.md) | [Measurements](release-evidence/v1.22/README.md)
+[Download the installation bundle](https://github.com/trim316/OceanCanvas/releases/download/v1.27/OceanCanvas-V1.27-install.zip) | [Guide](release/v1.27/README.md) | [Measurements](release-evidence/v1.22/README.md)
 
-Use Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1. Install [the JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.26/oceancanvas-26.4.1-v253.125.80.0.jar) in mods. For a new world set `-Doceancanvas.newSize=4000 -Doceancanvas.profile=overnight -Doceancanvas.vegetation=true`. Add `-Dmax.bg.threads=1` for Ordered mode. Open **M** or **/ocmap** and check **/oceancanvas manager forecast**. Back up existing saves before upgrading.
+Use Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1. Install [the JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.27/oceancanvas-26.4.1-v253.125.81.0.jar) in mods. For a new world set `-Doceancanvas.newSize=4000 -Doceancanvas.profile=overnight -Doceancanvas.vegetation=true`. Add `-Dmax.bg.threads=1` for Ordered mode. Open **M** or **/ocmap** and check **/oceancanvas manager forecast**. Back up existing saves before upgrading.
+
+Use **M → Generation → Overnight check → Queue once** for automatic saving, a full stored survey and a persistent report after generation. Keep the server ticking.
 
 To import saved protections on a backup, use **M → Inspector / Go to → Selection tools → Legacy locks**. Review all purple cells before confirming. Each cell locks a full 512 × 512 region.
 
-Use **Projects → Atlas → Find saved** to preview discoveries in unloaded chunks. World Health checks every eligible column in deep mode. Use deep area for map selections and `/oceancanvas manager health result 0 0` to inspect chunk 0,0. See the [release tests](release-evidence/v1.26/) and the [roadmap and limits](docs/roadmap.md).
+Use **Projects → Atlas → Find saved** to preview discoveries in unloaded chunks. World Health checks every eligible column in deep mode. Use deep area for map selections and `/oceancanvas manager health result 0 0` to inspect chunk 0,0. See the [release tests](release-evidence/v1.27/) and the [roadmap and limits](docs/roadmap.md).
 
 ### Earlier release notes
 

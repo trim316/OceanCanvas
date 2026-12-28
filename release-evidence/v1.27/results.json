@@ -1,0 +1,78 @@
+{
+  "fresh": {
+    "jar": "72f5abeb22e9e0688e445fd49b6ced5367ac29be58f9c848264adc9d30b2b1ac",
+    "logSha256": "1fd329323b7e5c150d20ece91eee0082a01bc1bf579a3e7e5ddc7032a249006f",
+    "events": [
+      "[18:10:02] [main/INFO]: Loading Minecraft 26.4.1 with Fabric Loader 0.20.1",
+      "[18:10:16] [Server thread/INFO]: System chat: Overnight queued. Keep the server running.",
+      "[18:10:16] [Server thread/INFO]: System chat: Overnight waiting. READY",
+      "[18:10:16] [Server thread/INFO]: System chat: Overnight cancelled",
+      "[18:10:17] [Server thread/INFO]: System chat: Overnight queued. Keep the server running.",
+      "[18:10:39] [Server thread/INFO]: OC finished COMPLETE 1024/1024 queued=0 rules=1 limit=128 rate=128 limiter=IO elapsedMs=23494",
+      "[18:10:43] [Server thread/INFO]: OC stored health Stored complete checked=726 skipped=298 issues=0 columns=185856 missing=0 first=",
+      "[18:10:43] [Server thread/INFO]: OC deep report overnight 2026-12-28T00:10:43.789Z Stored complete checked=726 skipped=298 issues=0 missing=0 columns=185856 protected=0 edge=124 occupied=174",
+      "BUILD SUCCESSFUL in 45s"
+    ]
+  },
+  "client": {
+    "jar": "72f5abeb22e9e0688e445fd49b6ced5367ac29be58f9c848264adc9d30b2b1ac",
+    "logSha256": "8f510bb07a029479ecf10f5612a752048205a55c153a5d1b5cd61e0b068df786",
+    "events": [
+      "[18:09:45] [main/INFO]: Loading Minecraft 26.4.1 with Fabric Loader 0.20.1",
+      "[18:10:01] [Render thread/INFO]: [System] [CHAT] Overnight queued. Keep the server running.",
+      "[18:10:03] [Render thread/INFO]: [System] [CHAT] Overnight Stored scan queued checked=0 skipped=0 issues=0",
+      "[18:10:03] [Render thread/INFO]: [System] [CHAT] Overnight Stored 95/1024 checked=44 skipped=51 issues=0",
+      "[18:10:04] [Render thread/INFO]: [System] [CHAT] Overnight Stored 321/1024 checked=230 skipped=91 issues=0",
+      "[18:10:04] [Render thread/INFO]: [System] [CHAT] Overnight Stored 577/1024 checked=470 skipped=107 issues=0",
+      "[18:10:05] [Render thread/INFO]: [System] [CHAT] Overnight Stored 801/1024 checked=644 skipped=157 issues=0",
+      "[18:10:06] [Render thread/INFO]: [System] [CHAT] 2026-12-28T00:10:06.163Z Stored complete checked=726 skipped=298 issues=0 missing=0 columns=185856 protected=0 edge=124 occupied=174",
+      "[18:10:06] [Render thread/INFO]: [STDOUT]: OVERNIGHT UI PASS 2026-12-28T00:10:06.163Z Stored complete checked=726 skipped=298 issues=0 missing=0 columns=185856 protected=0 edge=124 occupied=174",
+      "BUILD SUCCESSFUL in 30s"
+    ]
+  },
+  "recurring": {
+    "jar": "72f5abeb22e9e0688e445fd49b6ced5367ac29be58f9c848264adc9d30b2b1ac",
+    "logSha256": "3e264bdbb938ead8798179918637b179251be624a481fc5bc97eefba14bd2086",
+    "events": [
+      "[18:11:10] [main/INFO]: Loading Minecraft 26.4.1 with Fabric Loader 0.20.1",
+      "[18:11:18] [Server thread/INFO]: System chat: Scheduled dailyCheck",
+      "[18:11:23] [Server thread/INFO]: OC stored health Stored complete checked=726 skipped=298 issues=0 columns=185856 missing=0 first=",
+      "[18:11:23] [Server thread/INFO]: OC deep report dailyCheck 2026-12-28T00:11:23.463Z Stored complete checked=726 skipped=298 issues=0 missing=0 columns=185856 protected=0 edge=124 occupied=174",
+      "[18:11:23] [Server thread/INFO]: System chat: Cancelled dailyCheck",
+      "BUILD SUCCESSFUL in 17s"
+    ]
+  },
+  "queue": {
+    "jar": "72f5abeb22e9e0688e445fd49b6ced5367ac29be58f9c848264adc9d30b2b1ac",
+    "logSha256": "210584dbd7d94bafefcde54e7fc90a88979d59e081afd4a0cb39cc5eaa312452",
+    "events": [
+      "[18:09:00] [main/INFO]: Loading Minecraft 26.4.1 with Fabric Loader 0.20.1",
+      "[18:09:08] [Server thread/INFO]: System chat: Overnight queued. Keep the server running.",
+      "[18:09:08] [Server thread/INFO]: System chat: Overnight already queued",
+      "[18:09:09] [Server thread/INFO]: System chat: Overnight Stored scan queued checked=0 skipped=0 issues=0",
+      "[18:09:09] [Server thread/INFO]: System chat: Scheduled scan active COMPLETE 1024/1024 queued=0 rules=1 limit=128 rate=16 limiter=NONE protected=0 restored=0",
+      "BUILD SUCCESSFUL in 13s"
+    ]
+  },
+  "resume": {
+    "jar": "72f5abeb22e9e0688e445fd49b6ced5367ac29be58f9c848264adc9d30b2b1ac",
+    "logSha256": "24c11429d09e01fa7ba27f12e8e228c81e257fa58c3f1866d39f0c380dad29af",
+    "events": [
+      "[18:09:13] [main/INFO]: Loading Minecraft 26.4.1 with Fabric Loader 0.20.1",
+      "[18:09:25] [Server thread/INFO]: OC stored health Stored complete checked=726 skipped=298 issues=0 columns=185856 missing=0 first=",
+      "[18:09:25] [Server thread/INFO]: OC deep report overnight 2026-12-28T00:09:25.839Z Stored complete checked=726 skipped=298 issues=0 missing=0 columns=185856 protected=0 edge=124 occupied=174",
+      "[18:09:26] [Server thread/INFO]: System chat: 2026-12-28T00:09:25.839Z Stored complete checked=726 skipped=298 issues=0 missing=0 columns=185856 protected=0 edge=124 occupied=174",
+      "BUILD SUCCESSFUL in 17s"
+    ],
+    "report": "2026-12-28T00:09:25.839Z Stored complete checked=726 skipped=298 issues=0 missing=0 columns=185856 protected=0 edge=124 occupied=174"
+  },
+  "readback": {
+    "jar": "72f5abeb22e9e0688e445fd49b6ced5367ac29be58f9c848264adc9d30b2b1ac",
+    "logSha256": "a6790a52c01bcb8e93583887bfd8c73d91e45e63fabce40e6c4991a5420b4dda",
+    "events": [
+      "[18:09:31] [main/INFO]: Loading Minecraft 26.4.1 with Fabric Loader 0.20.1",
+      "[18:09:40] [Server thread/INFO]: System chat: 2026-12-28T00:09:25.839Z Stored complete checked=726 skipped=298 issues=0 missing=0 columns=185856 protected=0 edge=124 occupied=174",
+      "BUILD SUCCESSFUL in 13s"
+    ]
+  }
+}
