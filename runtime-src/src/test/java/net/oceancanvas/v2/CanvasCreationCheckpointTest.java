@@ -187,6 +187,17 @@ public final class CanvasCreationCheckpointTest {
             var registry = new net.oceancanvas.v2.operation.CanvasOperationLeases();
             var free = new CanvasGeometry(0, 0, 16, 16);
             refuses(() -> CanvasProtection.admitCreation(registry, root, 261203, "26.2", dimension, a));
+            var sharedBoundary = new CanvasGeometry(-512, -509, -511, -508);
+            if (discovered.overlaps(dimension, sharedBoundary)
+                    || !discovered.overlapsChunks(dimension, sharedBoundary)
+                    || discovered.overlapsChunks("minecraft:the_nether", sharedBoundary)) {
+                throw new AssertionError("chunk protection must preserve dimension and negative boundary semantics");
+            }
+            refuses(() -> CanvasProtection.admitCreation(registry, root, 261203, "26.2", dimension, sharedBoundary));
+            try (var held = CanvasProtection.admitCreation(registry, root, 261203, "26.2",
+                    dimension, new CanvasGeometry(-528, -512, -512, -496))) {
+                // A neighboring chunk that does not intersect protected chunks remains admissible.
+            }
             refuses(() -> CanvasProtection.admitCreation(registry, root, 261204, "26.2", dimension, free));
             try (var held = CanvasProtection.admitCreation(registry, root, 261203, "26.2", dimension, free)) {
                 refuses(() -> CanvasProtection.admitCreation(registry, root, 261203, "26.2", dimension, free));
