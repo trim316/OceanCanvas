@@ -68,6 +68,21 @@ public final class CanvasProtection {
         });
     }
 
+    /** Conservative admission for operations that can write entire chunks.
+     * Exact block overlap remains available for boundary-preserving operations. */
+    public boolean overlapsChunks(String dimension, CanvasGeometry requested) {
+        Objects.requireNonNull(dimension);
+        Objects.requireNonNull(requested);
+        return creations.stream().anyMatch(creation -> {
+            var bounds = creation.geometry();
+            return creation.dimension().equals(dimension)
+                    && Math.floorDiv(requested.minX(), 16) <= Math.floorDiv(bounds.maxXExclusive() - 1, 16)
+                    && Math.floorDiv(bounds.minX(), 16) <= Math.floorDiv(requested.maxXExclusive() - 1, 16)
+                    && Math.floorDiv(requested.minZ(), 16) <= Math.floorDiv(bounds.maxZExclusive() - 1, 16)
+                    && Math.floorDiv(bounds.minZ(), 16) <= Math.floorDiv(requested.maxZExclusive() - 1, 16);
+        });
+    }
+
     /** Acquire exclusive admission before reading the inventory. The caller owns
      * the returned lease and must retain it through mutation, lighting and save.
      * A failed discovery or protected selection releases admission immediately. */
@@ -80,7 +95,7 @@ public final class CanvasProtection {
                 .orElseThrow(() -> new IOException("Another canvas operation is active"));
         boolean admitted = false;
         try {
-            if (discover(root, seed, version).overlaps(dimension, requested)) {
+            if (discover(root, seed, version).overlapsChunks(dimension, requested)) {
                 throw new IOException("Requested creation overlaps protected terrain");
             }
             admitted = true;
