@@ -34,6 +34,15 @@ if savedAtlas:(client/"saved-atlas-test").touch()
 atlas=sys.argv[4:]==["atlas"]
 if atlas:(client/"atlas-test").touch()
 shutil.copytree(base/'world',lab/'world')
+guards=sys.argv[4:]==["guards"]
+if guards:
+    import nbtlib as n
+    (client/"guards-test").touch()
+    classic=lab/"world/data/oceancanvas"
+    classic.mkdir(exist_ok=True,parents=True)
+    box=n.Compound(minX=n.Int(-8),maxX=n.Int(8),minZ=n.Int(-15),maxZ=n.Int(-1),minY=n.Int(32),maxY=n.Int(64))
+    data=n.Compound(protectedRegions=n.List[n.Compound]([box]))
+    n.File({"data":data},gzipped=True).save(classic/"protected_regions.dat")
 if timeline and bundle:
     import json,uuid
     record=dict(id=1,kind="JOURNAL",title="Harbor",note="future dock",x=5,y=64,z=6,parent=0,needs=0,stage="RESERVED",extraNeeds=[],dimension="oceancanvas:canvas_ruby")
@@ -77,7 +86,7 @@ with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as cliento
                 send(('execute in oceancanvas:canvas_ruby run ' if atlas or plans or merge else '')+'tp MapProbe 0 181 0 180 90')
                 tp=True
             time.sleep(1)
-        assert p.wait(timeout=60)==0 and ('SAVED ATLAS UI PASS' if savedAtlas else 'STORED UI PASS' if stored else 'REPAIR PASS' if sys.argv[4:]==['repair'] else 'BUNDLE PASS' if bundle or merge else 'PLANES PASS' if plans else 'ATLAS UI PASS' if atlas else 'MULTI UI PASS') in log('client.log')
+        assert p.wait(timeout=60)==0 and ('GUARDS UI PASS' if guards else 'SAVED ATLAS UI PASS' if savedAtlas else 'STORED UI PASS' if stored else 'REPAIR PASS' if sys.argv[4:]==['repair'] else 'BUNDLE PASS' if bundle or merge else 'PLANES PASS' if plans else 'ATLAS UI PASS' if atlas else 'MULTI UI PASS') in log('client.log')
         if atlas:
             import json
             svg=next((client/"oceancanvas/atlas").glob("*/atlas.svg"))
@@ -90,6 +99,8 @@ with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as cliento
         if server.poll() is None:send('stop')
         server.wait(timeout=120)
 assert server.returncode==0
+if guards:
+    assert set((lab/"world/oceancanvas-native/protected.regions").read_text().splitlines())=={"-1 -1","0 -1"}
 print("PASS",hashlib.sha256((lab/"mods"/jar.name).read_bytes()).hexdigest())
 
 if bundle:

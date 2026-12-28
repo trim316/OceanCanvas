@@ -123,10 +123,15 @@ public record ManagerNetwork(int width, UUID revision, String grid, String zones
     }
 
     static int reply(CommandSourceStack src,boolean open,String message,boolean ok){
+        return reply(src,open,message,ok,null);
+    }
+    static int reply(CommandSourceStack src,boolean open,String message,boolean ok,String previewMap){
         var s=NativeCanvas.session();
         var area=NativeCanvas.geometry();
+        var health=WorldHealth.get().snapshot(src);
+        if(previewMap!=null)health=previewMap+health.substring(health.indexOf('|'));
         var data=new ManagerNetwork(area.radius()*2,s.protection.revision(),
-            s.protection.grid(area,s.vanilla),s.protection.zones(area),WorldHealth.get().snapshot(src),s.status(),message,NativeCanvas.admin(src) && WorldHealth.get().writable(),open);
+            s.protection.grid(area,s.vanilla),s.protection.zones(area),health,s.status(),message,NativeCanvas.admin(src) && WorldHealth.get().writable(),open);
         var player=src.getPlayer();
         if(player!=null && ServerPlayNetworking.canSend(player,TYPE)){
             ServerPlayNetworking.send(player,data);

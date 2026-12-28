@@ -19,6 +19,8 @@ public final class NativeManagerScreen extends Screen {
     private int selected=-1, ticks;
     private UUID confirmation;
     private String note="";
+    private String lockToken="";
+    private final BitSet proposedLocks=new BitSet();
     private int mouseX,mouseY;
     private final List<Hit> hits=new ArrayList<>();
     private record Hit(int x,int y,int w,Runnable run){}
@@ -126,6 +128,15 @@ public final class NativeManagerScreen extends Screen {
         }
         String[] fields=p.health().split("[|]",-1);
         if(fields.length!=16 || fields[0].length()!=p.grid().length())return;
+        if(data!=null && !p.revision().equals(data.revision())){
+            lockToken="";proposedLocks.clear();
+        }
+        if(page==8 && p.message().matches("Safeguards [a-f0-9]{32}")){
+            proposedLocks.clear();
+            for(int i=0;i<fields[0].length();i++)if(fields[0].charAt(i)=='P')proposedLocks.set(i);
+            lockToken=p.message().substring("Safeguards ".length());
+            note="Review purple cells. Only locks will be added.";
+        }
         health=fields;
         administrator=p.operator() || fields[1].equals("READ ONLY") && fields[13].startsWith("Admin ");
         if(!p.message().isEmpty() && p.message().equals("Review preview") && page==5)approved=health[11];
@@ -225,6 +236,7 @@ public final class NativeManagerScreen extends Screen {
     }
     private void tab(int i){
         studioInput.setVisible(i==7);canvasName.setVisible(i==7);studioToken=studioRequest="";
+        proposedLocks.clear();lockToken="";
         page=i;confirmation=null;note="";name.setVisible(i==1);coords.setVisible(i==3);anchorBox.setVisible(i==5);approved="";setFocused(null);
     }
     private void pick(java.util.function.IntPredicate test){
@@ -305,9 +317,10 @@ public final class NativeManagerScreen extends Screen {
             if(page==1 && !zones[i].isEmpty())color=0xff404040 | (zones[i].hashCode()*265443576 & 0x009f9f9f);
             if((page==4||page==5))color=switch(health[0].charAt(i)){
                 case 'R'->0xffc45343;case 'G'->0xff15866e;default->0xff354857;};
+            if(page==8 && proposedLocks.get(i))color=0xffb163ed;
             int len=Math.max(1,cell()-1);
             g.fill(l,t,l+len,t+len,color);
-            if(selection.get(i))g.fill(l,t,l+len,t+len,0x4851f0dc);
+            if(page!=8 && selection.get(i))g.fill(l,t,l+len,t+len,0x4851f0dc);
             if(page==1 && data.grid().charAt(i)=='L')g.fill(l,t,l+len,t+Math.min(3,len),0xffcf7927);
             if(selection.get(i)||i==hover){
                 int c=selection.get(i)?white:mint;
@@ -358,8 +371,8 @@ public final class NativeManagerScreen extends Screen {
             });
             button(g,x,189,"Back to regions",()->tab(0));
         }else if(page==6){
-            label(g,"Selection tools",x,38,125,mint);
-            label(g,"Marked "+memory.cardinality()+" / current "+n,x,54,125,white);
+            label(g,"Marked "+memory.cardinality()+" / current "+n,x,30,125,white);
+            button(g,x,48,"Legacy locks",data.operator()?()->{tab(8);resetView();}:null);
             button(g,x,69,"Mark selection",()->{memory.clear();memory.or(selection);tab(0);});
             button(g,x,89,SETS[algebra]+" marked",()->algebra=(algebra+1)%3);
             button(g,x,109,"Apply set operation",memory.isEmpty()?null:this::combineRegions);
@@ -371,6 +384,22 @@ public final class NativeManagerScreen extends Screen {
                     (data.grid().charAt(selected)=='L'?"Direct lock":"No lock")+" / "+(z.isEmpty()?"Unassigned":z));
             });
             button(g,x,189,"Back to regions",()->tab(0));
+        }else if(page==8){
+            label(g,"Legacy protections",x,35,125,mint);
+            label(g,proposedLocks.cardinality()+" new region locks",x,51,125,white);
+            label(g,"Each covers 512 x 512",x,64,125,white);
+            label(g,"Zones and structures",x,77,125,muted);
+            label(g,"No terrain edits",x,90,125,muted);
+            if(i>=0)label(g,"Region "+rx(i)+", "+rz(i),x,104,125,white);
+            button(g,x,124,"Preview locks",data.operator()?()->{
+                lockToken="";proposedLocks.clear();note="Checking saved protections";
+                send("workflow safeguards map");
+            }:null);
+            button(g,x,145,"Confirm locks",data.operator()&&!lockToken.isEmpty()&&!proposedLocks.isEmpty()?()->{
+                String token=lockToken;lockToken="";proposedLocks.clear();
+                send("workflow safeguards confirm "+token);
+            }:null);
+            button(g,x,187,"Back to tools",()->tab(6));
         }else if(page==4){
             label(g,health[1],x,36,125,health[1].equals("READ ONLY")?0xffff977a:mint);
             label(g,health[3],x,48,125,white);
@@ -431,7 +460,7 @@ public final class NativeManagerScreen extends Screen {
             label(g,page==4 && !health[6].isEmpty() && !note.startsWith("Saved")?health[6]:
                 note.isEmpty()?health[13]+" / "+health[2]:note,9,height-11,width-18,white);
         }else{
-        label(g,page==2?health[14]:page==1?"Group/subgroup. Prefix ! to archive and lock. 16 characters.":"Blue Canvas   Orange Protected   Green Vanilla   Gray Edge",9,height-23,width-18,muted);
+        label(g,page==8?"Purple adds a full region lock. Polygon bounds may cover extra land.":page==2?health[14]:page==1?"Group/subgroup. Prefix ! to archive and lock. 16 characters.":"Blue Canvas   Orange Protected   Green Vanilla   Gray Edge",9,height-23,width-18,muted);
         label(g,confirmation!=null?"Confirm "+action+" for "+n+" region(s) "+pendingName:
             !note.isEmpty()?note:"Click to select   /   Shift: rectangle   /   Right click: toggle",9,height-11,width-18,white);
         }

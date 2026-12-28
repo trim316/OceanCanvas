@@ -219,6 +219,28 @@ public class MapTest implements ClientModInitializer {
                 if(!(screen instanceof NativeManagerScreen s))return;
                 if(!((ManagerNetwork)get(s,"data")).operator())return;
                 int page=(int)get(s,"page");
+                if(java.nio.file.Files.exists(mc.gameDirectory.toPath().resolve("guards-test"))){
+                    if(((List<?>)get(s,"hits")).isEmpty())return;
+                    int x=s.width-100;
+                    switch(step){
+                        case 1 -> {click(s,x,155);step++;}
+                        case 2 -> {check(page==3,"Inspector");click(s,x,175);step++;}
+                        case 3 -> {check(page==6,"Selection tools");click(s,x,55);step++;}
+                        case 4 -> {check(page==8,"Legacy locks");click(s,x,131);step++;}
+                        case 5 -> {
+                            if(((String)get(s,"lockToken")).isEmpty())return;
+                            check(((java.util.BitSet)get(s,"proposedLocks")).equals(java.util.BitSet.valueOf(new long[]{3})),"preview cells");
+                            check(!((ManagerNetwork)get(s,"data")).grid().contains("L"),"preview cannot mutate");
+                            click(s,x,151);step++;
+                        }
+                        case 6 -> {
+                            if(!((String)get(s,"note")).startsWith("Added 2 historical"))return;
+                            check(((ManagerNetwork)get(s,"data")).grid().equals("LLEE"),"mapped locks");
+                            System.out.println("GUARDS UI PASS LLEE");mc.stop();
+                        }
+                    }
+                    return;
+                }
                 if(java.nio.file.Files.exists(mc.gameDirectory.toPath().resolve("stored-test"))){
                     boolean area=java.nio.file.Files.exists(mc.gameDirectory.toPath().resolve("area-test"));
                     if(((List<?>)get(s,"hits")).isEmpty())return;

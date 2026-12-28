@@ -105,6 +105,13 @@ final class Maintenance {
             else if(Set.of("policy","explain","zone").contains(a[0]))message=session.protection.regionCommand(NativeCanvas.geometry(),a);
             else if(a[0].equals("create"))message=CanvasPacks.create(root.getParent().getParent(),a);
             else if(a[0].equals("dimensions"))message=String.join(", ",new TreeSet<>(session.dimensions.keySet()));
+            else if(a[0].equals("safeguards")){
+                if(src.getLevel()!=s.overworld() || !WorldHealth.get().writable(src))
+                    throw new IOException("Completed writable Overworld required");
+                message=LegacySafeguards.run(root,a,src);
+                if(message.isEmpty())return 1;
+                if(src.getPlayer()!=null)ManagerNetwork.reply(src,false,message,true);
+            }
             else if(a[0].equals("records"))message=LegacyRecords.run(s.overworld(),root,a);
             else if(a[0].equals("inventory"))message=LivingRecovery.inventory(s,a);
             else if(a[0].equals("entities"))message=LivingRecovery.entities(s,a);
@@ -136,7 +143,7 @@ final class Maintenance {
             return 1;
         }catch(Exception failure){
             String error="Maintenance refused "+failure.getMessage();
-            if(text.startsWith("studio")&&src.getPlayer()!=null)
+            if((text.startsWith("studio")||text.startsWith("safeguards"))&&src.getPlayer()!=null)
                 ManagerNetwork.reply(src,false,error.substring(0,Math.min(256,error.length())),false);
             src.sendFailure(Component.literal(error));
             return 0;
