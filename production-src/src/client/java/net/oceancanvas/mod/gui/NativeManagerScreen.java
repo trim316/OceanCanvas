@@ -384,6 +384,16 @@ public final class NativeManagerScreen extends Screen {
                     (data.grid().charAt(selected)=='L'?"Direct lock":"No lock")+" / "+(z.isEmpty()?"Unassigned":z));
             });
             button(g,x,189,"Back to regions",()->tab(0));
+        }else if(page==9){
+            label(g,"Overnight check",x,35,125,mint);
+            label(g,"After generation",x,51,125,white);
+            label(g,"1. Save world",x,64,125,muted);
+            label(g,"2. Deep scan",x,77,125,muted);
+            label(g,"3. Write report",x,90,125,muted);
+            button(g,x,106,"Queue once",data.operator()?()->send("workflow overnight queue"):null);
+            button(g,x,126,"Status / report",administrator?()->send("workflow overnight status"):null);
+            button(g,x,146,"Cancel queued",administrator?()->send("workflow overnight cancel"):null);
+            button(g,x,187,"Back",()->tab(2));
         }else if(page==8){
             label(g,"Legacy protections",x,35,125,mint);
             label(g,proposedLocks.cardinality()+" new region locks",x,51,125,white);
@@ -451,8 +461,8 @@ public final class NativeManagerScreen extends Screen {
             button(g,x,119,paused?"Resume":"Pause",data.operator() && (paused||data.status().startsWith("RUNNING"))
                 ? ()->send(paused?"resume":"pause"):null);
             button(g,x,139,"Studio dimension",data.operator()?()->{tab(7);canvasName.setValue("");studio("status",false);}:null);
-            label(g,"Bounds X Z X Z",x,162,124,muted);
-            label(g,health[15],x,173,124,muted);
+            button(g,x,159,"Overnight check",administrator?()->{tab(9);send("workflow overnight status");}:null);
+            label(g,health[15],x,178,124,muted);
             button(g,x,189,"Back to regions",()->tab(0));
         }
         if((page==4||page==5)){
@@ -460,7 +470,7 @@ public final class NativeManagerScreen extends Screen {
             label(g,page==4 && !health[6].isEmpty() && !note.startsWith("Saved")?health[6]:
                 note.isEmpty()?health[13]+" / "+health[2]:note,9,height-11,width-18,white);
         }else{
-        label(g,page==8?"Purple adds a full region lock. Polygon bounds may cover extra land.":page==2?health[14]:page==1?"Group/subgroup. Prefix ! to archive and lock. 16 characters.":"Blue Canvas   Orange Protected   Green Vanilla   Gray Edge",9,height-23,width-18,muted);
+        label(g,page==9?"Keep the server ticking. An interrupted scan starts over.":page==8?"Purple adds a full region lock. Polygon bounds may cover extra land.":page==2?health[14]:page==1?"Group/subgroup. Prefix ! to archive and lock. 16 characters.":"Blue Canvas   Orange Protected   Green Vanilla   Gray Edge",9,height-23,width-18,muted);
         label(g,confirmation!=null?"Confirm "+action+" for "+n+" region(s) "+pendingName:
             !note.isEmpty()?note:"Click to select   /   Shift: rectangle   /   Right click: toggle",9,height-11,width-18,white);
         }

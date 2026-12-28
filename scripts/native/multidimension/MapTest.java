@@ -219,6 +219,28 @@ public class MapTest implements ClientModInitializer {
                 if(!(screen instanceof NativeManagerScreen s))return;
                 if(!((ManagerNetwork)get(s,"data")).operator())return;
                 int page=(int)get(s,"page");
+                if(java.nio.file.Files.exists(mc.gameDirectory.toPath().resolve("overnight-test"))){
+                    if(((List<?>)get(s,"hits")).isEmpty())return;
+                    int x=s.width-100;
+                    String result=(String)get(s,"note");
+                    switch(step){
+                        case 1 -> {click(s,x,195);step++;}
+                        case 2 -> {check(page==2,"Generation");click(s,x,166);step++;}
+                        case 3 -> {
+                            check(page==9,"Overnight check");
+                            if(!result.equals("No overnight report"))return;
+                            click(s,x,111);step++;
+                        }
+                        case 4 -> {
+                            if(!result.contains("Stored complete")){
+                                click(s,x,132);return;
+                            }
+                            check(result.contains("issues=0 missing=0 columns=185856"),"Stored coverage");
+                            System.out.println("OVERNIGHT UI PASS "+result);mc.stop();
+                        }
+                    }
+                    return;
+                }
                 if(java.nio.file.Files.exists(mc.gameDirectory.toPath().resolve("guards-test"))){
                     if(((List<?>)get(s,"hits")).isEmpty())return;
                     int x=s.width-100;

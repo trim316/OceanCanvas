@@ -53,6 +53,11 @@ final class WorldHealth {
     }
     boolean scanning(){return cursor<limit;}
     String outcome(){return state+" checked="+checked+" skipped="+skipped+" issues="+issues;}
+    String surveyReport(){
+        return state+" checked="+checked+" skipped="+skipped+" issues="+issues+" missing="+missing
+            +" columns="+columns+" protected="+protectedCount+" edge="+edge+" occupied="+occupied
+            +(first.isBlank()?"":" first="+first);
+    }
     void schedule(){
         int side=2*((NativeCanvas.geometry().radius()+511)/512);
         regions=java.util.stream.IntStream.range(0,side*side).toArray();
@@ -281,6 +286,7 @@ final class WorldHealth {
             }
             if(input.trim().equals("status"))return outcome()+" "+first;
             if(input.trim().equals("scan cancel")&&stored!=null){
+                if(Maintenance.ownsScan())return "Scheduled scan active";
                 stored=null;cursor=limit;state="Stored scan cancelled";return state;
             }
         }

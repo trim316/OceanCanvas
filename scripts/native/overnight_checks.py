@@ -1,0 +1,97 @@
+"""Overnight scheduler acceptance in a new copy of the 500-block validation stage."""
+from pathlib import Path
+import shutil, subprocess, sys, time, re
+
+base,lab,jar=map(lambda name:Path(name).resolve(),sys.argv[1:4])
+import json
+scale="4000" in sys.argv[4:]
+lab.mkdir()
+(lab/"mods").mkdir()
+for file in (next((base/"mods").glob("fabric-api*.jar")),jar):
+    shutil.copy2(file,lab/"mods")
+for name in ["server.properties","eula.txt"]:
+    shutil.copy2(base/name,lab)
+fresh="fresh" in sys.argv[4:]
+if not fresh:shutil.copytree(base/"world",lab/"world",ignore=shutil.ignore_patterns("session.lock"))
+init=lab/"harness.gradle"
+init.write_text((base/"harness.gradle").read_text().replace(base.as_posix(),lab.as_posix()))
+assert f"file('{lab.as_posix()}')" in init.read_text()
+runtime=Path("runtime-src").resolve()
+log=lab/"health.log"
+def send(text):
+    print(text,file=proc.stdin,flush=True)
+def wait(pattern,offset=0):
+    end=time.monotonic()+(1200 if scale else 150)
+    while time.monotonic()<end and proc.poll() is None:
+        data=log.read_text(errors="replace")
+        if "failed=true" in data: raise RuntimeError("Saved search failed")
+        result=re.search(pattern,data[offset:])
+        if result:
+            print(result.group(),flush=True)
+            return offset+result.end(),result
+        time.sleep(1)
+    raise RuntimeError(pattern)
+prefix="oceancanvas manager workflow overnight "
+root=lab/"world/oceancanvas-native/maintenance"
+job=root/"overnight.job"
+report=root/"overnight.report"
+assert not job.exists() and not report.exists()
+
+def run(stage):
+    global proc,log
+    log=lab/(stage+".log")
+    with log.open("w") as out:
+        proc=subprocess.Popen([str(runtime/"gradlew.bat"),"--offline","-I",str(init),"acceptWorld"],
+            cwd=runtime,stdin=subprocess.PIPE,text=True,stdout=out,stderr=subprocess.STDOUT)
+        try:
+            pos,_=wait(r"Done \(")
+            if stage=="fresh":
+                send(prefix+"queue")
+                send(prefix+"status")
+                pos,_=wait(r"Overnight waiting. (RUNNING|READY)",pos)
+                send(prefix+"cancel")
+                pos,_=wait("Overnight cancelled",pos)
+                assert not job.exists() and not report.exists()
+                send(prefix+"queue")
+                pos,_=wait("Overnight queued",pos)
+                pos,_=wait("OC finished COMPLETE 1024/1024",pos)
+                pos,_=wait(r"OC deep report overnight .*Stored complete checked=\d+ skipped=\d+ issues=0 missing=0 columns=\d+",pos)
+                assert report.exists() and not job.exists()
+            elif stage=="queue":
+                send(prefix+"queue")
+                send(prefix+"queue")
+                pos,_=wait("Overnight already queued",pos)
+                for _ in range(15):
+                    send(prefix+"status")
+                    time.sleep(0.25)
+                    if "Overnight Stored" in log.read_text(errors="replace"):break
+                pos,_=wait("Overnight Stored",pos)
+                send("oceancanvas manager health scan cancel")
+                pos,_=wait("Scheduled scan active",pos)
+                assert job.exists()
+            elif stage=="resume":
+                pos,_=wait("OC deep report overnight .*Stored complete checked=726 skipped=298 issues=0 missing=0 columns=185856",pos)
+                send(prefix+"status")
+                pos,_=wait("System chat: .*Stored complete checked=726 skipped=298 issues=0 missing=0 columns=185856",pos)
+                assert not job.exists()
+            else:
+                send(prefix+"status")
+                wait("System chat: .*Stored complete checked=726 skipped=298 issues=0 missing=0 columns=185856",pos)
+        finally:
+            if proc.poll() is None:
+                send("stop")
+                proc.wait(timeout=120)
+        assert proc.returncode==0
+
+if fresh:
+    run("fresh")
+    print("POSTGEN PASS")
+    sys.exit(0)
+run("queue")
+assert job.exists() and not report.exists()
+run("resume")
+original=report.read_bytes()
+run("readback")
+assert report.read_bytes()==original
+assert len((root/"overnight.log").read_text().splitlines())==1
+print("OVERNIGHT RESTART PASS")

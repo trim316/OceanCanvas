@@ -34,6 +34,8 @@ if savedAtlas:(client/"saved-atlas-test").touch()
 atlas=sys.argv[4:]==["atlas"]
 if atlas:(client/"atlas-test").touch()
 shutil.copytree(base/'world',lab/'world')
+overnight=sys.argv[4:]==["overnight"]
+if overnight:(client/"overnight-test").touch()
 guards=sys.argv[4:]==["guards"]
 if guards:
     import nbtlib as n
@@ -86,7 +88,7 @@ with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as cliento
                 send(('execute in oceancanvas:canvas_ruby run ' if atlas or plans or merge else '')+'tp MapProbe 0 181 0 180 90')
                 tp=True
             time.sleep(1)
-        assert p.wait(timeout=60)==0 and ('GUARDS UI PASS' if guards else 'SAVED ATLAS UI PASS' if savedAtlas else 'STORED UI PASS' if stored else 'REPAIR PASS' if sys.argv[4:]==['repair'] else 'BUNDLE PASS' if bundle or merge else 'PLANES PASS' if plans else 'ATLAS UI PASS' if atlas else 'MULTI UI PASS') in log('client.log')
+        assert p.wait(timeout=60)==0 and ('OVERNIGHT UI PASS' if overnight else 'GUARDS UI PASS' if guards else 'SAVED ATLAS UI PASS' if savedAtlas else 'STORED UI PASS' if stored else 'REPAIR PASS' if sys.argv[4:]==['repair'] else 'BUNDLE PASS' if bundle or merge else 'PLANES PASS' if plans else 'ATLAS UI PASS' if atlas else 'MULTI UI PASS') in log('client.log')
         if atlas:
             import json
             svg=next((client/"oceancanvas/atlas").glob("*/atlas.svg"))
