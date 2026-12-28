@@ -4,6 +4,7 @@ import shutil, subprocess, sys, time, re
 
 base,lab,jar=map(lambda name:Path(name).resolve(),sys.argv[1:4])
 import json
+maximum="20000" in sys.argv[4:]
 scale="4000" in sys.argv[4:]
 lab.mkdir()
 (lab/"mods").mkdir()
@@ -21,7 +22,8 @@ log=lab/"health.log"
 def send(text):
     print(text,file=proc.stdin,flush=True)
 def wait(pattern,offset=0):
-    end=time.monotonic()+(1200 if scale else 150)
+    last=time.monotonic()
+    end=time.monotonic()+(28800 if maximum else 1200 if scale else 150)
     while time.monotonic()<end and proc.poll() is None:
         data=log.read_text(errors="replace")
         if "failed=true" in data: raise RuntimeError("Saved search failed")
@@ -29,7 +31,10 @@ def wait(pattern,offset=0):
         if result:
             print(result.group(),flush=True)
             return offset+result.end(),result
-        time.sleep(1)
+        if maximum and time.monotonic()-last>=300:
+            send(prefix+"status")
+            last=time.monotonic()
+        time.sleep(3 if maximum else 0.2)
     raise RuntimeError(pattern)
 prefix="oceancanvas manager workflow overnight "
 root=lab/"world/oceancanvas-native/maintenance"
@@ -66,9 +71,14 @@ def run(stage):
                 assert not job.exists() and not report.exists()
                 send(prefix+"queue")
                 pos,_=wait("Overnight queued",pos)
-                pos,_=wait("OC finished COMPLETE 1024/1024",pos)
+                size=1562500 if maximum else 62500 if scale else 1024
+                pos,_=wait(f"OC finished COMPLETE {size}/{size}",pos)
                 pos,_=wait(r"OC deep report overnight .*Stored complete checked=\d+ skipped=\d+ issues=0 missing=0 columns=\d+",pos)
                 assert report.exists() and not job.exists()
+                counts=dict(re.findall(r"(\w+)=(\d+)",report.read_text()))
+                assert int(counts["checked"])+int(counts["skipped"])==size
+                assert int(counts["columns"])==256*int(counts["checked"])
+                assert not (root/"overnight.survey").exists()
             elif stage=="queue":
                 send(prefix+"queue")
                 send(prefix+"queue")
@@ -80,8 +90,10 @@ def run(stage):
                 pos,_=wait("Overnight Stored",pos)
                 send("oceancanvas manager health scan cancel")
                 pos,_=wait("Scheduled scan active",pos)
+                pos,_=wait("OC survey checkpoint ",pos)
                 assert job.exists()
             elif stage=="resume":
+                pos,_=wait(r"OC survey resumed [1-9][0-9]*/1024",pos)
                 pos,_=wait("OC deep report overnight .*Stored complete checked=726 skipped=298 issues=0 missing=0 columns=185856",pos)
                 send(prefix+"status")
                 pos,_=wait("System chat: .*Stored complete checked=726 skipped=298 issues=0 missing=0 columns=185856",pos)

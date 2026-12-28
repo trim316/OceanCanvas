@@ -58,7 +58,7 @@ final class Expansion {
                 for(int i=0;i<1024;i++){
                     int x=x0+i%32,z=z0+i/32;
                     if(b.coverage(x,z)==CanvasGeometry.Coverage.OUTSIDE||a.coverage(x,z)!=CanvasGeometry.Coverage.OUTSIDE)continue;
-                    if(protect)locked++;
+                    if(protect||protection.precise().has(x,z))locked++;
                     else if(occupied.get(i))existing++;
                     else fresh.set(key(x,z));
                 }
@@ -138,7 +138,7 @@ final class Expansion {
                     var p=pos(k);
                     if(area.coverage(p.x(),p.z())!=CanvasGeometry.Coverage.OUTSIDE ||
                        target.coverage(p.x(),p.z())==CanvasGeometry.Coverage.OUTSIDE ||
-                       RegionJob.includes(protection.locks(),p.x()*16,p.z()*16))throw new IOException("Invalid expansion target");
+                       protection.lockedChunk(p.x(),p.z()))throw new IOException("Invalid expansion target");
                 }
                 return new Expansion(target,parent,excluded,work,depth);
             }

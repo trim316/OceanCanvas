@@ -226,6 +226,45 @@ final class WorldHealth {
         return state;
     }
 
+    private int persisted;
+    void resumeScheduled(Path path,String key){
+        persisted=0;
+        SurveyCheckpoint saved;
+        try{saved=SurveyCheckpoint.read(path,key,limit);}
+        catch(IOException ex){
+            org.slf4j.LoggerFactory.getLogger("OceanCanvas").warn("Unreadable survey checkpoint. Starting a full scan.",ex);
+            return;
+        }
+        if(saved==null)return;
+        stored.resume(saved);
+        int width=((bounds.maxXExclusive()-1)>>4)-(bounds.minX()>>4)+1;
+        for(byte code:saved.codes()){
+            int x=(bounds.minX()>>4)+cursor%width,z=(bounds.minZ()>>4)+cursor/width;
+            cursor++;
+            switch(code){
+                case 3 -> {edge++;skipped++;}
+                case 4 -> {protectedCount++;skipped++;}
+                case 5 -> {occupied++;skipped++;}
+                default -> {
+                    checked++;
+                    var r=new RegionJob.Region(x>>5,z>>5);
+                    if(code==2){columns+=256;heat.putIfAbsent(r,'G');}
+                    else{if(code==6)missing++;issues++;heat.put(r,'R');}
+                }
+            }
+        }
+        details.addAll(saved.findings());
+        if(!details.isEmpty())first=details.getFirst();
+        persisted=cursor;state="Stored "+cursor+"/"+limit;
+        org.slf4j.LoggerFactory.getLogger("OceanCanvas").info("OC survey resumed {}/{}",cursor,limit);
+    }
+    void checkpointScheduled(Path path,String key)throws IOException{
+        if(stored==null||cursor==0||cursor==limit||persisted>0&&cursor-persisted<8192)return;
+        stored.checkpoint(cursor,details).write(path,key);
+        persisted=cursor;
+        org.slf4j.LoggerFactory.getLogger("OceanCanvas").info("OC survey checkpoint {}/{}",cursor,limit);
+    }
+
     private void tickStored(ServerLevel world){
         if(!bounds.equals(NativeCanvas.geometry()) || !NativeCanvas.session().status().startsWith("COMPLETE")){
             stored=null;cursor=limit;state="Stored scan interrupted";return;

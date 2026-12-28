@@ -20,6 +20,8 @@ public final class NativeManagerScreen extends Screen {
     private UUID confirmation;
     private String note="";
     private String lockToken="";
+    private boolean precise=true;
+    private int chunkCount;
     private final BitSet proposedLocks=new BitSet();
     private int mouseX,mouseY;
     private final List<Hit> hits=new ArrayList<>();
@@ -99,7 +101,7 @@ public final class NativeManagerScreen extends Screen {
             var mc=ctx.client();
             if(mc.player==null || p.width()<32 || p.width()>20000 || p.width()%2!=0)return;
             int side=2*((p.width()+1023)/1024);
-            if(p.zones().split(",",-1).length!=side*side || p.grid().length()!=side*side || !p.grid().matches("[ELVC]+"))return;
+            if(p.zones().split(",",-1).length!=side*side || p.grid().length()!=side*side || !p.grid().matches("[ELVCP]+"))return;
             if(mc.gui.screen() instanceof NativeManagerScreen screen)screen.receive(p);
             else if(p.open()){
                 var screen=new NativeManagerScreen(null);
@@ -131,10 +133,11 @@ public final class NativeManagerScreen extends Screen {
         if(data!=null && !p.revision().equals(data.revision())){
             lockToken="";proposedLocks.clear();
         }
-        if(page==8 && p.message().matches("Safeguards [a-f0-9]{32}")){
+        if(page==8 && p.message().matches(precise?"Precise [0-9]{1,7} [a-f0-9]{32}":"Safeguards [a-f0-9]{32}")){
             proposedLocks.clear();
             for(int i=0;i<fields[0].length();i++)if(fields[0].charAt(i)=='P')proposedLocks.set(i);
-            lockToken=p.message().substring("Safeguards ".length());
+            lockToken=p.message().substring(p.message().lastIndexOf(' ')+1);
+            if(precise)chunkCount=Integer.parseInt(p.message().split(" ")[1]);
             note="Review purple cells. Only locks will be added.";
         }
         health=fields;
@@ -312,7 +315,7 @@ public final class NativeManagerScreen extends Screen {
             if(col<0 || row<0 || col>=visible() || row>=visible())continue;
             int l=left()+col*cell(),t=top()+row*cell();
             int color=switch(data.grid().charAt(i)){
-                case 'L'->0xffcf7927; case 'V'->0xff309269; case 'E'->0xff5b7285; default->0xff186f96;
+                case 'P'->0xffddaa42;case 'L'->0xffcf7927; case 'V'->0xff309269; case 'E'->0xff5b7285; default->0xff186f96;
             };
             if(page==1 && !zones[i].isEmpty())color=0xff404040 | (zones[i].hashCode()*265443576 & 0x009f9f9f);
             if((page==4||page==5))color=switch(health[0].charAt(i)){
@@ -341,7 +344,7 @@ public final class NativeManagerScreen extends Screen {
         int locked=(int)selection.stream().filter(j->data.grid().charAt(j)=='L').count();
         if(page<4)label(g,n+" sel / "+locked+" locked",x,36,125,mint);
         if(page<4)label(g,i<0?"Pick a region":"R "+rx(i)+", "+rz(i)+"  "+switch(data.grid().charAt(i)){
-            case 'L'->"Protected";case 'V'->"Vanilla";case 'E'->"Edge";default->"Canvas";
+            case 'P'->"Chunk locks";case 'L'->"Protected";case 'V'->"Vanilla";case 'E'->"Edge";default->"Canvas";
         },x,49,125,white);
         if(page==0){
             if(i>=0){
@@ -396,18 +399,17 @@ public final class NativeManagerScreen extends Screen {
             button(g,x,187,"Back",()->tab(2));
         }else if(page==8){
             label(g,"Legacy protections",x,35,125,mint);
-            label(g,proposedLocks.cardinality()+" new region locks",x,51,125,white);
-            label(g,"Each covers 512 x 512",x,64,125,white);
-            label(g,"Zones and structures",x,77,125,muted);
+            label(g,precise?(lockToken.isEmpty()?0:chunkCount)+" new chunk locks":proposedLocks.cardinality()+" new region locks",x,51,125,white);
+            button(g,x,66,precise?"Mode: 16 x 16":"Mode: 512 x 512",()->{precise=!precise;lockToken="";proposedLocks.clear();note="Preview required";});
             label(g,"No terrain edits",x,90,125,muted);
             if(i>=0)label(g,"Region "+rx(i)+", "+rz(i),x,104,125,white);
             button(g,x,124,"Preview locks",data.operator()?()->{
                 lockToken="";proposedLocks.clear();note="Checking saved protections";
-                send("workflow safeguards map");
+                send(precise?"workflow safeguards precise map":"workflow safeguards map");
             }:null);
             button(g,x,145,"Confirm locks",data.operator()&&!lockToken.isEmpty()&&!proposedLocks.isEmpty()?()->{
                 String token=lockToken;lockToken="";proposedLocks.clear();
-                send("workflow safeguards confirm "+token);
+                send((precise?"workflow safeguards precise confirm ":"workflow safeguards confirm ")+token);
             }:null);
             button(g,x,187,"Back to tools",()->tab(6));
         }else if(page==4){
@@ -470,7 +472,7 @@ public final class NativeManagerScreen extends Screen {
             label(g,page==4 && !health[6].isEmpty() && !note.startsWith("Saved")?health[6]:
                 note.isEmpty()?health[13]+" / "+health[2]:note,9,height-11,width-18,white);
         }else{
-        label(g,page==9?"Keep the server ticking. An interrupted scan starts over.":page==8?"Purple adds a full region lock. Polygon bounds may cover extra land.":page==2?health[14]:page==1?"Group/subgroup. Prefix ! to archive and lock. 16 characters.":"Blue Canvas   Orange Protected   Green Vanilla   Gray Edge",9,height-23,width-18,muted);
+        label(g,page==9?"Keep the server ticking. Scheduled scans use checkpoints.":page==8?(precise?"Purple regions contain proposed chunk locks. Gold marks existing chunk locks.":"Purple adds a full region lock. Polygon bounds may cover extra land."):page==2?health[14]:page==1?"Group/subgroup. Prefix ! to archive and lock. 16 characters.":"Blue Canvas   Orange Protected   Green Vanilla   Gray Edge",9,height-23,width-18,muted);
         label(g,confirmation!=null?"Confirm "+action+" for "+n+" region(s) "+pendingName:
             !note.isEmpty()?note:"Click to select   /   Shift: rectangle   /   Right click: toggle",9,height-11,width-18,white);
         }

@@ -55,7 +55,7 @@ public final class NativeCanvas {
     private final int[] workflow;
     private int total() { return workflow!=null?workflow.length: job!=null?1024:expansion.work!=null?expansion.work.length:expansion.depth==0?side*side:(int)area.intersectingChunks()-expansion.excluded.cardinality(); }
     boolean restricted(int x,int z) {
-        return expansion.excluded(x>>4,z>>4) || RegionJob.includes(protection.locks(),x,z) || policy.vanilla(x>>4,z>>4,vanilla);
+        return expansion.excluded(x>>4,z>>4) || protection.lockedChunk(x>>4,z>>4) || policy.vanilla(x>>4,z>>4,vanilla);
     }
     private final Path directory;
     private volatile Throwable storageFailure;
@@ -218,9 +218,9 @@ public final class NativeCanvas {
         Path pendingJob=dir.resolve(RegionJob.JOB);
         job=Files.notExists(pendingJob)?null:RegionJob.Region.parse(Files.readString(pendingJob));
 
-        if(job!=null || !vanilla.isEmpty() || !protection.locks().isEmpty()) {
+        if(job!=null || !vanilla.isEmpty() || !protection.locks().isEmpty() || !protection.precise().empty()) {
             if(!Files.isRegularFile(dir.resolve("creation.saved")) ||
-                (job!=null && protection.locks().contains(job)))
+                (job!=null && (protection.locks().contains(job)||protection.precise().intersects(job))))
                 throw new IllegalStateException("Unconfirmed or protected region operation");
         }
         var options=s.getWorldGenSettings().options();
@@ -260,7 +260,7 @@ public final class NativeCanvas {
             for(int k:workflow){
                 var p=Expansion.pos(k);
                 if(!policy.selected.get(k)||policy.natural.get(k)!=tasks.natural.get(k)||expansion.excluded(p.x(),p.z())||
-                    area.coverage(p.x(),p.z())!=CanvasGeometry.Coverage.FULL||RegionJob.includes(protection.locks(),p.getMinBlockX(),p.getMinBlockZ()))
+                    area.coverage(p.x(),p.z())!=CanvasGeometry.Coverage.FULL||protection.lockedChunk(p.x(),p.z()))
                     throw new IllegalStateException("Unsafe workflow");
             }
         }

@@ -256,9 +256,9 @@ public class MapTest implements ClientModInitializer {
                             click(s,x,151);step++;
                         }
                         case 6 -> {
-                            if(!((String)get(s,"note")).startsWith("Added 2 historical"))return;
-                            check(((ManagerNetwork)get(s,"data")).grid().equals("LLEE"),"mapped locks");
-                            System.out.println("GUARDS UI PASS LLEE");mc.stop();
+                            if(!((String)get(s,"note")).startsWith("Added 2 historical chunk"))return;
+                            check(((ManagerNetwork)get(s,"data")).grid().equals("PPEE"),"mapped locks");
+                            System.out.println("GUARDS UI PASS PPEE");mc.stop();
                         }
                     }
                     return;

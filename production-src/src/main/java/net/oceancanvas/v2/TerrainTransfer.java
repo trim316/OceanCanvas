@@ -130,7 +130,7 @@ final class TerrainTransfer {
             String priorFile="";byte[] bytes=null;
             for(int j=z;j<=w;j++)for(int i=x;i<=u;i++){
                 var c=level.getChunkSource().getChunkNow(i,j);
-                if(c==null||!c.isLightCorrect()||(studio?dimension.restricted(i,j):session.expansion.excluded(i,j)||RegionJob.includes(session.protection.locks(),i*16,j*16))
+                if(c==null||!c.isLightCorrect()||(studio?dimension.restricted(i,j):session.expansion.excluded(i,j)||session.protection.lockedChunk(i,j))
                     ||NativeCanvas.geometry(level).coverage(i,j)!=CanvasGeometry.Coverage.FULL||(!recover&&(!c.getBlockEntitiesPos().isEmpty()||
                     !c.getAllReferences().isEmpty()||!c.getAllStarts().isEmpty()))||
                     !level.getEntities((net.minecraft.world.entity.Entity)null,new AABB(i*16,-64,j*16,i*16+16,320,j*16+16)).isEmpty())

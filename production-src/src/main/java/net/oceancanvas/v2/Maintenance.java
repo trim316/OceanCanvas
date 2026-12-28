@@ -15,6 +15,7 @@ final class Maintenance {
     record Task(String name,long due,long period,String action){}
     private static final Set<String> ACTIONS=Set.of("health","save","both","deep");
     private static Task running;
+    private static String surveyKey;
     private static long next;
     static Path folder(MinecraftServer s)throws IOException{
         return Files.createDirectories(s.getWorldPath(LevelResource.ROOT).resolve("oceancanvas-native/maintenance"));
@@ -54,22 +55,27 @@ final class Maintenance {
                     var jobs=jobs(root);
                     if(jobs.isEmpty()||jobs.getFirst().due>now||health.scanning())return;
                     var t=jobs.getFirst();
-                    NativeCanvas.session().completedIdentity();
+                    var identity=NativeCanvas.session().completedIdentity();
                     if(t.action.equals("deep")){
                         RecoveryTransaction.check(root);
                         if(!health.writable(s.createCommandSourceStack()))throw new IOException("Storage unavailable");
                     }
                     if(!t.action.equals("health")&&!s.saveEverything(true,true,true))throw new IOException("Save refused");
                     if(t.action.equals("deep")){
+                        surveyKey=SurveyCheckpoint.identity(root,t,identity,NativeCanvas.geometry());
                         var result=health.beginStored(s.createCommandSourceStack(),true,null);
                         if(!result.equals("Stored scan queued"))throw new IOException(result);
                         running=t;
+                        health.resumeScheduled(root.resolve(t.name+".survey"),surveyKey);
                         return;
                     }
                     running=t;
                     if(!t.action.equals("save")){health.schedule();return;}
                 }
-                if(health.scanning())return;
+                if(health.scanning()){
+                    if(running.action.equals("deep"))health.checkpointScheduled(root.resolve(running.name+".survey"),surveyKey);
+                    return;
+                }
                 Task t=running;
                 String result=t.action.equals("save")?"saved":t.action.equals("deep")?health.surveyReport():health.outcome();
                 if(t.action.equals("deep")){
@@ -87,6 +93,7 @@ final class Maintenance {
                 if(t.period==0)Files.delete(root.resolve(t.name+".job"));
                 else save(root,new Task(t.name,now+t.period,t.period,t.action));
                 running=null;
+                if(t.action.equals("deep"))Files.deleteIfExists(root.resolve(t.name+".survey"));
             }catch(IllegalStateException unavailable){next=now+10000;}
             catch(Exception failure){next=now+60000;org.slf4j.LoggerFactory.getLogger("OceanCanvas").error("Maintenance stalled",failure);}
         });
@@ -120,6 +127,7 @@ final class Maintenance {
                 if(task==null)yield "Nothing queued";
                 if(task.equals(running))throw new IOException("Task active");
                 Files.delete(root.resolve("overnight.job"));
+                Files.deleteIfExists(root.resolve("overnight.survey"));
                 yield "Overnight cancelled";
             }
             default -> throw new IOException("Use overnight queue, status or cancel");
@@ -186,7 +194,7 @@ final class Maintenance {
                 Path file=root.resolve(a[1]+".job");
                 if(a[0].equals("cancel")&&a.length==2){
                     if(running!=null&&running.name.equals(a[1]))throw new IOException("Task active");
-                    Files.delete(file);message="Cancelled "+a[1];
+                    Files.delete(file);Files.deleteIfExists(root.resolve(a[1]+".survey"));message="Cancelled "+a[1];
                 }else{
                     if(a.length!=5||!a[0].equals("add")||!ACTIONS.contains(a[4])||
                         Files.exists(file)||jobs(root).size()>=64)throw new IllegalArgumentException();

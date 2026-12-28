@@ -102,7 +102,7 @@ with (lab/'server.log').open('w') as out,(lab/'client.log').open('w') as cliento
         server.wait(timeout=120)
 assert server.returncode==0
 if guards:
-    assert set((lab/"world/oceancanvas-native/protected.regions").read_text().splitlines())=={"-1 -1","0 -1"}
+    assert (lab/"world/oceancanvas-native/protected.chunks").is_file() and not (lab/"world/oceancanvas-native/protected.regions").exists()
 print("PASS",hashlib.sha256((lab/"mods"/jar.name).read_bytes()).hexdigest())
 
 if bundle:

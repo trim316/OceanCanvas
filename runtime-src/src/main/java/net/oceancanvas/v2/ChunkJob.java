@@ -96,6 +96,7 @@ public final class ChunkJob {
                     eligible.or(BitSet.valueOf(bytes));
                 }
             }
+            var precise=ChunkLocks.read(zip);
             var locks=new HashSet<Region>();
             if(zip.getEntry(DIR+LOCKS)!=null)try(var reader=new BufferedReader(new InputStreamReader(zip.getInputStream(zip.getEntry(DIR+LOCKS))))){
                 reader.lines().filter(s->!s.isBlank()).map(Region::parse).forEach(locks::add);
@@ -103,7 +104,7 @@ public final class ChunkJob {
             for(int k:job.selected.stream().toArray()){
                 int x=k%1250-625,z=k/1250-625;
                 Region r=new Region(x>>5,z>>5);
-                if(!eligible.get(k)||locks.contains(r)||area.coverage(x,z)!=CanvasGeometry.Coverage.FULL)throw new IOException("Protected or outside "+x+","+z);
+                if(!eligible.get(k)||precise.has(x,z)||locks.contains(r)||area.coverage(x,z)!=CanvasGeometry.Coverage.FULL)throw new IOException("Protected or outside "+x+","+z);
                 grouped.computeIfAbsent(r,t->new BitSet()).set((z&31)*32+(x&31));
             }
             for(BitSet group:List.of(job.natural,(BitSet)job.selected.clone())){

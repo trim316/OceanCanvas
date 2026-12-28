@@ -56,6 +56,7 @@ public final class RegionJob {
             if(!Set.of("26.2","26.4.1").contains(in.readUTF()) || !r.inside(new CanvasGeometry(in.readInt(),in.readInt(),in.readInt(),in.readInt())))
                 throw new IOException("Select a full region inside a supported canvas");
         }
+        if(ChunkLocks.read(zip).intersects(r))throw new IOException("Protected chunks in region");
         if(zip.getEntry(DIR+LOCKS)!=null) {
             try(var reader=new BufferedReader(new InputStreamReader(zip.getInputStream(zip.getEntry(DIR+LOCKS))))) {
                 for(String line;(line=reader.readLine())!=null;)
@@ -103,7 +104,7 @@ public final class RegionJob {
         WorldArchive.restore(input,stage);
         if(!hash(input).equals(digest)) throw new IOException("Archive changed");
         var metadata=stage.resolve(DIR);
-        if(read(metadata.resolve(LOCKS)).contains(r)) throw new IOException("Protected region");
+        if(read(metadata.resolve(LOCKS)).contains(r)||ChunkLocks.read(metadata.resolve(ChunkLocks.FILE)).intersects(r)) throw new IOException("Protected region");
         var mask=new HashSet<>(read(metadata.resolve(VANILLA)));
         if(args[0].equals("vanilla")) mask.add(r); else mask.remove(r);
         Files.write(metadata.resolve(VANILLA),mask.stream().map(Region::toString).sorted().toList());

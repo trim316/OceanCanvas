@@ -59,6 +59,15 @@ final class StoredHealth {
         return LABELS[result[(z-north)*width+x-west]];
     }
 
+    SurveyCheckpoint checkpoint(int count,java.util.List<String> findings){
+        if(!deep||total!=result.length||count<=0||count>=total)throw new IllegalStateException();
+        return new SurveyCheckpoint(java.util.Arrays.copyOf(result,count),java.util.List.copyOf(findings));
+    }
+    void resume(SurveyCheckpoint saved){
+        if(!deep||total!=result.length||next!=0)throw new IllegalStateException();
+        next=saved.codes().length;
+        System.arraycopy(saved.codes(),0,result,0,next);
+    }
     private int next;
     void fill(ServerLevel level) {
         while(pending.size()<32){

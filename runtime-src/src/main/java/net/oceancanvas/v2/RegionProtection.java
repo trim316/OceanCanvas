@@ -37,9 +37,35 @@ final class RegionProtection {
         for(int z=-n;z<n;z++)for(int x=-n;x<n;x++)names.add(zones.getOrDefault(new Region(x,z),""));
         return names.toString();
     }
+    private final Path preciseFile;
+    private volatile ChunkLocks precise;
+    ChunkLocks precise(){return precise;}
+    boolean lockedChunk(int x,int z){
+        return precise.has(x,z)||RegionJob.includes(locks,x*16,z*16);
+    }
+    void addChunks(BitSet proposed,UUID expected)throws IOException{
+        if(!revision.equals(expected)||!intact())throw new IOException("Stale chunk protection");
+        var mask=precise.copy();
+        mask.or(proposed);
+        var updated=new ChunkLocks(mask);
+        updated.write(preciseFile);
+        precise=updated;
+        revision=UUID.randomUUID();
+    }
+    String managerGrid(CanvasGeometry area,Set<Region> vanilla){
+        var grid=grid(area,vanilla);
+        if(precise.empty())return grid;
+        var cells=grid.toCharArray();
+        int side=2*((area.radius()+511)/512);
+        for(int i=0;i<cells.length;i++)
+            if(cells[i]!='L'&&precise.intersects(new Region(i%side-side/2,i/side-side/2)))cells[i]='P';
+        return new String(cells);
+    }
     private UUID revision=UUID.randomUUID();
 
     RegionProtection(Path directory) throws IOException {
+        preciseFile=directory.resolve(ChunkLocks.FILE);
+        precise=ChunkLocks.read(preciseFile);
         policiesFile=directory.resolve("folder-policies");
         policies=readPolicies();
         file=directory.resolve(RegionJob.LOCKS);
@@ -51,7 +77,7 @@ final class RegionProtection {
     }
 
     boolean intact() throws IOException {
-        return locks.equals(RegionJob.read(file)) && zones.equals(readZones())&&policies.equals(readPolicies());
+        return precise.same(ChunkLocks.read(preciseFile)) && locks.equals(RegionJob.read(file)) && zones.equals(readZones())&&policies.equals(readPolicies());
     }
 
     Set<Region> locks(){return locks;}
