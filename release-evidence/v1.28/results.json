@@ -1,0 +1,89 @@
+{
+  "client": {
+    "jar": "6f2db9b4d5a6e07671e4f214f8bf8dd611e2c485ab80ddd57acc279970b4c0e4",
+    "logSha256": "9d8881d750ff74bd936bd3dfe76b0780480d5de17d0edf7894a4c2bcadd26521",
+    "events": [
+      "[18:28:18] [Render thread/INFO]: [System] [CHAT] Added 2 historical chunk locks",
+      "[18:28:19] [Render thread/INFO]: [STDOUT]: GUARDS UI PASS PPEE",
+      "BUILD SUCCESSFUL in 29s"
+    ]
+  },
+  "locks": {
+    "jar": "6f2db9b4d5a6e07671e4f214f8bf8dd611e2c485ab80ddd57acc279970b4c0e4",
+    "logSha256": "4cbc7791ca0809c9091d6ba6ae6ceea5f9c5d5e088afb085a55acd780854919e",
+    "events": [
+      "[18:30:53] [Server thread/INFO]: System chat: Chunk 0 0 proposed",
+      "[18:30:54] [Server thread/INFO]: System chat: Chunk 1 1 not proposed",
+      "[18:30:55] [Server thread/INFO]: System chat: Chunk -1 -1 proposed",
+      "[18:30:56] [Server thread/INFO]: System chat: Maintenance refused Stale chunk protection preview",
+      "[18:30:57] [Server thread/INFO]: System chat: Maintenance refused Invalid zones",
+      "[18:30:58] [Server thread/INFO]: System chat: Added 20 historical chunk locks",
+      "[18:30:59] [Server thread/INFO]: System chat: No additional chunk locks",
+      "BUILD SUCCESSFUL in 24s"
+    ]
+  },
+  "reload": {
+    "jar": "6f2db9b4d5a6e07671e4f214f8bf8dd611e2c485ab80ddd57acc279970b4c0e4",
+    "logSha256": "9a77ee3183e4e138e1e4bb8799b2216eaa6625940bb5432e61d792387515af02",
+    "events": [
+      "[18:31:13] [Server thread/INFO]: System chat: No additional chunk locks",
+      "BUILD SUCCESSFUL in 13s"
+    ]
+  },
+  "queue": {
+    "jar": "6f2db9b4d5a6e07671e4f214f8bf8dd611e2c485ab80ddd57acc279970b4c0e4",
+    "logSha256": "1694b0c5466768c096e5184ec8fa30f1941e1e05bea18302e5cd115fafc0cfef",
+    "events": [
+      "[18:31:40] [Server thread/INFO]: System chat: Overnight queued. Keep the server running.",
+      "[18:31:41] [Server thread/INFO]: System chat: Scheduled scan active COMPLETE 1024/1024 queued=0 rules=1 limit=128 rate=16 limiter=NONE protected=0 restored=0 revision=83d2bd7a-dd9a-486e-a49c-44bbff4f05e5",
+      "[18:31:42] [Server thread/INFO]: OC survey checkpoint 323/1024",
+      "BUILD SUCCESSFUL in 14s"
+    ]
+  },
+  "resume": {
+    "jar": "6f2db9b4d5a6e07671e4f214f8bf8dd611e2c485ab80ddd57acc279970b4c0e4",
+    "logSha256": "79156e1bf70ba10c7ec5c4e2ceb39bbc7a5f779e4d0364069dadab5ab40bc20a",
+    "events": [
+      "[18:31:56] [Server thread/INFO]: OC survey resumed 323/1024",
+      "[18:31:58] [Server thread/INFO]: OC deep report overnight 2026-12-28T00:31:58.528Z Stored complete checked=726 skipped=298 issues=0 missing=0 columns=185856 protected=0 edge=124 occupied=174",
+      "[18:31:58] [Server thread/INFO]: System chat: 2026-12-28T00:31:58.528Z Stored complete checked=726 skipped=298 issues=0 missing=0 columns=185856 protected=0 edge=124 occupied=174",
+      "BUILD SUCCESSFUL in 16s"
+    ]
+  },
+  "readback": {
+    "jar": "6f2db9b4d5a6e07671e4f214f8bf8dd611e2c485ab80ddd57acc279970b4c0e4",
+    "logSha256": "5f512dcfee3e5bc1694c9d47c4cdca764ba0e85387bf0542829484cc40b6c921",
+    "events": [
+      "[18:32:12] [Server thread/INFO]: System chat: 2026-12-28T00:31:58.528Z Stored complete checked=726 skipped=298 issues=0 missing=0 columns=185856 protected=0 edge=124 occupied=174",
+      "BUILD SUCCESSFUL in 12s"
+    ]
+  },
+  "four": {
+    "jar": "6f2db9b4d5a6e07671e4f214f8bf8dd611e2c485ab80ddd57acc279970b4c0e4",
+    "logSha256": "77d3e56967df3ed3c38972b046756487dd259cdcdf8f93529bd36961e287daec",
+    "events": [
+      "[21:16:47] [Server thread/INFO]: System chat: Overnight queued. Keep the server running.",
+      "[21:16:47] [Server thread/INFO]: System chat: Overnight cancelled",
+      "[21:16:47] [Server thread/INFO]: System chat: Overnight queued. Keep the server running.",
+      "[21:21:39] [Server thread/INFO]: OC finished COMPLETE 62500/62500 queued=0 rules=1 limit=128 rate=128 limiter=IO elapsedMs=292603",
+      "[21:21:40] [Server thread/INFO]: OC survey checkpoint 82/62500",
+      "[21:24:44] [Server thread/INFO]: OC survey checkpoint 58927/62500",
+      "[21:24:55] [Server thread/INFO]: OC deep report overnight 2026-12-28T03:24:55.835Z Stored complete checked=59389 skipped=3111 issues=0 missing=0 columns=15203584 protected=0 edge=0 occupied=3111",
+      "BUILD SUCCESSFUL in 8m 38s"
+    ]
+  },
+  "maximum": {
+    "jar": "6f2db9b4d5a6e07671e4f214f8bf8dd611e2c485ab80ddd57acc279970b4c0e4",
+    "logSha256": "9de37a4bbcc2172940f49e3361103406be39e1087204f095b95aaafdabf1ac1e",
+    "events": [
+      "[18:27:42] [Server thread/INFO]: System chat: Overnight queued. Keep the server running.",
+      "[18:27:45] [Server thread/INFO]: System chat: Overnight cancelled",
+      "[18:27:48] [Server thread/INFO]: System chat: Overnight queued. Keep the server running.",
+      "[19:52:31] [Server thread/INFO]: OC finished COMPLETE 1562500/1562500 queued=0 rules=1 limit=128 rate=128 limiter=IO elapsedMs=5089992",
+      "[19:52:33] [Server thread/INFO]: OC survey checkpoint 3/1562500",
+      "[21:15:41] [Server thread/INFO]: OC survey checkpoint 1556049/1562500",
+      "[21:16:01] [Server thread/INFO]: OC deep report overnight 2026-12-28T03:16:01.447Z Stored complete checked=1521344 skipped=41156 issues=0 missing=0 columns=389464064 protected=0 edge=0 occupied=41156",
+      "BUILD SUCCESSFUL in 2h 48m 57s"
+    ]
+  }
+}

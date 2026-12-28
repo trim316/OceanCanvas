@@ -1,8 +1,12 @@
 # Release reconciliation for Minecraft Java 26.4.1
 
-## V1.27 for Minecraft Java 26.4.1
+## V1.28 for Minecraft Java 26.4.1
 
-[Download the installation bundle](https://github.com/trim316/OceanCanvas/releases/download/v1.27/OceanCanvas-V1.27-install.zip) | [Guide](../release/v1.27/README.md) | [Measurements](../release-evidence/v1.22/README.md)
+V1.28 adds 16 × 16 chunk protection for historical imports and restart checkpoints for scheduled deep surveys. On this build, ordered generation took 292.603 seconds for 4,000 × 4,000 and 5,089.992 seconds for 20,000 × 20,000. The 20K scan checked 389,464,064 columns with no missing records or flagged issues.
+
+Older versions ignore imported chunk locks. Keep a complete pre-upgrade backup. Importing locks does not restore owners, permissions, biome overrides or historical jobs. Missing media still needs an original file. Exterior decoration can vary with vanilla scheduling.
+
+[Download the installation bundle](https://github.com/trim316/OceanCanvas/releases/download/v1.28/OceanCanvas-V1.28-install.zip) | [Guide](../release/v1.28/README.md) | [Measurements](../release-evidence/v1.28/README.md)
 
 Reconciled against the [original requirements](https://github.com/trim316/OceanCanvas/blob/0af865b/docs/roadmap.md) and [production scale requirements](PRODUCTION_SCALE_RELEASE.md). This table supersedes the dated status entries below. The original priorities describe feature areas. A validated example is evidence only for its tested scope.
 

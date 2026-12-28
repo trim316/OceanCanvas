@@ -1,16 +1,20 @@
 # Ocean Canvas
 
-## V1.27 for Minecraft Java 26.4.1
+## V1.28 for Minecraft Java 26.4.1
 
-[Download the installation bundle](https://github.com/trim316/OceanCanvas/releases/download/v1.27/OceanCanvas-V1.27-install.zip) | [Guide](release/v1.27/README.md) | [Measurements](release-evidence/v1.22/README.md)
+V1.28 adds 16 × 16 chunk protection for historical imports and restart checkpoints for scheduled deep surveys. On this build, ordered generation took 292.603 seconds for 4,000 × 4,000 and 5,089.992 seconds for 20,000 × 20,000. The 20K scan checked 389,464,064 columns with no missing records or flagged issues.
 
-Use Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1. Install [the JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.27/oceancanvas-26.4.1-v253.125.81.0.jar) in mods. For a new world set `-Doceancanvas.newSize=4000 -Doceancanvas.profile=overnight -Doceancanvas.vegetation=true`. Add `-Dmax.bg.threads=1` for Ordered mode. Open **M** or **/ocmap** and check **/oceancanvas manager forecast**. Back up existing saves before upgrading.
+Older versions ignore imported chunk locks. Keep a complete pre-upgrade backup. Importing locks does not restore owners, permissions, biome overrides or historical jobs. Missing media still needs an original file. Exterior decoration can vary with vanilla scheduling.
+
+[Download the installation bundle](https://github.com/trim316/OceanCanvas/releases/download/v1.28/OceanCanvas-V1.28-install.zip) | [Guide](release/v1.28/README.md) | [Measurements](release-evidence/v1.28/README.md)
+
+Use Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1. Install [the JAR](https://github.com/trim316/OceanCanvas/releases/download/v1.28/oceancanvas-26.4.1-v253.125.82.0.jar) in mods. For a new world set `-Doceancanvas.newSize=4000 -Doceancanvas.profile=overnight -Doceancanvas.vegetation=true`. Add `-Dmax.bg.threads=1` for Ordered mode. Open **M** or **/ocmap** and check **/oceancanvas manager forecast**. Back up existing saves before upgrading.
 
 Use **M → Generation → Overnight check → Queue once** for automatic saving, a full stored survey and a persistent report after generation. Keep the server ticking.
 
-To import saved protections on a backup, use **M → Inspector / Go to → Selection tools → Legacy locks**. Review all purple cells before confirming. Each cell locks a full 512 × 512 region.
+To import saved protections on a backup, use **M → Inspector / Go to → Selection tools → Legacy locks**. Review all purple cells before confirming. Each purple cell contains proposed chunk locks in the default mode.
 
-Use **Projects → Atlas → Find saved** to preview discoveries in unloaded chunks. World Health checks every eligible column in deep mode. Use deep area for map selections and `/oceancanvas manager health result 0 0` to inspect chunk 0,0. See the [release tests](release-evidence/v1.27/) and the [roadmap and limits](docs/roadmap.md).
+Use **Projects → Atlas → Find saved** to preview discoveries in unloaded chunks. World Health checks every eligible column in deep mode. Use deep area for map selections and `/oceancanvas manager health result 0 0` to inspect chunk 0,0. See the [release tests](release-evidence/v1.28/) and the [roadmap and limits](docs/roadmap.md).
 
 ### Earlier release notes
 
