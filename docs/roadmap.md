@@ -1,8 +1,8 @@
 # Release reconciliation for Minecraft Java 26.4.1
 
-## V1.25 for Minecraft Java 26.4.1
+## V1.26 for Minecraft Java 26.4.1
 
-[Download the installation bundle](https://github.com/trim316/OceanCanvas/releases/download/v1.25/OceanCanvas-V1.25-install.zip) | [Guide](../release/v1.25/README.md) | [Measurements](../release-evidence/v1.22/README.md)
+[Download the installation bundle](https://github.com/trim316/OceanCanvas/releases/download/v1.26/OceanCanvas-V1.26-install.zip) | [Guide](../release/v1.26/README.md) | [Measurements](../release-evidence/v1.22/README.md)
 
 Reconciled against the [original requirements](https://github.com/trim316/OceanCanvas/blob/0af865b/docs/roadmap.md) and [production scale requirements](PRODUCTION_SCALE_RELEASE.md). This table supersedes the dated status entries below. The original priorities describe feature areas. A validated example is evidence only for its tested scope.
 
@@ -15,6 +15,12 @@ Reconciled against the [original requirements](https://github.com/trim316/OceanC
 | Organization and history | Projects, region inheritance, explain, checklists, links, milestones, snapshots, history, recovery and archive readers. The V1.21 transfer test checked Timeline frames and media bytes. | The searchable index now includes operation history, test runs and seven state stores. Historical jobs are never replayed. Unknown databases remain available as field archives. |
 | Atlas and export | Loaded and saved feature discovery, plan promotion, styles and label visibility, static SVG and HTML, Timeline and .oceanproject transfers. [V1.21 evidence](../release-evidence/v1.21/) covers a small multi-layer project. | Packages omit terrain. Media and history limits are documented. The saved catalog covers full records within a chosen radius of up to 32 chunks. A preview adds bookmarks only after confirmation. |
 | Expansion and dimensions | Asymmetric growth, retained and protected counts, storage and throughput estimates, independent dimensions. Concurrent Studio and Ruby generation, restart and 800 million columns passed on unchanged V1.21 code. | Timing depends on hardware. Expansion retains the original launch size and requires backups. |
+
+### V1.26 handoff
+
+Build `v253.125.80.0` for Minecraft Java 26.4.1 adds an operator preview and confirmation for active historical player zones and structure protections. [Release checks](../release-evidence/v1.26/) include 72 automated tests, negative coordinates, stale and malformed input, in-game confirmation and server restart. The generator and saved health reader are unchanged. No save schema, configuration or packet format migration is required. Install V1.26 at both ends to use the new manager action.
+
+The import is optional and additive. A region lock protects a larger area than a historical block or chunk mask. Legacy owners and permissions remain historical information. The tool reads both saved locations, so check for retired protections in older copies. Recheck after expansion. The previous release notes below describe the earlier index-only behavior.
 
 ### V1.25 handoff
 

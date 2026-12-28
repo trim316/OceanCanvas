@@ -1,0 +1,44 @@
+{
+  "server": {
+    "jar": "ca151b684531ffccbf4ba214f83ae4769acff63aeef6b7f28bc233b1fb108c8c",
+    "logSha256": "6d482c07bf1723a18548b382cf843ab4f2510c2f238a23e17646b5db4d3100c0",
+    "events": [
+      "[18:03:11] [main/INFO]: Loading Minecraft 26.4.1 with Fabric Loader 0.20.1",
+      "[18:03:20] [Server thread/INFO]: System chat: Add 3 whole 512x512 locks. Active zones 2, inactive 1, structure boxes 2, possible polygon envelopes 0. List with safeguards list 1",
+      "[18:03:21] [Server thread/INFO]: System chat: Region X Z 1/1 [-1 -1, -1 0, 0 -1]",
+      "[18:03:22] [Server thread/INFO]: System chat: Maintenance refused Stale safeguards preview",
+      "[18:03:23] [Server thread/INFO]: System chat: Maintenance refused Invalid zones",
+      "[18:03:24] [Server thread/INFO]: System chat: Added 3 historical region locks",
+      "[18:03:25] [Server thread/INFO]: System chat: No additional region locks",
+      "BUILD SUCCESSFUL in 18s"
+    ],
+    "locks": [
+      "-1 -1",
+      "-1 0",
+      "0 -1"
+    ]
+  },
+  "restart": {
+    "jar": "ca151b684531ffccbf4ba214f83ae4769acff63aeef6b7f28bc233b1fb108c8c",
+    "logSha256": "633005bc9bd01dc9cbc66e4df4ba08d5c10b950921877430d2e204efe4900c12",
+    "events": [
+      "[18:03:30] [main/INFO]: Loading Minecraft 26.4.1 with Fabric Loader 0.20.1",
+      "[18:03:40] [Server thread/INFO]: System chat: No additional region locks",
+      "BUILD SUCCESSFUL in 15s"
+    ]
+  },
+  "client": {
+    "jar": "ca151b684531ffccbf4ba214f83ae4769acff63aeef6b7f28bc233b1fb108c8c",
+    "logSha256": "8b2640aac7d0d8a0eafc5e8a3e2cb1702dfb01bdfd8dff26e716383cece517ae",
+    "events": [
+      "[18:03:53] [main/INFO]: Loading Minecraft 26.4.1 with Fabric Loader 0.20.1",
+      "[18:04:33] [Render thread/INFO]: [System] [CHAT] Added 2 historical region locks",
+      "[18:04:33] [Render thread/INFO]: [STDOUT]: GUARDS UI PASS LLEE",
+      "BUILD SUCCESSFUL in 46s"
+    ],
+    "locks": [
+      "-1 -1",
+      "0 -1"
+    ]
+  }
+}
