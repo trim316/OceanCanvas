@@ -13,6 +13,7 @@ public final class CanvasCreationCheckpointTest {
         testOperationLeases();
         testExclusiveOperationLeases();
         testConcurrentAdmission();
+        testConcurrentRegionalAdmission();
         testDiscovery();
         testManagedCreation();
         var root = Files.createTempDirectory("oceancanvas-v2-checkpoint-");
@@ -346,6 +347,43 @@ public final class CanvasCreationCheckpointTest {
             throw new IOException("admission test interrupted", e);
         } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
             throw new AssertionError("concurrent admission test failed", e);
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    private static void testConcurrentRegionalAdmission() throws IOException {
+        var registry = new net.oceancanvas.v2.operation.CanvasOperationLeases();
+        var start = new java.util.concurrent.CountDownLatch(1);
+        var attempted = new java.util.concurrent.CountDownLatch(2);
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        var winners = new java.util.concurrent.atomic.AtomicInteger();
+        try {
+            java.util.function.Function<CanvasGeometry, java.util.concurrent.Callable<Void>> contender = bounds -> () -> {
+                start.await();
+                var lease = registry.tryAcquire("minecraft:overworld", bounds);
+                if (lease.isPresent()) winners.incrementAndGet();
+                attempted.countDown();
+                try (var held = lease.orElse(null)) {
+                    if (!attempted.await(10, java.util.concurrent.TimeUnit.SECONDS))
+                        throw new AssertionError("regional contender timed out");
+                }
+                return null;
+            };
+            var a = pool.submit(contender.apply(new CanvasGeometry(-16, -16, -8, -8)));
+            var b = pool.submit(contender.apply(new CanvasGeometry(-8, -8, 0, 0)));
+            start.countDown();
+            a.get(15, java.util.concurrent.TimeUnit.SECONDS);
+            b.get(15, java.util.concurrent.TimeUnit.SECONDS);
+            if (winners.get() != 1) throw new AssertionError("shared chunk must have exactly one concurrent owner");
+            try (var released = registry.tryAcquireExclusive().orElseThrow()) {
+                // Neither contender may leak its lease.
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("regional admission test interrupted", e);
+        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+            throw new AssertionError("regional admission test failed", e);
         } finally {
             pool.shutdownNow();
         }
