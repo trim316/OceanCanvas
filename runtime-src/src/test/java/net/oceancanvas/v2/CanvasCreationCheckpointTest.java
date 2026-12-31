@@ -16,6 +16,7 @@ public final class CanvasCreationCheckpointTest {
         testConcurrentRegionalAdmission();
         testDiscovery();
         testManagedCreation();
+        testPendingCreation();
         var root = Files.createTempDirectory("oceancanvas-v2-checkpoint-");
         var stagedDirectory = root.resolve("interrupted");
         var completedDirectory = root.resolve("completed");
@@ -103,6 +104,49 @@ public final class CanvasCreationCheckpointTest {
             Files.delete(root);
         }
         System.out.println("CanvasCreationCheckpointTest PASS");
+    }
+
+    private static void testPendingCreation() throws IOException {
+        var root = Files.createTempDirectory("oceancanvas-v2-pending-");
+        var registry = new net.oceancanvas.v2.operation.CanvasOperationLeases();
+        var dimension = "minecraft:overworld";
+        var bounds = new CanvasGeometry(0, 0, 16, 16);
+        var distant = new CanvasGeometry(32, 32, 48, 48);
+        var profile = new OceanSectionPlan(-64, 320, 40, 70);
+        var spec = new CanvasCreationCheckpoint.Spec(dimension, 261203, "26.2", bounds, profile, false);
+        var second = new CanvasCreationCheckpoint.Spec(dimension, 261203, "26.2", distant, profile, false);
+        try {
+            var pending = CanvasProtection.beginCreation(registry, root, spec);
+            try (pending) {
+                refuses(() -> CanvasProtection.discover(root, 261203, "26.2"));
+                refuses(() -> CanvasProtection.beginCreation(registry, root, second));
+                if (registry.tryAcquire(dimension, distant).isPresent())
+                    throw new AssertionError("pending creation lost ownership before save");
+                pending.acknowledgeSave();
+                pending.acknowledgeSave();
+                if (!CanvasProtection.discover(root, 261203, "26.2").overlaps(dimension, bounds))
+                    throw new AssertionError("acknowledged creation missing protection");
+                refuses(() -> CanvasProtection.beginCreation(registry, root, second));
+            }
+            refuses(pending::acknowledgeSave);
+            refuses(() -> CanvasProtection.beginCreation(registry, root, spec));
+            try (var interrupted = CanvasProtection.beginCreation(registry, root, second)) {
+                pending.close();
+                if (registry.tryAcquireExclusive().isPresent())
+                    throw new AssertionError("stale close released active creation");
+            }
+            try (var released = registry.tryAcquireExclusive().orElseThrow()) {
+                // Interrupted operation releases ownership, not recovery evidence.
+            }
+            refuses(() -> CanvasProtection.discover(root, 261203, "26.2"));
+            var restarted = new net.oceancanvas.v2.operation.CanvasOperationLeases();
+            refuses(() -> CanvasProtection.beginCreation(restarted, root, second));
+        } finally {
+            try (var entries = Files.list(root)) {
+                for (var directory : entries.toList()) cleanCheckpoint(directory);
+            }
+            Files.delete(root);
+        }
     }
 
     private static void testManagedCreation() throws IOException {
