@@ -111,13 +111,51 @@ public final class CanvasProtection {
     public static void create(CanvasOperationLeases registry, Path root,
             CanvasCreationCheckpoint.Spec spec, SavedCreation action) throws IOException {
         Objects.requireNonNull(action);
-        try (var lease = admitCreation(registry, root, spec.seed(), spec.minecraftVersion(),
-                spec.dimension(), spec.geometry())) {
+        try (var creation = beginCreation(registry, root, spec)) {
+            action.run();
+            creation.acknowledgeSave();
+        }
+    }
+
+    /** Begin a creation whose lifetime may span multiple server ticks.
+     * Closing without acknowledgement retains the persistent recovery intent. */
+    public static PendingCreation beginCreation(CanvasOperationLeases registry, Path root,
+            CanvasCreationCheckpoint.Spec spec) throws IOException {
+        var lease = admitCreation(registry, root, spec.seed(), spec.minecraftVersion(),
+                spec.dimension(), spec.geometry());
+        boolean transferred = false;
+        try {
             var directory = root.resolve(java.util.UUID.randomUUID().toString());
             Files.createDirectory(directory);
-            var checkpoint = CanvasCreationCheckpoint.begin(directory, spec);
-            action.run();
+            var pending = new PendingCreation(lease, CanvasCreationCheckpoint.begin(directory, spec));
+            transferred = true;
+            return pending;
+        } finally {
+            if (!transferred) lease.close();
+        }
+    }
+
+    public static final class PendingCreation implements AutoCloseable {
+        private final CanvasOperationLeases.Lease lease;
+        private final CanvasCreationCheckpoint checkpoint;
+        private boolean closed;
+
+        private PendingCreation(CanvasOperationLeases.Lease lease, CanvasCreationCheckpoint checkpoint) {
+            this.lease = lease;
+            this.checkpoint = checkpoint;
+        }
+
+        /** Call only after terrain, lighting and durable world save complete. */
+        public synchronized void acknowledgeSave() throws IOException {
+            if (closed) throw new IOException("Creation ownership already released");
             checkpoint.acknowledgeSave();
+        }
+
+        @Override public synchronized void close() {
+            if (!closed) {
+                closed = true;
+                lease.close();
+            }
         }
     }
 
