@@ -141,6 +141,22 @@ public final class CanvasCreationCheckpointTest {
             refuses(() -> CanvasProtection.discover(root, 261203, "26.2"));
             var restarted = new net.oceancanvas.v2.operation.CanvasOperationLeases();
             refuses(() -> CanvasProtection.beginCreation(restarted, root, second));
+            // A fresh registry must not bypass unresolved persistent intent.
+            var free = new CanvasGeometry(128, 128, 144, 144);
+            refuses(() -> CanvasProtection.admitUnprotectedRegion(restarted, root, 261203, "26.2", dimension, free));
+            refuses(() -> CanvasProtection.admitUnprotectedRegion(restarted, root, 261203, "26.2", "minecraft:the_nether", free));
+            try (var released = restarted.tryAcquireExclusive().orElseThrow()) {
+                // Failed regional admission must release its lease.
+            }
+            try (var entries = Files.list(root)) {
+                var unresolved = entries.toList().stream()
+                        .filter(directory -> !Files.exists(directory.resolve("creation.saved")))
+                        .toList();
+                if (unresolved.size() != 1
+                        || !Files.isRegularFile(unresolved.get(0).resolve("creation.intent"))) {
+                    throw new AssertionError("regional refusal removed persistent recovery evidence");
+                }
+            }
         } finally {
             try (var entries = Files.list(root)) {
                 for (var directory : entries.toList()) cleanCheckpoint(directory);
