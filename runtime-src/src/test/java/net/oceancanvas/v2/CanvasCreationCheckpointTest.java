@@ -232,6 +232,17 @@ public final class CanvasCreationCheckpointTest {
             var registry = new net.oceancanvas.v2.operation.CanvasOperationLeases();
             var free = new CanvasGeometry(0, 0, 16, 16);
             refuses(() -> CanvasProtection.admitCreation(registry, root, 261203, "26.2", dimension, a));
+            refuses(() -> CanvasProtection.admitUnprotectedRegion(registry, root, 261203, "26.2", dimension, a));
+            try (var one = CanvasProtection.admitUnprotectedRegion(registry, root, 261203, "26.2", dimension, free);
+                 var two = CanvasProtection.admitUnprotectedRegion(registry, root, 261203, "26.2", dimension,
+                         new CanvasGeometry(128, 128, 144, 144))) {
+                refuses(() -> CanvasProtection.admitUnprotectedRegion(registry, root, 261203, "26.2", dimension, free));
+                refuses(() -> CanvasProtection.admitCreation(registry, root, 261203, "26.2", dimension, free));
+            }
+            refuses(() -> CanvasProtection.admitUnprotectedRegion(registry, root, 261204, "26.2", dimension, free));
+            try (var released = registry.tryAcquireExclusive().orElseThrow()) {
+                // Failed regional discovery must release ownership.
+            }
             var sharedBoundary = new CanvasGeometry(-512, -509, -511, -508);
             if (discovered.overlaps(dimension, sharedBoundary)
                     || !discovered.overlapsChunks(dimension, sharedBoundary)
@@ -239,6 +250,7 @@ public final class CanvasCreationCheckpointTest {
                 throw new AssertionError("chunk protection must preserve dimension and negative boundary semantics");
             }
             refuses(() -> CanvasProtection.admitCreation(registry, root, 261203, "26.2", dimension, sharedBoundary));
+            refuses(() -> CanvasProtection.admitUnprotectedRegion(registry, root, 261203, "26.2", dimension, sharedBoundary));
             try (var held = CanvasProtection.admitCreation(registry, root, 261203, "26.2",
                     dimension, new CanvasGeometry(-528, -512, -512, -496))) {
                 // A neighboring chunk that does not intersect protected chunks remains admissible.

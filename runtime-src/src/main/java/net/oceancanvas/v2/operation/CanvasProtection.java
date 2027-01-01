@@ -105,6 +105,27 @@ public final class CanvasProtection {
         }
     }
 
+    /** Admit a regional operation that must not mutate any saved canvas.
+     * The regional lease excludes inventory-changing creation until close.
+     * All inventory writers must use the same world registry.
+     */
+    public static CanvasOperationLeases.Lease admitUnprotectedRegion(CanvasOperationLeases registry,
+            Path root, long seed, String version, String dimension, CanvasGeometry requested)
+            throws IOException {
+        var lease = registry.tryAcquire(dimension, requested)
+                .orElseThrow(() -> new IOException("Overlapping canvas operation is active"));
+        boolean admitted = false;
+        try {
+            if (discover(root, seed, version).overlapsChunks(dimension, requested)) {
+                throw new IOException("Requested operation overlaps protected terrain");
+            }
+            admitted = true;
+            return lease;
+        } finally {
+            if (!admitted) lease.close();
+        }
+    }
+
     /** Run a synchronous creation under exclusive ownership. The action must
      * return only after terrain, lighting and the final Minecraft save complete.
      * Any failure leaves the intent in place for fail-closed recovery. */
